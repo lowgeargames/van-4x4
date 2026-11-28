@@ -9,6 +9,7 @@ Seleção de 12 modelos do **Stylized Nature MegaKit [Standard]**, de **Quaterni
 - Rochas: `Rock_Medium_1`, `Rock_Medium_2`, `Rock_Medium_3`.
 - Arbustos: `Bush_Common`, `Bush_Common_Flowers`.
 - Vegetação baixa: `Grass_Common_Short`, `Fern_1`.
+- Adicionados no WP-03C (17 modelos de variedade: árvores, pinheiros, plantas, flores, trevos, capins e cogumelos): lista no [manifesto](ASSET_MANIFEST.md). Quem os usa é `game/scripts/serra_dressing.gd`.
 
 ## Recursos
 

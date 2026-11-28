@@ -79,3 +79,41 @@ Lista relativa a esta pasta. Fontes glTF/bin e PNG foram copiadas sem alteraçõ
 - Rocks_Diffuse.png
 - Rocks_Diffuse.png.import
 - ASSET_MANIFEST.md
+
+## Adicionados no WP-03C (sem alteração; `.import` serão gerados pela Godot)
+
+- Clover_1.gltf
+- Clover_1.bin
+- Clover_2.gltf
+- Clover_2.bin
+- CommonTree_2.gltf
+- CommonTree_2.bin
+- CommonTree_4.gltf
+- CommonTree_4.bin
+- Flower_3_Group.gltf
+- Flower_3_Group.bin
+- Flower_4_Group.gltf
+- Flower_4_Group.bin
+- Grass_Common_Tall.gltf
+- Grass_Common_Tall.bin
+- Grass_Wispy_Short.gltf
+- Grass_Wispy_Short.bin
+- Grass_Wispy_Tall.gltf
+- Grass_Wispy_Tall.bin
+- Mushroom_Common.gltf
+- Mushroom_Common.bin
+- Mushroom_Laetiporus.gltf
+- Mushroom_Laetiporus.bin
+- Pine_2.gltf
+- Pine_2.bin
+- Pine_4.gltf
+- Pine_4.bin
+- Pine_5.gltf
+- Pine_5.bin
+- Plant_1.gltf
+- Plant_1.bin
+- Plant_1_Big.gltf
+- Plant_1_Big.bin
+- Plant_7.gltf
+- Plant_7.bin
+- Mushrooms.png
