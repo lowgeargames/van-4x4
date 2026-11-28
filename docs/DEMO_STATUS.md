@@ -88,3 +88,29 @@ Responsável: testes pendentes do WP-01, WP-02 e WP-03. WP-04 sob pedido.
 - Ao mexer no som, os parâmetros do `van_engine_audio.gd` estão no relatório do WP-02; nada exige alterar a física.
 - Arquivos do WP-02: `game/default_bus_layout.tres`, `scripts/{audio_settings,arcade_ui,main_menu,pause_menu,session_controller,session_results}.gd`, `scenes/game_session.tscn`, `audio/{van_engine_audio,gameplay_sfx}.gd`, `audio/{README,CREDITS}.md`, `tests/smoke_test.gd`.
 - Arquivos do WP-03: `scenes/{game_session,world/world_nature}.tscn` (alterados); `scenes/{repair_generator,repair_station,world/world_props}.tscn` (novos); `scripts/{van_controller,session_controller,visual_warmup,van_surface_particles}.gd`; `tests/smoke_test.gd`.
+
+## Playtest WP-03 — 28/11/2026
+
+- Sessão completa concluída: 4/4 serviços.
+- Tempo registrado: 106,1 segundos.
+- Distância percorrida: 799 metros.
+- 180 FPS observados na tela de resultados.
+- Warning em visual_warmup.gd:249:
+  emissor SurfaceParticles/RearRight não concluiu
+  dentro do tempo limite.
+- Montanhas de fundo sobrepondo a região jogável
+  do lago, gerador e estação.
+- Experiência de gameplay considerada insatisfatória.
+- Escala e proporções do cenário insatisfatórias.
+- Equipamentos de manutenção com aparência provisória.
+- Identidade visual do mundo precisa ser repensada.
+
+## Mudança de direção
+
+- Preservar o cenário atual como protótipo funcional.
+- Suspender temporariamente o WP-04.
+- Iniciar WP-03A: investigação técnica da nova demo.
+- Avaliar novo mapa, escala, direção artística e assets.
+- Preservar os sistemas de gameplay existentes.
+- Codex realizará a próxima investigação, somente leitura.
+- Claude será utilizado posteriormente na implementação.
