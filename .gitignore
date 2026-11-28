@@ -32,3 +32,11 @@ Desktop.ini
 *.swp
 *.swo
 *.bak
+
+# Builds exportados (gerados localmente; ver docs/DEMO_STATUS.md)
+/build/
+*.exe
+*.pck
+*.dmg
+*.apk
+*.aab
