@@ -12,6 +12,7 @@ var _marker_name: String = "ANTENA"
 var _marker_height: float = 13.0
 var _service_number: int = 1
 var _completion_remaining: float = 0.0
+var _gamepad_active: bool = false
 
 @onready var _antenna: RepairEquipment = get_node_or_null(antenna_path) as RepairEquipment
 @onready var _van: RigidBody3D = get_node_or_null("../VanPrototype") as RigidBody3D
@@ -58,6 +59,14 @@ func _ready() -> void:
 	_progress.visible = false
 
 
+func _input(event: InputEvent) -> void:
+	# Só escolhe o texto das instruções conforme o último dispositivo usado.
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_gamepad_active = true
+	elif event is InputEventKey and event.pressed:
+		_gamepad_active = false
+
+
 func _process(delta: float) -> void:
 	if _active_repair.repaired:
 		_on_repair_completed()
@@ -65,7 +74,9 @@ func _process(delta: float) -> void:
 	if _completion_remaining > 0.0:
 		_completion_remaining -= delta
 	var nearby: bool = _active_repair.is_van_nearby()
-	var instruction: String = "Pare a van e segure E para reparar." if nearby else _call_text
+	var instruction: String = _call_text
+	if nearby:
+		instruction = "Pare a van e segure %s para reparar." % ("X" if _gamepad_active else "E")
 	_message.text = "Serviço concluído!" if _completion_remaining > 0.0 and not nearby else instruction
 	_hint.visible = not nearby
 	_progress.visible = nearby

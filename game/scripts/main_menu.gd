@@ -1,0 +1,206 @@
+extends Control
+## Menu principal da Demo v0.1: Jogar, Controles, Créditos e Sair.
+## A interface é montada aqui para reaproveitar o tema de arcade_ui.gd.
+
+const ArcadeUi = preload("res://scripts/arcade_ui.gd")
+const MenuBackdrop = preload("res://scripts/menu_backdrop.gd")
+
+const GAME_SESSION_SCENE := "res://scenes/game_session.tscn"
+const VERSION_TEXT := "DEMO v0.1"
+
+## Linhas da tela de controles: [ação, teclado, controle Xbox].
+## Cada linha corresponde a uma ação real do Input Map (project.godot).
+const CONTROLS: Array = [
+	["ACELERAR", "W", "RT"],
+	["FREAR / RÉ", "S", "LT"],
+	["DIREÇÃO", "A / D", "Analógico esquerdo"],
+	["FREIO DE MÃO", "ESPAÇO", "B"],
+	["TURBO", "SHIFT", "A"],
+	["REPARAR (SEGURAR)", "E", "X"],
+	["RESETAR VAN", "R", "Y"],
+	["PAUSAR", "ESC", "START"],
+]
+
+## Seções dos créditos. Só entram atribuições verificáveis em arquivos do repositório.
+## O WP-02 acrescenta aqui os créditos de áudio (ver game/audio/CREDITS.md).
+const CREDITS: Array = [
+	{
+		"title": "DESENVOLVIMENTO",
+		"lines": ["Low Gear Games", "Projeto acadêmico, UFPel"],
+	},
+	{
+		"title": "TECNOLOGIA",
+		"lines": ["Godot Engine {godot}", "Jolt Physics"],
+	},
+	{
+		"title": "ARTE",
+		"lines": [
+			"Stylized Nature MegaKit [Standard], por Quaternius (CC0 1.0)",
+			"Fonte Barlow Condensed Bold, © 2017 The Barlow Project Authors (SIL OFL 1.1)",
+			"Textura de detalhe do terreno gerada por IA (imagegen)",
+		],
+	},
+]
+
+var _menu_root: MarginContainer
+var _menu_column: VBoxContainer
+var _panel: PanelContainer
+var _panel_body: VBoxContainer
+var _panel_back: Button
+var _play_button: Button
+var _controls_button: Button
+var _credits_button: Button
+var _opener: Button
+var _starting: bool = false
+
+
+func _ready() -> void:
+	# Garante um menu sempre ativo, venha ele de uma pausa ou de um fim de sessão.
+	get_tree().paused = false
+	theme = ArcadeUi.build_theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_backdrop()
+	_build_menu()
+	_build_panel()
+	_play_button.grab_focus.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _panel.visible:
+		_close_panel()
+		get_viewport().set_input_as_handled()
+
+
+func _build_backdrop() -> void:
+	var backdrop := MenuBackdrop.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+
+
+func _build_menu() -> void:
+	var margin := MarginContainer.new()
+	_menu_root = margin
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 120)
+	margin.add_theme_constant_override("margin_top", 90)
+	margin.add_theme_constant_override("margin_bottom", 90)
+	add_child(margin)
+	_menu_column = VBoxContainer.new()
+	_menu_column.add_theme_constant_override("separation", 14)
+	margin.add_child(_menu_column)
+
+	_menu_column.add_child(ArcadeUi.make_label("LOW GEAR GAMES", 34, ArcadeUi.YELLOW))
+	_menu_column.add_child(ArcadeUi.make_label("VAN 4x4", 160, ArcadeUi.IVORY))
+	_menu_column.add_child(ArcadeUi.make_label("OFICINA ARCADE · SERVIÇO 24/7", 34, ArcadeUi.MUTED))
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0.0, 36.0)
+	_menu_column.add_child(spacer)
+
+	_play_button = ArcadeUi.make_button("JOGAR", true)
+	_play_button.pressed.connect(_on_play_pressed)
+	_menu_column.add_child(_play_button)
+	_controls_button = ArcadeUi.make_button("CONTROLES")
+	_controls_button.pressed.connect(_open_panel.bind(_controls_button, "CONTROLES", _fill_controls))
+	_menu_column.add_child(_controls_button)
+	_credits_button = ArcadeUi.make_button("CRÉDITOS")
+	_credits_button.pressed.connect(_open_panel.bind(_credits_button, "CRÉDITOS", _fill_credits))
+	_menu_column.add_child(_credits_button)
+	var quit_button := ArcadeUi.make_button("SAIR")
+	quit_button.pressed.connect(_on_quit_pressed)
+	_menu_column.add_child(quit_button)
+
+	var version := ArcadeUi.make_label(VERSION_TEXT, 28, ArcadeUi.MUTED)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	version.offset_left = -240.0
+	version.offset_top = -90.0
+	version.offset_right = -60.0
+	version.offset_bottom = -50.0
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(version)
+
+
+func _build_panel() -> void:
+	_panel = PanelContainer.new()
+	_panel.visible = false
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.offset_left = 90.0
+	_panel.offset_top = 70.0
+	_panel.offset_right = -740.0
+	_panel.offset_bottom = -90.0
+	add_child(_panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 36)
+	_panel.add_child(margin)
+	_panel_body = VBoxContainer.new()
+	_panel_body.add_theme_constant_override("separation", 12)
+	margin.add_child(_panel_body)
+
+
+func _open_panel(opener: Button, title: String, fill: Callable) -> void:
+	_opener = opener
+	for child in _panel_body.get_children():
+		_panel_body.remove_child(child)
+		child.queue_free()
+	_panel_body.add_child(ArcadeUi.make_label(title, 64, ArcadeUi.YELLOW))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel_body.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	scroll.add_child(content)
+	fill.call(content)
+	_panel_back = ArcadeUi.make_button("VOLTAR")
+	_panel_back.pressed.connect(_close_panel)
+	_panel_body.add_child(_panel_back)
+	_menu_root.visible = false
+	_panel.visible = true
+	_panel_back.grab_focus.call_deferred()
+
+
+func _close_panel() -> void:
+	_panel.visible = false
+	_menu_root.visible = true
+	if is_instance_valid(_opener):
+		_opener.grab_focus.call_deferred()
+
+
+func _fill_controls(content: VBoxContainer) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 36)
+	grid.add_theme_constant_override("v_separation", 8)
+	content.add_child(grid)
+	for header in ["AÇÃO", "TECLADO", "CONTROLE XBOX"]:
+		grid.add_child(ArcadeUi.make_label(header, 26, ArcadeUi.MUTED))
+	for row in CONTROLS:
+		grid.add_child(ArcadeUi.make_label(row[0], 32))
+		grid.add_child(ArcadeUi.make_label(row[1], 32, ArcadeUi.YELLOW))
+		grid.add_child(ArcadeUi.make_label(row[2], 32, ArcadeUi.MINT))
+
+
+func _fill_credits(content: VBoxContainer) -> void:
+	var version: Dictionary = Engine.get_version_info()
+	var godot_version := "%d.%d.%d" % [version.major, version.minor, version.patch]
+	for section in CREDITS:
+		content.add_child(ArcadeUi.make_label(section.title, 28, ArcadeUi.ORANGE))
+		for line in section.lines:
+			var label := ArcadeUi.make_label(String(line).format({"godot": godot_version}), 30)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.custom_minimum_size.x = 600.0
+			content.add_child(label)
+
+
+func _on_play_pressed() -> void:
+	if _starting:
+		return
+	_starting = true
+	get_tree().change_scene_to_file(GAME_SESSION_SCENE)
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()

@@ -211,4 +211,8 @@ mouse_filter = 2
 
 [node name="Restart" type="Button" parent="Screen/Center/Sheet/Margin/Content/Buttons"]
 layout_mode = 2
-text = "REINICIAR SESSÃO"
+text = "JOGAR DE NOVO"
+
+[node name="Menu" type="Button" parent="Screen/Center/Sheet/Margin/Content/Buttons"]
+layout_mode = 2
+text = "MENU PRINCIPAL"

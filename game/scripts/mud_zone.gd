@@ -9,10 +9,8 @@ func _ready() -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.has_method("enter_mud"):
 		body.enter_mud()
-		print("Van entrou na lama")
 
 
 func _on_body_exited(body: Node3D) -> void:
 	if body.has_method("exit_mud"):
 		body.exit_mud()
-		print("Van saiu da lama")

@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 	if not _active:
 		return
 	_reset_grace = maxf(0.0, _reset_grace - delta)
-	var reset: bool = Input.is_action_pressed("reset_vehicle") or _van._reset_requested
+	var reset: bool = Input.is_action_pressed("reset_vehicle") or _van.is_reset_pending()
 	if _has_sample:
 		var budget: float = maxf(3.0, maxf(_van_velocity.length(), _van.linear_velocity.length()) * delta * 2.0)
 		reset = reset or _van.global_position.distance_to(_van_position) > budget

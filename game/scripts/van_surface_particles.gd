@@ -32,6 +32,8 @@ var _lake_water: bool = false
 
 
 func _ready() -> void:
+	# Os emissores são reposicionados em _process; a interpolação de física os atrasaria.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Compartilhado apenas pelos dois emissores desta van, sem modificar o recurso da cena.
 	_material = ParticleProcessMaterial.new()
 	_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE

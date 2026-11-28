@@ -11,6 +11,8 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	# A câmera é animada por Tween em _process; sem interpolação de física.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_camera.current = true
 	_sample_take(0.0, 1)
 

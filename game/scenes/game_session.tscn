@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/physics_barrel.tscn" id="15_barrel"]
 [ext_resource type="PackedScene" path="res://scenes/physics_cone.tscn" id="16_cone"]
 [ext_resource type="PackedScene" path="res://scenes/repair_water_pump_field.tscn" id="17_pump"]
+[ext_resource type="Script" uid="uid://6yo5qshctmwa" path="res://scripts/pause_menu.gd" id="18_pause"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.16, 0.43, 0.76, 1)
@@ -134,3 +135,6 @@ script = ExtResource("13_prop_tracker")
 [node name="SessionController" type="Node" parent="." unique_id=353438370]
 script = ExtResource("12_session")
 repair_objective_paths = Array[NodePath]([NodePath("../Objectives/Antenna"), NodePath("../Objectives/WaterPump")])
+
+[node name="PauseMenu" type="CanvasLayer" parent="." unique_id=247221942]
+script = ExtResource("18_pause")

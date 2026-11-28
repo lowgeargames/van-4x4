@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Recebe um retrato final da sessão; Tweens alteram somente a apresentação.
 signal restart_requested
+signal menu_requested
 
 const IVORY := Color("fff3d6")
 const YELLOW := Color("ffc83d")
@@ -26,6 +27,7 @@ var _revealed: bool = false
 @onready var _pay: VBoxContainer = $Screen/Center/Sheet/Margin/Content/Body/Rewards/Payment
 @onready var _skip: Button = $Screen/Center/Sheet/Margin/Content/Buttons/ShowAll
 @onready var _restart: Button = $Screen/Center/Sheet/Margin/Content/Buttons/Restart
+@onready var _menu: Button = $Screen/Center/Sheet/Margin/Content/Buttons/Menu
 
 
 func _ready() -> void:
@@ -56,6 +58,7 @@ func _ready() -> void:
 	_metric(_pay, "payment_total", "TOTAL RECEBIDO", "CR", 4.55, 76, MINT)
 	_skip.pressed.connect(show_all)
 	_restart.pressed.connect(_request_restart)
+	_menu.pressed.connect(_request_menu)
 	hide()
 
 
@@ -117,6 +120,7 @@ func present(final_results: Dictionary) -> void:
 	_payment.make_read_only()
 	_revealed = false
 	_restart.disabled = false
+	_menu.disabled = false
 	_skip.show()
 	show()
 	_shade.modulate.a = 0.0
@@ -247,8 +251,16 @@ func _cancel_animation() -> void:
 
 func _request_restart() -> void:
 	_restart.disabled = true
+	_menu.disabled = true
 	dismiss()
 	restart_requested.emit()
+
+
+func _request_menu() -> void:
+	_restart.disabled = true
+	_menu.disabled = true
+	dismiss()
+	menu_requested.emit()
 
 
 func _exit_tree() -> void:

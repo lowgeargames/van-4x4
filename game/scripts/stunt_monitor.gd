@@ -91,8 +91,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _van.freeze or Input.is_action_just_pressed("reset_vehicle"):
-		_cancel_flight("reset R" if Input.is_action_just_pressed("reset_vehicle") else "corpo congelado")
+	var reset_now: bool = Input.is_action_just_pressed("reset_vehicle") or _van.is_reset_pending()
+	if _van.freeze or reset_now:
+		_cancel_flight("reset R" if reset_now else "corpo congelado")
 		_has_sample = false
 		if _landing_pending:
 			_observe_interrupted_landing(delta)

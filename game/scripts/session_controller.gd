@@ -5,6 +5,7 @@ signal objective_changed(objective: Node3D, service_number: int, total_services:
 const VanController = preload("res://scripts/van_controller.gd")
 const RepairEquipment = preload("res://scripts/repair_antenna.gd")
 const SessionStats = preload("res://scripts/session_stats.gd")
+const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 enum State { PREPARATION, COUNTDOWN, RUNNING, FINISHED, RESULTS }
 
 @export var repair_objective_path: NodePath = NodePath("../RepairAntenna")
@@ -64,6 +65,7 @@ func _ready() -> void:
 	if _prop_tracker != null:
 		_prop_tracker.prop_hit.connect(_on_prop_hit)
 	_results_ui.restart_requested.connect(_restart_session)
+	_results_ui.menu_requested.connect(_return_to_menu)
 	_repair_was_active = _repair_objectives[0].active
 	for objective in _repair_objectives:
 		objective.set_active(false)
@@ -95,7 +97,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.RUNNING:
 		elapsed_time += delta
-		_stats.sample_motion(_van, delta, Input.is_action_just_pressed("reset_vehicle") or _van._reset_requested)
+		_stats.sample_motion(_van, delta, Input.is_action_just_pressed("reset_vehicle") or _van.is_reset_pending())
 
 
 func _show_countdown(message: String, font_size: int) -> void:
@@ -199,8 +201,20 @@ func _finish_session() -> void:
 func _restart_session() -> void:
 	if state != State.RESULTS:
 		return
+	get_tree().paused = false
 	var error: Error = get_tree().reload_current_scene()
 	if error != OK:
 		push_error("SessionController: não foi possível reiniciar a sessão: " + error_string(error))
+		_results_ui.present(get_results())
+		_results_ui.show_all()
+
+
+func _return_to_menu() -> void:
+	if state != State.RESULTS:
+		return
+	get_tree().paused = false
+	var error: Error = get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+	if error != OK:
+		push_error("SessionController: não foi possível abrir o menu principal: " + error_string(error))
 		_results_ui.present(get_results())
 		_results_ui.show_all()

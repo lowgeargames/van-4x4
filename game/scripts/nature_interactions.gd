@@ -24,6 +24,8 @@ var _broken = PackedByteArray()
 
 
 func _ready() -> void:
+	# Fragmentos são posicionados por evento, fora do tick de física: sem interpolação.
+	_fragments.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if _van == null:
 		push_error("NatureInteractions: van_path deve apontar para a van.")
 		set_physics_process(false)
@@ -81,6 +83,8 @@ func _break_tree(index: int, world: Transform3D, direction: Vector3, speed: floa
 	# Só a árvore atingida vira um visual temporário; nenhuma física de pedaços.
 	var falling = MeshInstance3D.new()
 	falling.mesh = _multis[index].multimesh.mesh
+	# Animada por Tween em _process; a interpolação de física a atrasaria.
+	falling.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(falling)
 	falling.global_transform = world
 	var axis = Vector3.UP.cross(direction).normalized()

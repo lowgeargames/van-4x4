@@ -49,6 +49,11 @@ var _turbo_released_after_empty: bool = false
 @export_range(0.5, 8.0) var air_max_angular_speed: float = 4.5
 @export_range(0.0, 60.0) var recovery_strength: float = 24.0
 
+@export_category("Fall Recovery")
+## Altura global (m) abaixo da qual a van é reposicionada como no R. Fica bem abaixo do
+## relevo mais baixo e não limita o mapa; reajuste ao ampliar o mundo.
+@export var fall_recovery_height: float = -30.0
+
 @export_category("Suspension")
 ## Rigidez por unidade de massa apoiada; amortecimento calculado automaticamente.
 @export_range(60.0, 200.0) var suspension_strength: float = 120.0
@@ -99,6 +104,9 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if player_input_enabled and Input.is_action_just_pressed("reset_vehicle"):
+		reset_vehicle()
+	elif global_position.y < fall_recovery_height:
+		# Caiu para fora do mundo: mesmo caminho do R (sem chão abaixo, volta ao ponto inicial).
 		reset_vehicle()
 
 
@@ -336,6 +344,11 @@ func _apply_manual_roll(state: PhysicsDirectBodyState3D) -> void:
 func reset_vehicle() -> void:
 	# A alteração do estado físico acontece somente na próxima integração.
 	_reset_requested = true
+
+
+## Verdadeiro entre o pedido de reposicionamento e sua aplicação na integração seguinte.
+func is_reset_pending() -> bool:
+	return _reset_requested
 
 
 func _apply_reset(state: PhysicsDirectBodyState3D) -> void:
