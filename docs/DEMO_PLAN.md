@@ -2,7 +2,7 @@
 
 Planejamento aprovado a partir da auditoria WP-00 (28/11/2026). Só o responsável altera o escopo. O andamento fica em `DEMO_STATUS.md`; as regras, em `AGENTS.md`.
 
-**Meta:** demo jogável, estável e apresentável em **02/12/2026** (marco intermediário; entrega final em 09/12). Base oficial: `game/scenes/game_session.tscn`. Branch: `release/demo-v0.1`. Plataforma prioritária: Windows.
+**Meta:** demo jogável, estável e apresentável em **02/12/2026** (marco intermediário; entrega final em 09/12). A referência funcional fica em `release/demo-v0.1`. A fundação do novo mundo segue em `feat/demo-world-redesign`. Plataforma prioritária: Windows.
 
 ## Decisões aprovadas
 
@@ -57,6 +57,28 @@ Instanciar `audio/van_engine_audio.tscn` na GameSession (filho da van, `vehicle`
 Compor extensão, lago, lama e grupos de props do `mission_level` na GameSession; resolver a vegetação interativa da extensão; warm-up da água; gerador e estação reutilizando `repair_antenna.gd`; rever spawn e distribuição dos chamados.
 **Riscos:** vegetação/colisões duplicadas, buracos entre terrenos, custo de GPU. **Aceite:** rota completa sem buracos de colisão; 3–4 serviços concluíveis com a van básica; relatório N/N; sem pico perceptível na primeira água.
 
+### WP-03A / WP-03B — Redesign do mundo · decisão de 28/11
+
+O playtest de quatro serviços motivou a investigação do protótipo. A estratégia B foi aprovada. A primeira região será construída **dentro de 1.000 × 1.000 m jogáveis**, na escala definitiva. A referência de regressão continua acessível pelo menu. WP-04 fica suspenso até decisão do responsável.
+
+- **Cena de exploração:** abrir `game/scenes/serra_exploration.tscn` e usar F6. O mundo vem pronto no checkout.
+- **Arquitetura:** 25 setores contíguos de 200 m com malha e colisão estáticas. A grade de 2 m preserva os contatos da van. Dois níveis de detalhe visual conservam os vértices de borda. A vegetação usa células de 100 m, materiais do kit local e árvores interativas nas margens das rotas.
+- **Composição:** circuito oficina → mata oeste → serra/repetidor → pátio industrial → oficina. O ramal do vale leva à captação, com vau, margem enlameada e alternativa por terra. Uma trilha encurta os cotovelos da serra. Pátios e gabaritos reservam as instalações para a seleção de assets pelo responsável.
+- **Autoria:** `game/tools/build_serra_world.gd` define traçado, cotas, relevo, setores, água e locais reservados. `game/tools/serra_vegetation.gd` prepara os maciços. O recurso entregue é `game/assets/environment/serra/serra_world.scn`. Não há geração de relevo durante o jogo.
+- **Comandos a partir da raiz**, usando o caminho do executável Godot 4.7.x se `godot` não estiver no PATH:
+
+  ```powershell
+  godot --path game res://scenes/serra_exploration.tscn
+  godot --headless --path game --script res://tests/serra_terrain_test.gd
+  godot --headless --path game --script res://tests/smoke_test.gd
+  # Apenas para autoria autorizada. Regrava o recurso da Serra e precisa de renderer ativo.
+  godot --path game --rendering-method gl_compatibility --script res://tools/build_serra_world.gd
+  ```
+
+**Aceite humano:** duas rotas legíveis a partir da câmera de jogo, manobra nos pátios, escala da mata e da serra em movimento, conforto da travessia e teste em máquina modesta. O próximo pacote artístico requer aprovação e escolha dos modelos pelo responsável. As medições desta etapa estão em `DEMO_STATUS.md`.
+
+**Entrega de 28/11.** O circuito de 2,615 km e os quatro ramais foram percorridos na Godot. O caminho direto captação–pátio mede 328 m e o contorno seco completo, 468 m. O preparo gráfico completou os quatro passes nos reinícios do protótipo. Picos nas transições de superfície e o tempo até liberar a van seguem para avaliação. [Testes, capturas e roteiro de aceite](DEMO_STATUS.md#handoff-do-wp-03b).
+
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
 **Aceite:** recorde persiste; arquivo corrompido não quebra o jogo; medalha aparece no relatório.
@@ -67,7 +89,7 @@ Ligar `audio/gameplay_sfx.gd` a árvore, pouso, reparo e UI; decidir o gancho de
 ### WP-06 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 Export final e testes em outras máquinas; rota padrão de profiling; opções mínimas (se houver tempo); créditos completos (Quaternius CC0, Barlow OFL, áudio); README e quadro de estado do GDD/TDD; regressão completa.
 
-## Caminho crítico e calendário
+## Calendário original anterior ao redesign
 
 WP-01 → WP-03 → WP-06 (WP-02 logo depois do WP-01: maior ganho por hora).
 
