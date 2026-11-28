@@ -79,6 +79,12 @@ O playtest de quatro serviços motivou a investigação do protótipo. A estrat�
 
 **Entrega de 28/11.** O circuito de 2,615 km e os quatro ramais foram percorridos na Godot. O caminho direto captação–pátio mede 328 m e o contorno seco completo, 468 m. O preparo gráfico completou os quatro passes nos reinícios do protótipo. Picos nas transições de superfície e o tempo até liberar a van seguem para avaliação. [Testes, capturas e roteiro de aceite](DEMO_STATUS.md#handoff-do-wp-03b).
 
+### WP-03C — Fundação artística da Serra da Represa
+
+Camada artística low-poly sobre o mundo de 1 km² do WP-03B, sem mudar jogabilidade, física da van, mapa nem renderer (Compatibility). Cinco etapas: **A** materiais do terreno (Poly Haven CC0), **B** vegetação e rochas (Quaternius CC0), **C** luz, céu e névoa, **D** água e margens da represa, **E** primeira composição da oficina (Kenney CC0). Implementada como nó `ArtLayer` na `serra_exploration.tscn`, com shaders em `game/assets/environment/serra/shaders/`; o `serra_world.scn` não foi regerado. Inventário, origem e licenças em `game/assets/environment/serra/ART_ASSETS.md`.
+
+**Estado:** implementado e validado só estaticamente; **nenhum resultado visual ou de desempenho está comprovado até abrir na Godot**. Pendência registrada, sem investigação: travada na lama (suspeita de partículas sem aquecimento). Detalhes, riscos, decisões e roteiro em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c). O WP-03D não foi iniciado.
+
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
 **Aceite:** recorde persiste; arquivo corrompido não quebra o jogo; medalha aparece no relatório.

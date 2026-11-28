@@ -6,6 +6,7 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 
 - **28/11/2026 · Codex no Windows.** WP-03B implementado em `feat/demo-world-redesign`, a partir de `0b44898`. F5 abre o menu e a sessão de quatro serviços. Para explorar a Serra da Represa, abrir `game/scenes/serra_exploration.tscn` e pressionar F6.
 - **Situação da entrega:** fundação e testes técnicos concluídos. O aceite de dirigibilidade, legibilidade e escala cabe ao responsável. O WP-04 segue suspenso.
+- **28/11/2026 · WP-03C (fundação artística) implementado, sem execução na Godot.** O ambiente de trabalho não tem Godot: só houve validação estática. Nada visual ou de desempenho está provado. [Handoff do WP-03C](#handoff-do-wp-03c)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -16,6 +17,7 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-02 áudio | **Fundação implementada, reprodução confirmada, qualidade sonora pendente de refinamento.** |
 | WP-03 mundo e serviços | Protótipo funcional. Playtest do responsável com 4/4 serviços, 106,1 s e 799 m. Smoke de regressão passou no WP-03B. |
 | WP-03A / WP-03B | Investigação aprovada, estratégia B implementada. Mundo independente de 1 km², circuito de 2,615 km e quatro ramais. Aguarda aceite humano. |
+| WP-03C arte da Serra | **Implementado, não executado na Godot.** Terreno, vegetação, atmosfera, água e primeira oficina em camada de execução (`ArtLayer`). Aguarda abrir no editor, corrigir erros de compilação (se houver) e aceite visual. |
 
 ## WP-02: o que existe
 
@@ -69,6 +71,7 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - `docs/tdd` ainda descreve a extensão como sem composição no mundo final; atualizar depois do teste.
 - Terreno e vegetação não foram regenerados (nenhum `tools/build_*.gd` executado). Se o teste pedir ajuste de relevo, será preciso rodar a ferramenta com autorização.
 - `scripts/luciano.gd` é um "Hello World" avulso, fora de qualquer cena.
+- **Travada na lama (pendência registrada no WP-03C, não investigada).** Suspeita: variantes de partículas sem aquecimento prévio. Seguir o encaminhamento do WP-03B (investigação delimitada com profiler). O WP-03C não mexeu em partículas, física da lama nem aquecimento.
 
 ## Backlog de polimento (pós loop principal; não iniciar antes)
 
@@ -191,3 +194,76 @@ Sete imagens da Godot em 1920 × 1080. As vistas de estrada, mata e serra usam a
 | Documentação e imagens | `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, sete JPGs em `docs/wp03b/` |
 
 **Próxima decisão.** O responsável avalia a direção, os tempos de preparo e a travessia. Após aprovação e seleção dos modelos, a próxima tarefa recomendada ao Claude é compor primeiro o trajeto oficina–mata–serra e os marcos visuais das bifurcações. Usar os pátios medidos para encaixar as instalações e repetir o mesmo percurso e as medições antes de ampliar a densidade. Para a travada na lama, cabe uma investigação delimitada da transição de partículas, física e renderização com profiler. WP-04 continua aguardando autorização.
+
+## Handoff do WP-03C
+
+**Identidade artística.** Low-poly estilizado e acolhedor, sem fotorrealismo: verdes variados e levemente amarelados, terra quente avermelhada nas estradas, algumas árvores amarelas e laranja em manchas, rocha cinza quente, água verde-azulada, luz solar quente com sombra azulada e bruma suave que separa os planos. O tom evita saturação máxima e o cinza chapado.
+
+### Estratégia: camada de execução, sem regerar o mundo
+
+Sem Godot disponível, o recurso binário `serra_world.scn` **não foi tocado** e nenhum gerador de `game/tools/` foi executado. A arte entra na cena `serra_exploration.tscn` por um nó `ArtLayer` (`game/scripts/serra_art.gd`), que ao carregar troca materiais e acrescenta decoração determinística. Para reverter, desmarcar as caixas do `ArtLayer` (`terrain_materials`, `water_material`, `vegetation_materials`, `tree_variety`, `roadside_dressing`) ou remover o nó. A cena antiga e as demais cenas não dependem dele.
+
+| Etapa | O que mudou |
+|---|---|
+| A · terreno | `serra_terrain.gdshader` em `material_override` de cada `Ground`. Sete camadas Poly Haven (pasto, solo florestal, terra batida, cascalho, lama, solo rochoso, encosta rochosa) tingidas por paleta, transições irregulares por ruído de seno, encostas facetadas, margem úmida e leito submerso. Os pesos vêm do vértice reproduzindo as fórmulas de `build_serra_world.gd` (se o gerador mudar, atualizar as constantes marcadas "gerador"). Sem deslocamento. |
+| B · vegetação | Materiais próprios (`serra_foliage`, `serra_bark`, `serra_rock`) aplicados por duplicação das malhas dos MultiMeshes existentes, com cor por instância (verdes variados, manchas outonais coerentes com o pasto dourado) e balanço leve de vento. `serra_dressing.gd` substitui 60% das árvores não interativas por outras espécies (pinheiros 2/3/4, árvores 1/4/5), em células de 250 m, e acrescenta nas margens das estradas capins, trevos, samambaias, plantas, arbustos, flores, cogumelos, pedregulhos e grupos de rochas com colisão convexa, em células de 100 m. Densidade total no corredor oficina → mata oeste → serra (cerca de 1 km do circuito até o repetidor) e 30% no restante. A arquitetura de MultiMesh, os contatos de `NatureInteractions` e a vegetação interativa foram preservados (troncos substituídos ficam ocultos por escala, mesmo recurso do jogo). |
+| C · atmosfera | `serra_sky.gdshader` (gradiente, nuvens fbm estáticas, halo do sol), `Environment` com tonemap Filmic, ambiente azulado, névoa azul clara de baixa densidade, contraste/saturação leves, sol quente rotacionado (-32°, -42°) com sombra até 110 m. Serra distante com `serra_ridge.gdshader` (facetas, estratos, bruma). Só Compatibility. Sem clima dinâmico nem ciclo dia/noite. |
+| D · represa | `serra_water.gdshader`: profundidade pela cor de vértice (fundo escuro, margem rasa clara), três ondas de normal, transparência de 0,62 a 0,90, reflexo barato (rugosidade 0,12) e espuma discreta na borda. Margem com terra úmida e leito esverdeado pelo shader do terreno. `Area3D`, volume de água e lama do WP-03B continuam os mesmos. |
+| E · oficina | `game/scenes/world/oficina_serra.tscn`, gerada por `tools/art/build_oficina_scene.py`: 26 instâncias Kenney recoloridas (garagem, escritório, galpão, caixa-d'água, contêineres, tanques, duto, silo, compressor, caixas, placas, cones, barreiras) e 11 colisores de caixa, mais o letreiro "OFICINA 4X4". Posicionada no marcador `World/Sites/Oficina`; o script verifica distância às estradas (mín. 4,3 m para sólidos, 3,6 m para leves), limites do pátio e sobreposições. A área da partida e a saída NW da van ficam livres. |
+
+### Arquivos
+
+| Grupo | Arquivos |
+|---|---|
+| Alterado | `game/scenes/serra_exploration.tscn` (ArtLayer, Oficina, céu, ambiente, sol), `game/assets/environment/quaternius_nature/ASSET_MANIFEST.md`, `README.md`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md` |
+| Novos, scripts | `game/scripts/serra_art.gd`, `serra_dressing.gd`, `oficina_serra.gd` (cada um ganhará `.gd.uid` na Godot) |
+| Novos, shaders | `game/assets/environment/serra/shaders/` (7 `.gdshader`) |
+| Novos, recursos | `serra/textures/` (7 JPG, ~724 KB), `serra/workshop/` (24 GLB Kenney + colormaps recoloridos + licenças), 17 modelos `.gltf/.bin` e `Mushrooms.png` em `quaternius_nature/`, `serra/ART_ASSETS.md` |
+| Novos, cena e ferramentas | `game/scenes/world/oficina_serra.tscn`, `tools/art/prepare_serra_art_assets.py`, `tools/art/build_oficina_scene.py` |
+| Intocados | `serra_world.scn`, `build_serra_world.gd`, `serra_vegetation.gd`, `game_session.tscn`, originais em `Documents\Assets`, branch `release/demo-v0.1` |
+
+Origem, autores e licenças (todos CC0) estão em `game/assets/environment/serra/ART_ASSETS.md`. Redistribuição permitida.
+
+### Validações realmente executadas
+
+Somente **estáticas, na VM sem Godot**: `res://` e ids de `ext_resource`, existência de modelos referenciados, tabs e balanceamento de blocos nos GDScripts, revisão linha a linha dos sete shaders (corrigido um `smoothstep` com limites invertidos no céu), verificação geométrica da oficina pelo script gerador ("verificacoes ok") e `git diff` da cena. **Não substitui o compilador da Godot.** Nenhum teste headless, F6, captura ou medição de FPS foi feito.
+
+### Riscos e limitações
+
+- Erros de compilação de shader ou de tipagem do GDScript são possíveis e só aparecerão ao abrir o projeto; um erro de parse num dos scripts impede o `ArtLayer` de carregar (o mundo do WP-03B continua jogável sem ele), e um shader com erro deixa só o material correspondente inválido. Conferir o painel de erros.
+- Custo de desenho não medido: seis espécies de árvore com duas superfícies por célula de 250 m e cerca de 14 modelos de plantas por célula de 100 m somam chamadas de desenho. Tempo de carga da decoração estimado em até ~1 s, **não medido**.
+- Portas da garagem Kenney assumem a frente em +Z; pode ser necessário girar a instância.
+- Aparência da paleta, do tonemap e do contraste é julgamento visual do responsável.
+- Mundo e shaders duplicam fórmulas do gerador. Solução definitiva: assar pesos e decoração no gerador e regerar `serra_world.scn` (exige autorização).
+- Rochas decorativas e árvores substituídas não alteram os contatos interativos existentes.
+- Fora do escopo e intocado: jogabilidade, física da van, câmera, HUD, áudio, clima dinâmico, noite.
+
+### Decisões que dependem do responsável
+
+1. Aprovar o rumo visual (paleta, névoa, saturação) depois de ver na Godot.
+2. Aprovar o plano de regerar o recurso do mundo para fixar a arte no `.scn` (e remover a camada de execução).
+3. Ampliar a oficina (peças Kenney já copiadas e não usadas) e decidir o estilo do letreiro.
+
+### Execução e roteiro de aceite (Windows)
+
+```powershell
+# 1) Abrir o projeto para importar os assets novos (gera .import e .gd.uid) e ler o painel de erros
+godot --editor --path game
+# 2) Cena de exploração
+godot --path game res://scenes/serra_exploration.tscn
+# 3) Regressões do WP-03B
+godot --headless --path game --script res://tests/serra_terrain_test.gd
+godot --headless --path game --script res://tests/smoke_test.gd
+```
+
+Roteiro: (a) abrir a Godot e anotar qualquer erro de shader/script; (b) F6 em `serra_exploration.tscn`, anotar o tempo até a van responder e a rodagem ao longo de 60 s; (c) pátio da oficina: conferir escala da van, manobra, portas, letreiro e saída NW; (d) corredor oficina → mata oeste → serra: densidade, clareiras, árvores amarelas/laranja, estrada com margens vegetadas, desempenho; (e) vau, represa e lama: cor da água, margem, transparência, física inalterada, anotar **travadas**; (f) olhar para o horizonte: céu, nuvens, névoa, silhueta da serra; (g) desligar cada caixa do `ArtLayer` para comparar com o WP-03B; (h) em máquina modesta, registrar P95/P99 e maior pausa; (i) bater em árvores e rochas e confirmar quebra/colisão.
+
+**Agrupamento sugerido de commits** (a serem feitos pelo responsável no GitHub Desktop; commitar também os `.import`/`.gd.uid` gerados):
+1. `assets: texturas Poly Haven derivadas, modelos Quaternius extras e kits Kenney da oficina` (`serra/textures`, `serra/workshop`, `quaternius_nature`, `ART_ASSETS.md`, `tools/art/prepare_serra_art_assets.py`)
+2. `art: shaders da Serra` (`serra/shaders`)
+3. `art: camada de execução e decoração da Serra` (`serra_art.gd`, `serra_dressing.gd`)
+4. `world: oficina da Serra` (`oficina_serra.tscn`, `oficina_serra.gd`, `build_oficina_scene.py`)
+5. `scene: ArtLayer, céu e ambiente na serra_exploration` (`serra_exploration.tscn`)
+6. `docs: WP-03C` (`DEMO_PLAN.md`, `DEMO_STATUS.md`)
+
+**Próximo passo recomendado.** Abrir no editor, corrigir erros e avaliar a aparência. Se a direção for aprovada, assar a arte no gerador e regerar o recurso (autorizado), e só então avançar. O WP-03D não foi iniciado.
