@@ -506,7 +506,19 @@ disponível no fim da mesma aba.
 4. Reabra o laboratório (ou **REESCANEAR**) e ouça.
 5. Só considere definitivo o que você aprovar de ouvido; registre em `CREDITS.md`.
 
-## Integração futura
+## Integração na GameSession (WP-02)
+
+`scenes/game_session.tscn` instancia `van_engine_audio.tscn` como filho de
+`VanPrototype` (`audio_bus = Vehicle`, `engine_enabled = false`). A referência
+`vehicle` serializada na cena não foi resolvida no teste real; o `SessionController`
+(`engine_audio_path`) vincula com `set_vehicle()` em `_ready` e liga o motor só em
+`COUNTDOWN` e `RUNNING`;
+a pausa silencia pelo próprio nó (players pausam com a árvore). O layout de
+barramentos está em `game/default_bus_layout.tres` (Master, Vehicle, SFX, UI);
+`GameplaySfx` usa `SFX`. Volumes do jogador: `scripts/audio_settings.gd`
+(`user://settings.cfg`). Nada foi ouvido ainda: ver o roteiro em `docs/DEMO_STATUS.md`.
+
+## Integração em outras cenas
 
 1. Instancie `van_engine_audio.tscn` como filho da van (acompanha a posição
    sozinho) ou em qualquer ponto da cena de jogo.

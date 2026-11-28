@@ -16,6 +16,7 @@ Planejamento aprovado a partir da auditoria WP-00 (28/11/2026). Só o responsáv
 8. Sem controle de pitch no ar nesta etapa.
 9. Smoke tests headless autorizados quando houver Godot CLI em ambiente adequado.
 10. Sem normalização global de fim de linha.
+11. Prioridade: construir o jogo completo antes de aprofundar o polimento audiovisual (sound design e arte do menu: ver backlog em `DEMO_STATUS.md`).
 
 ## Escopo por prioridade
 

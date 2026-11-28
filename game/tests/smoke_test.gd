@@ -10,6 +10,8 @@ const REQUIRED_ACTIONS: Array[String] = [
 	"accelerate", "reverse", "steer_left", "steer_right", "handbrake",
 	"reset_vehicle", "turbo", "interact", "pause",
 ]
+const REQUIRED_BUSES: Array[String] = ["Vehicle", "SFX", "UI"]
+const AudioSettings = preload("res://scripts/audio_settings.gd")
 const MAX_WAIT_FRAMES: int = 1200
 
 var _failures: Array[String] = []
@@ -57,7 +59,13 @@ func _check_project() -> void:
 	_check(ProjectSettings.get_setting("physics/common/physics_interpolation", false) == true, "interpolação de física habilitada")
 	for action in REQUIRED_ACTIONS:
 		_check(InputMap.has_action(action), "ação do Input Map existe: " + action)
-	for path in [MENU_SCENE, SESSION_SCENE, "res://scenes/session_results.tscn"]:
+	for bus_name in REQUIRED_BUSES:
+		_check(AudioServer.get_bus_index(bus_name) >= 0, "barramento de áudio existe: " + bus_name)
+	AudioSettings.load_and_apply()
+	for channel in AudioSettings.CHANNELS:
+		var volume: float = AudioSettings.get_volume(channel.key)
+		_check(volume >= 0.0 and volume <= 1.0, "volume válido: " + channel.key)
+	for path in [MENU_SCENE, SESSION_SCENE, "res://scenes/session_results.tscn", "res://audio/van_engine_audio.tscn"]:
 		_check(ResourceLoader.exists(path), "recurso existe: " + path)
 
 
@@ -88,6 +96,7 @@ func _check_session() -> void:
 	var counting: bool = await _wait_for(func() -> bool: return controller.state >= 1, "sessão chegar à contagem")
 	if not counting:
 		return
+	await _check_engine_audio(session, controller)
 	_check(pause_menu.can_pause(), "pausa permitida na contagem/sessão")
 	_check(pause_menu.open(), "pausa abre")
 	_check(paused and pause_menu.is_open(), "árvore pausada com o menu aberto")
@@ -105,6 +114,33 @@ func _check_session() -> void:
 	var reloaded: Node = current_scene
 	_check(reloaded != null and reloaded.name == "GameSession" and reloaded.get_instance_id() != old_session_id, "GameSession recarregada")
 	_check(not paused, "sem pausa após reiniciar")
+
+
+func _check_engine_audio(session: Node, controller: Node) -> void:
+	# O componente roda no _process: ativação efetiva = presença subindo e camada tocando.
+	var engine: Node = session.get_node_or_null("VanPrototype/VanEngineAudio")
+	_check(engine != null, "VanEngineAudio presente sob a van")
+	if engine == null:
+		return
+	_check(engine.get_debug_state().has_vehicle, "motor vinculado à van")
+	_check(engine.get_node("EngineIdle").bus == &"Vehicle", "motor usa o barramento Vehicle")
+	_check(engine.engine_enabled, "motor ligado na contagem/corrida")
+	var present: bool = await _wait_for(func() -> bool: return engine.get_debug_state().presence > 0.1, "motor ganhar presença")
+	if present:
+		var idle: AudioStreamPlayer3D = engine.get_node("EngineIdle")
+		_check(idle.stream != null, "EngineIdle com stream carregado")
+		_check(idle.playing, "EngineIdle tocando")
+		_check(idle.volume_db > -60.0, "EngineIdle com volume audível (> -60 dB)")
+		var bus_index: int = AudioServer.get_bus_index("Vehicle")
+		_check(bus_index >= 0 and not AudioServer.is_bus_mute(bus_index) and AudioServer.get_bus_volume_db(bus_index) > -20.0, "barramento Vehicle sem mudo e com volume")
+		_check(not AudioServer.is_bus_mute(0) and AudioServer.get_bus_volume_db(0) > -20.0, "barramento Master sem mudo e com volume")
+		_check(root.get_camera_3d() != null, "há câmera 3D ativa (ouvinte)")
+	# Gancho do ciclo de vida: estados de encerramento silenciam o motor.
+	var previous: int = controller.state
+	controller.state = 3 # State.FINISHED
+	_check(not engine.engine_enabled, "motor desligado ao encerrar a sessão")
+	controller.state = previous
+	_check(engine.engine_enabled, "motor religado ao restaurar o estado")
 
 
 func _check_return_to_menu() -> void:

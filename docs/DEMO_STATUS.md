@@ -4,87 +4,68 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 
 ## Estado atual
 
-- **Branch:** `release/demo-v0.1` · **base:** `76a1a3f` (merge de `feat/audio-foundation`, 28/11/2026). Nada commitado pelo agente.
-- **Pacote:** WP-01 — casca de jogo e base técnica. **Código completo; aguardando testes manuais do responsável.**
+- **Branch:** `release/demo-v0.1` (WP-01 commitado e publicado; WP-02 com alterações ainda não commitadas).
 - **Última atualização:** 28/11/2026, Claude (VM Linux, sem Godot).
+- **Próximo pacote:** WP-03 (mundo e mais chamados), **só sob pedido do responsável**.
 
-### Etapas do WP-01
+## Pacotes
 
-| Etapa | Descrição | Estado |
-|---|---|---|
-| A | Arquivos de contexto compartilhado | feita |
-| B | Câmera/interpolação, queda do mundo, gamepad (separável) | implementada, aguardando teste |
-| C | Menu principal | implementada, aguardando teste |
-| D | Pausa, reinício, menu a partir dos resultados | implementada, aguardando teste |
-| E | Preset de exportação, `.gitignore`, smoke test | escritos, não validados |
-| F | Revisão estática e fechamento | feita (só estática) |
+| Pacote | Estado |
+|---|---|
+| WP-01 casca de jogo | Menu e botões testados pelo responsável, sem bugs. **Pendentes:** pausa/reinício/resultados, T1 (judder), T2 (yaw), T5 (queda), T6 (gamepad) e smoke test. Exportação funciona com `export_filter="all_resources"` (preset recriado à mão); a seletiva falhou (UID inválido, `main_menu.gd` ausente) e fica para o WP-06. |
+| WP-02 áudio | **Fundação implementada, reprodução confirmada, qualidade sonora pendente de refinamento.** |
 
-## Funcionalidades
+## WP-02: o que existe
 
-**Implementadas e validadas:** nenhuma. Nada foi executado na Godot.
+- `game_session.tscn`: `VanEngineAudio` filho de `VanPrototype`, barramento `Vehicle`, `engine_enabled = false` na cena.
+- `SessionController` (`engine_audio_path`, vazio por padrão = sem motor): **vincula o motor à van em `_ready` com `set_vehicle()`** e, pelo setter de `state`, liga o motor só em COUNTDOWN e RUNNING. Caminho informado e nó ausente gera `push_error`. A referência `vehicle` serializada na cena foi removida: no teste real ela não foi resolvida (motivo não determinado) e o vínculo explícito é a única fonte.
+- `default_bus_layout.tres`: Master, Vehicle, SFX, UI (sem efeitos). `GameplaySfx` ganhou `audio_bus = SFX` (ainda não usado).
+- `scripts/audio_settings.gd`: volume geral e do veículo em `user://settings.cfg` (ausente ou inválido = 100%). Painel ÁUDIO no menu e na pausa.
+- Créditos do menu: seção ÁUDIO · MOTOR V8 (Ford V8 CC BY 3.0 completo; Mustang 1985 e 1969 por cortesia).
+- `van_engine_audio.gd` só teve a variável local `scale` renomeada para `interval_scale` (warning); `session_results.gd`: `offset` → `payment_offset`.
+- Smoke test: barramentos, volumes, motor vinculado e no barramento `Vehicle`, presença, `EngineIdle` tocando, mudo/volume dos barramentos, câmera ativa, gancho de estado.
 
-**Implementadas, aguardando teste manual:**
-- T1 judder em alta taxa de atualização (interpolação de física + câmera lendo o transform interpolado).
-- T2 inversão brusca de yaw da câmera em capotamentos.
-- T5 recuperação ao cair do mundo (`y < -30`, reaproveita `reset_vehicle`).
-- T6 controle Xbox (jogo e navegação de UI), sem alterar os controles existentes.
-- Menu principal (Jogar, Controles, Créditos, Sair), cena inicial do projeto.
-- Pausa (Esc/Start): Continuar, Reiniciar, Menu principal, Sair.
-- Resultados: botões "JOGAR DE NOVO" e "MENU PRINCIPAL".
+## Resultados reais do reteste do WP-02 (responsável, Godot 4.7.2, Windows)
 
-## Alterações do WP-01
-
-- **Contexto:** `AGENTS.md`, `CLAUDE.md`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`.
-- **Etapa B (revertível isoladamente):** `project.godot` (interpolação, eventos de gamepad, ação `pause`), `camera_follow.gd`, `van_controller.gd` (`fall_recovery_height`, `is_reset_pending()`), `stunt_monitor.gd`, `session_controller.gd` e `prop_impact_tracker.gd` (usam `is_reset_pending()`), `mud_zone.gd` (prints removidos), `nature_interactions.gd`, `van_surface_particles.gd`, `van_cinematic.gd` (interpolação desligada onde há movimento em `_process`/Tween), `antenna_mission_ui.gd` (dica X/E).
-- **Etapa C:** `scenes/main_menu.tscn`, `scripts/main_menu.gd`, `scripts/arcade_ui.gd` (tema), `scripts/menu_backdrop.gd`; `run/main_scene` → menu.
-- **Etapa D:** `scripts/pause_menu.gd`, nó `PauseMenu` em `game_session.tscn`, `session_results.gd/.tscn` (sinal `menu_requested`, botão Menu), `session_controller.gd` (`_return_to_menu`).
-- **Etapa E:** `game/export_presets.cfg`, `.gitignore` (`/build/`, `*.exe`, `*.pck`…), `game/tests/smoke_test.gd`.
-- Os `.uid` dos scripts novos são gerados pela Godot ao abrir o projeto; commitá-los junto.
+- Antes da correção: nenhum som do motor. Causa: referência `vehicle` da cena não resolvida (confirmada pelo aviso do controlador).
+- Com o vínculo por código, o diagnóstico temporário confirmou: RUNNING sem pausa, `engine_enabled=true`, veículo ligado, presença 1.00, RPM/marcha/carga variando, `EngineIdle` e `EngineAccel` tocando streams válidos, câmera 3D ativa, barramentos Vehicle e Master sem mudo e recebendo sinal. O motor **reproduz áudio**.
+- Os dois warnings `SHADOWED_VARIABLE_BASE_CLASS` desapareceram.
+- **Qualidade sonora insatisfatória** segundo o responsável: o motor parece desconectado da condução. Sem recalibração neste pacote (ver backlog).
+- Diagnóstico temporário (nó, script e `.uid`) removido. Depois dele, o vínculo foi consolidado no controlador; **essa versão final ainda não foi retestada** (só validação estática).
 
 ## Testes executados
 
-- **Estáticos (VM, sem Godot):** verificação própria de indentação por tabs, balanceamento de colchetes, referências `res://`, ids de `ext_resource` e hierarquia de nós nos 21 arquivos alterados/novos: sem achados. Isso **não** substitui o parser da Godot.
-- Nenhum teste de execução.
+- **Responsável:** menu e botões (WP-01); laboratório de áudio no Mac sem erros (anterior); reteste manual do WP-02 acima.
+- **Estáticos (VM):** indentação, colchetes, `res://`, `ext_resource`, hierarquia de nós e referências ao probe removido, em 11 arquivos: sem achados. Não substitui o parser da Godot.
+- Smoke test: **não executado**.
 
 ## Testes manuais pendentes
 
-Roteiro entregue no relatório final do WP-01 (menu, pausa, reinício, resultados, câmera a 144 Hz, capotamento, queda do mundo, gamepad, smoke test e exportação).
+- WP-01: pausa, reinício, resultados, T1/T2/T5/T6, smoke test.
+- WP-02: confirmar que o vínculo final no controlador funciona (som volta sem aviso); silêncio na pausa; fade nos resultados; reinício sem som duplicado; silêncio no menu; sliders de volume e persistência; Créditos; jogo exportado.
 
-## Bugs conhecidos
+## Bugs e pendências conhecidos
 
-- Seis arquivos de `tools/audio/` aparecem modificados só por fim de linha (CRLF no Windows); não commitar.
-- Recuperação de queda volta ao spawn original, não à última posição segura, e sem aviso na tela.
-- `export_presets.cfg` foi escrito à mão e não foi validado; se o editor reclamar, recriar o preset (procedimento no relatório).
-- Créditos de áudio (inclui atribuição CC BY 3.0 do V8) entram no WP-02, quando o áudio for integrado.
+- Seis arquivos de `tools/audio/` aparecem modificados só por fim de linha; não commitar.
+- **Procedência do idle:** o repositório só tem o MP3 do Pixabay de "Ford Mustang Engine (1985)" (lmbubec). O WAV CC0 do Freesound não está disponível; trocar exige o responsável baixá-lo e regenerar `v8_idle_loop.wav` (ver `game/audio/CREDITS.md`). Pendente.
+- Texto "textura gerada por IA (imagegen)" nos Créditos vem do README do terreno; confirmar.
+- Export "todos os recursos" inclui `audio/demo/`, WAVs sintéticos antigos e `tests/`; limpar no WP-06. Conferir `default_bus_layout.tres` na exportação seletiva.
+- Recuperação de queda volta ao spawn original, sem aviso.
 
-## Decisões técnicas aprovadas
+## Backlog de polimento (pós loop principal; não iniciar antes)
 
-Ver `DEMO_PLAN.md` (lista de 10 decisões).
+Decisão aprovada: **primeiro o jogo completo, depois o polimento audiovisual.**
+
+- **Sound design integrado:** calibrar motor V8, transmissão e espacialização; pneus e superfícies; patinação, deslizamento e derrapagem; suspensão, chassi, pedras e cascalho; impactos, pousos e capotamentos; árvores, água e lama; vento, natureza e atmosfera; manutenções e interfaces; mixagem e equilíbrio entre camadas.
+- **Menu:** funciona, mas tem aparência genérica; precisa de direção de arte própria, baseada em referências de jogos reais.
+- **Eventos que alimentarão os efeitos (WP-05):** `NatureInteractions.tree_broken`, `StuntMonitor.stunt_landed`, `PropImpactTracker.prop_hit` (uma vez por prop), `RepairAntenna.repair_completed`, `pressed` dos botões. `GameplaySfx` já usa o barramento `SFX`; sem gravações aprovadas não toca.
 
 ## Próxima tarefa
 
-Responsável executa os testes manuais do WP-01 e reporta falhas. Só então o WP-01 é marcado como validado. Não iniciar o WP-02 sem pedido.
+Responsável: testes pendentes do WP-01 e do WP-02. WP-03 sob pedido.
 
 ## Handoff
 
-- Primeiro passo na Windows: abrir o projeto na Godot 4.7.x, deixar importar, conferir o painel de erros e rodar o smoke test.
-- Se a câmera ou a recuperação de queda falharem, reverter só a Etapa B (lista acima).
-
-## Validação manual — 28/11/2026
-
-- Godot 4.7.2: projeto aberto e menu principal testado.
-- Botões testados sem bugs identificados até o momento.
-- Templates de exportação Windows x86_64 instalados.
-- Preset Windows Desktop recriado pelo editor.
-- Exportação seletiva falhou ao carregar main_menu.gd,
-  apresentando aviso de UID inválido e File not found.
-- Exportação de todos os recursos resolveu a falha de
-  inicialização do executável.
-- Primeira build Windows abriu corretamente.
-- Saída: build/windows/Van4x4.exe e Van4x4.pck.
-- Manter exportação completa temporariamente.
-- Investigar dependências e exportação seletiva no WP-06.
-- Refinar a identidade visual do menu no pacote de polimento.
-- Smoke test e demais regressões não confirmadas permanecem
-  pendentes de validação.
-- Próximo pacote: WP-02 — Integração do motor V8.
+- Abrir o projeto na Godot 4.7.x, conferir o painel de erros e rodar o smoke test.
+- Ao mexer no som, os parâmetros do `van_engine_audio.gd` estão no relatório do WP-02; nada exige alterar a física.
+- Arquivos do WP-02: `game/default_bus_layout.tres`, `scripts/{audio_settings,arcade_ui,main_menu,pause_menu,session_controller,session_results}.gd`, `scenes/game_session.tscn`, `audio/{van_engine_audio,gameplay_sfx}.gd`, `audio/{README,CREDITS}.md`, `tests/smoke_test.gd`.
