@@ -17,6 +17,7 @@
 [ext_resource type="Script" uid="uid://6yo5qshctmwa" path="res://scripts/pause_menu.gd" id="18_pause"]
 [ext_resource type="PackedScene" path="res://audio/van_engine_audio.tscn" id="19_engine"]
 [ext_resource type="PackedScene" path="res://scenes/extreme_extension.tscn" id="20_extension"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/extreme_extension/background_open_west.res" id="21_ridges"]
 [ext_resource type="PackedScene" path="res://scenes/world/world_props.tscn" id="22_props"]
 [ext_resource type="PackedScene" path="res://scenes/repair_generator.tscn" id="23_generator"]
 [ext_resource type="PackedScene" path="res://scenes/repair_station.tscn" id="24_station"]
@@ -46,6 +47,9 @@ fog_sky_affect = 0.0
 [node name="GameSession" type="Node3D" unique_id=1932835433]
 
 [node name="World" parent="." unique_id=426459018 instance=ExtResource("1_world")]
+
+[node name="DistantRidges" parent="World" index="1"]
+mesh = ExtResource("21_ridges")
 
 [node name="NatureInteractions" parent="World" unique_id=1820514876 instance=ExtResource("5_nature")]
 van_path = NodePath("../../VanPrototype")
@@ -154,3 +158,5 @@ engine_audio_path = NodePath("../VanPrototype/VanEngineAudio")
 
 [node name="PauseMenu" type="CanvasLayer" parent="." unique_id=247221942]
 script = ExtResource("18_pause")
+
+[editable path="World"]

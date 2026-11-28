@@ -83,7 +83,6 @@ func _prepare() -> void:
 	_show_overlay()
 	_deadline_ms = Time.get_ticks_msec() + FIRST_DRAW_TIMEOUT_MS
 	set_process(true)
-	# O primeiro quadro também permite que SurfaceParticles configure a poeira.
 	RenderingServer.frame_post_draw.connect(_start_emitters, CONNECT_ONE_SHOT)
 
 
@@ -143,6 +142,8 @@ func _start_emitters() -> void:
 	if _dust != null:
 		_dust_processing = _dust.is_processing()
 		_dust.set_process(false)
+		if _dust.has_method("apply_surface_for_warmup"):
+			_dust.apply_surface_for_warmup(0, false)
 	# Guarde todas as transformações locais antes de mover o emissor pai das folhas.
 	for emitter in _emitters:
 		if not is_instance_valid(emitter):
@@ -154,7 +155,8 @@ func _start_emitters() -> void:
 			"callback": callback,
 		}
 		_pending[emitter] = str(emitter.get_path())
-		emitter.finished.connect(callback, CONNECT_ONE_SHOT)
+		# A Godot encerra o ciclo depois de emitir finished. Só rearme após a notificação.
+		emitter.finished.connect(callback, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	if _pending.is_empty() and _tree_meshes.is_empty():
 		_finish(false)
 		return
@@ -208,6 +210,8 @@ func _remove_tree_preview() -> void:
 
 
 func _on_emitter_finished(emitter: GPUParticles3D) -> void:
+	if is_prepared or not is_inside_tree():
+		return
 	_pending.erase(emitter)
 	_pass_done()
 
@@ -229,7 +233,7 @@ func _start_next_surface_variant() -> bool:
 		var emitter := _dust.get_node_or_null(node_name) as GPUParticles3D
 		if emitter == null or not _originals.has(emitter):
 			continue
-		emitter.finished.connect(_originals[emitter].callback, CONNECT_ONE_SHOT)
+		emitter.finished.connect(_originals[emitter].callback, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		_pending[emitter] = str(emitter.get_path())
 		emitter.emitting = true
 		emitter.restart(true)

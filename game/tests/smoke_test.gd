@@ -54,6 +54,8 @@ func _run() -> void:
 	await _check_service_progression()
 	await _check_session()
 	await _check_return_to_menu()
+	# O mixer libera os playbacks da van em outro ciclo, inclusive no driver Dummy.
+	await create_timer(0.3).timeout
 	print("== %d falha(s) ==" % _failures.size())
 	quit(1 if not _failures.is_empty() else 0)
 
