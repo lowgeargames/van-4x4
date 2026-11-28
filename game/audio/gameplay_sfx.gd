@@ -24,6 +24,9 @@ extends Node3D
 
 enum Landing { LIGHT, MEDIUM, STRONG }
 
+## Barramento das vozes; recai em Master se o layout do projeto não o tiver.
+@export var audio_bus: StringName = &"SFX"
+
 const BASE_DIR: String = "res://audio/sfx/gameplay/"
 const EXTENSIONS: Array[String] = ["wav", "ogg", "mp3"]
 
@@ -94,12 +97,16 @@ var _slot_db: Array[float] = []
 
 func _ready() -> void:
 	_rng.randomize()
+	var bus: StringName = audio_bus
+	if AudioServer.get_bus_index(bus) < 0:
+		bus = &"Master"
 	for i in POOL_SIZE:
 		var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 		player.name = "Voice%d" % i
 		player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		player.unit_size = 10.0
 		player.max_distance = 150.0
+		player.bus = bus
 		add_child(player)
 		_players.append(player)
 		_slot_event.append("")

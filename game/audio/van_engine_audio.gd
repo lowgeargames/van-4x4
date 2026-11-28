@@ -549,10 +549,10 @@ func _tx_decide(delta: float, top_speed: float, heavy: bool) -> void:
 		want_down = rpm_lower <= upshift_rpm_light - 0.08 and _tx_accel > -hard_brake_decel
 	_tx_hold_up = _tx_hold_up + delta if want_up else 0.0
 	_tx_hold_down = _tx_hold_down + delta if want_down else 0.0
-	var scale: float = heavy_interval_scale if heavy else 1.0
-	if _shift_state != ShiftState.NONE or _tx_since_shift < min_shift_interval * scale:
+	var interval_scale: float = heavy_interval_scale if heavy else 1.0
+	if _shift_state != ShiftState.NONE or _tx_since_shift < min_shift_interval * interval_scale:
 		return
-	var may_reverse: bool = _tx_since_shift >= opposite_shift_interval * scale
+	var may_reverse: bool = _tx_since_shift >= opposite_shift_interval * interval_scale
 	if want_up and _tx_hold_up >= shift_hold_time and (_tx_last_dir != -1 or may_reverse):
 		_tx_shift(_tx_gear + 1, true)
 	elif want_down and _tx_hold_down >= shift_hold_time and (_tx_last_dir != 1 or may_reverse):

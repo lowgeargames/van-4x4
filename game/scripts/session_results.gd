@@ -194,11 +194,11 @@ func _plan_presentation() -> void:
 	for i in order.size():
 		_entries[order[i]].delay = 0.30 + i * step
 	var payment_start: float = maxf(2.60, _entries.total_points.delay + 0.60)
-	var offset: float = 0.0
+	var payment_offset: float = 0.0
 	for key in ["fixed_payment", "performance_bonus", "payment_total"]:
-		_entries[key].delay = payment_start + offset
+		_entries[key].delay = payment_start + payment_offset
 		if _entries[key].control.visible:
-			offset += 0.22
+			payment_offset += 0.22
 
 
 func _final_value(key: String) -> float:

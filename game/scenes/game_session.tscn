@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://scenes/physics_cone.tscn" id="16_cone"]
 [ext_resource type="PackedScene" path="res://scenes/repair_water_pump_field.tscn" id="17_pump"]
 [ext_resource type="Script" uid="uid://6yo5qshctmwa" path="res://scripts/pause_menu.gd" id="18_pause"]
+[ext_resource type="PackedScene" path="res://audio/van_engine_audio.tscn" id="19_engine"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.16, 0.43, 0.76, 1)
@@ -77,6 +78,10 @@ directional_shadow_max_distance = 85.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75, 3.3, 94)
 turbo_energy_enabled = true
 
+[node name="VanEngineAudio" parent="VanPrototype" unique_id=26064585 instance=ExtResource("19_engine")]
+engine_enabled = false
+audio_bus = &"Vehicle"
+
 [node name="CameraRig" type="Node3D" parent="." unique_id=1906031241]
 script = ExtResource("3_camera")
 
@@ -134,6 +139,7 @@ script = ExtResource("13_prop_tracker")
 
 [node name="SessionController" type="Node" parent="." unique_id=353438370]
 script = ExtResource("12_session")
+engine_audio_path = NodePath("../VanPrototype/VanEngineAudio")
 repair_objective_paths = Array[NodePath]([NodePath("../Objectives/Antenna"), NodePath("../Objectives/WaterPump")])
 
 [node name="PauseMenu" type="CanvasLayer" parent="." unique_id=247221942]
