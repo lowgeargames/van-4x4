@@ -160,7 +160,15 @@ func _on_repair_completed(objective: RepairEquipment) -> void:
 	if _completed_services == _repair_objectives.size():
 		_finish_session()
 	else:
+		_set_recovery_point_here()
 		_activate_current_objective()
+
+
+func _set_recovery_point_here() -> void:
+	# Quedas fora do mapa voltam ao último serviço, onde a van já estava estacionada.
+	var forward: Vector3 = (-_van.global_basis.z).slide(Vector3.UP)
+	var heading: float = atan2(-forward.x, -forward.z) if forward.length_squared() > 0.01 else 0.0
+	_van.set_recovery_point(Transform3D(Basis(Vector3.UP, heading), _van.global_position + Vector3.UP * 0.4))
 
 
 func _on_stunt_landed(result: Dictionary) -> void:

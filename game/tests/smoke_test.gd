@@ -13,6 +13,9 @@ const REQUIRED_ACTIONS: Array[String] = [
 const REQUIRED_BUSES: Array[String] = ["Vehicle", "SFX", "UI"]
 const AudioSettings = preload("res://scripts/audio_settings.gd")
 const MAX_WAIT_FRAMES: int = 1200
+const SERVICE_NAMES: Array[String] = ["Antenna", "WaterPump", "Generator", "Station"]
+const EXPECTED_PROPS: int = 39
+const EXPECTED_TREES: int = 90
 
 var _failures: Array[String] = []
 
@@ -48,6 +51,7 @@ func _run() -> void:
 	print("== Smoke test Van 4x4 (Godot %s) ==" % Engine.get_version_info().string)
 	_check_project()
 	await _check_menu()
+	await _check_service_progression()
 	await _check_session()
 	await _check_return_to_menu()
 	print("== %d falha(s) ==" % _failures.size())
@@ -92,6 +96,7 @@ func _check_session() -> void:
 	_check(pause_menu != null, "PauseMenu presente")
 	if controller == null or pause_menu == null:
 		return
+	_check_world(session, controller)
 	# Em headless o aquecimento visual é pulado; a contagem deve começar.
 	var counting: bool = await _wait_for(func() -> bool: return controller.state >= 1, "sessão chegar à contagem")
 	if not counting:
@@ -114,6 +119,83 @@ func _check_session() -> void:
 	var reloaded: Node = current_scene
 	_check(reloaded != null and reloaded.name == "GameSession" and reloaded.get_instance_id() != old_session_id, "GameSession recarregada")
 	_check(not paused, "sem pausa após reiniciar")
+
+
+func _check_world(session: Node, controller: Node) -> void:
+	# Mundo expandido: extensão, lago, lama, vegetação única e props, sem duplicatas.
+	var world: Node = session.get_node_or_null("World")
+	_check(world != null, "World presente")
+	if world == null:
+		return
+	for path in ["ExtremeExtension/WaterZone", "ExtremeExtension/MudExit", "ExtremeExtension/ShoreVegetation", "ExtremeExtension/Terrain/TerrainCollision", "Terrain/TerrainCollision"]:
+		_check(world.get_node_or_null(path) != null, "mundo contém " + path)
+	var ridges: MeshInstance3D = world.get_node_or_null("DistantRidges") as MeshInstance3D
+	_check(ridges != null and ridges.mesh != null and ridges.mesh.resource_path.ends_with("background_open_west.res"), "fundo aberto a oeste aplicado")
+	var nature: Node = world.get_node_or_null("NatureInteractions")
+	_check(nature != null, "NatureInteractions presente")
+	if nature != null:
+		var trunks: Node = nature.get_node("StandingTrunks")
+		var contacts: Node = nature.get_node("TreeContacts")
+		_check(nature.tree_bindings.size() == EXPECTED_TREES, "%d árvores interativas vinculadas" % EXPECTED_TREES)
+		_check(trunks.get_child_count() == EXPECTED_TREES and contacts.get_child_count() == EXPECTED_TREES, "troncos e contatos correspondem às árvores")
+		var seen: Dictionary = {}
+		var duplicates: int = 0
+		for trunk in trunks.get_children():
+			var key: Vector3 = (trunk as Node3D).position.snapped(Vector3.ONE * 0.01)
+			duplicates += 1 if seen.has(key) else 0
+			seen[key] = true
+		_check(duplicates == 0, "sem troncos duplicados na mesma posição")
+		for binding in nature.tree_bindings:
+			if not nature.has_node(binding.path):
+				_check(false, "vinculo de árvore sem nó: " + str(binding.path))
+				break
+	var props: Node = world.get_node_or_null("PhysicsProps")
+	_check(props != null and props.find_children("*", "RigidBody3D", true, false).size() == EXPECTED_PROPS, "%d props físicos no mundo" % EXPECTED_PROPS)
+	var objectives: Node = session.get_node_or_null("Objectives")
+	_check(objectives != null and objectives.get_child_count() == SERVICE_NAMES.size(), "%d serviços em Objectives" % SERVICE_NAMES.size())
+	_check(controller.repair_objective_paths.size() == SERVICE_NAMES.size(), "SessionController lista %d serviços" % SERVICE_NAMES.size())
+	for i in controller.repair_objective_paths.size():
+		var objective: Node = controller.get_node_or_null(controller.repair_objective_paths[i])
+		_check(objective != null and objective.name == SERVICE_NAMES[i] and objective.has_signal("repair_completed"), "serviço %d é %s e reparável" % [i + 1, SERVICE_NAMES[i]])
+
+
+func _wait_for_state(controller: Node, target: int, seconds: float) -> bool:
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if controller.state >= target:
+			return true
+		await process_frame
+	_check(false, "tempo esgotado: sessão chegar ao estado %d" % target)
+	return false
+
+
+func _check_service_progression() -> void:
+	# Conclui os serviços em ordem, sem dirigir: valida contagem, sequência e fim da sessão.
+	change_scene_to_file(SESSION_SCENE)
+	await _wait_frames(3)
+	var session: Node = current_scene
+	var controller: Node = session.get_node_or_null("SessionController") if session != null else null
+	_check(controller != null, "progressão: SessionController presente")
+	if controller == null or not await _wait_for_state(controller, 2, 15.0):
+		return
+	var objectives: Array[Node] = []
+	for path in controller.repair_objective_paths:
+		objectives.append(controller.get_node(path))
+	_check(controller.get_results().services_total == objectives.size(), "relatório conhece o total de serviços")
+	for i in objectives.size():
+		_check(controller.get_results().services_completed == i, "serviço %d ainda não contado antes de concluir" % (i + 1))
+		if i + 1 < objectives.size():
+			# Concluir fora de ordem não pode avançar a sessão.
+			objectives[i + 1]._complete_repair()
+			_check(controller.get_results().services_completed == i, "serviço fora de ordem é ignorado")
+			objectives[i + 1].repaired = false
+		# Mesmo caminho do sinal emitido ao segurar o botão de interação.
+		objectives[i]._complete_repair()
+		await _wait_frames(2)
+	_check(controller.state >= 3, "sessão encerra somente após o último serviço")
+	_check(controller.get_results().services_completed == objectives.size(), "relatório registra todos os serviços")
+	change_scene_to_file(MENU_SCENE)
+	await _wait_frames(5)
 
 
 func _check_engine_audio(session: Node, controller: Node) -> void:

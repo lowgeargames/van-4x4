@@ -82,6 +82,8 @@ var _wheel_spin: float = 0.0
 var _reset_requested: bool = false
 var _recovering: bool = false
 var _spawn_transform: Transform3D
+# Destino do reposicionamento quando não há chão sob a van; começa no ponto de partida.
+var _recovery_transform: Transform3D
 var _wheel_visuals: Array[Node3D] = []
 
 @onready var _rays: Array[RayCast3D] = [
@@ -92,6 +94,7 @@ var _wheel_visuals: Array[Node3D] = []
 func _ready() -> void:
 	turbo_energy = turbo_energy_max
 	_spawn_transform = global_transform
+	_recovery_transform = _spawn_transform
 	# Contatos da carroceria distinguem um salto de uma van tombada no chão.
 	max_contacts_reported = 4
 	for ray in _rays:
@@ -346,6 +349,11 @@ func reset_vehicle() -> void:
 	_reset_requested = true
 
 
+## Define onde a van reaparece quando cai fora do mapa (por exemplo, o último serviço concluído).
+func set_recovery_point(point: Transform3D) -> void:
+	_recovery_transform = point
+
+
 ## Verdadeiro entre o pedido de reposicionamento e sua aplicação na integração seguinte.
 func is_reset_pending() -> bool:
 	return _reset_requested
@@ -359,10 +367,10 @@ func _apply_reset(state: PhysicsDirectBodyState3D) -> void:
 	)
 	query.collide_with_areas = false
 	var hit: Dictionary = state.get_space_state().intersect_ray(query)
-	var reset_transform: Transform3D = _spawn_transform
+	var reset_transform: Transform3D = _recovery_transform
 	if not hit.is_empty() and hit.normal.dot(Vector3.UP) > MIN_GROUND_DOT:
 		var forward: Vector3 = (-state.transform.basis.z).slide(Vector3.UP)
-		var heading: float = _spawn_transform.basis.get_euler().y
+		var heading: float = _recovery_transform.basis.get_euler().y
 		if forward.length_squared() > 0.01:
 			heading = atan2(-forward.x, -forward.z)
 		reset_transform = Transform3D(Basis(Vector3.UP, heading), hit.position + Vector3.UP * 1.25)

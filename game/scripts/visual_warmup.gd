@@ -24,6 +24,7 @@ var _manages_input: bool
 var _input_was_enabled: bool
 var _dust: Node
 var _dust_processing: bool
+var _variant_queue: Array = []
 var _repair: Node
 var _repair_active: bool
 var _monitor: Node
@@ -170,6 +171,9 @@ func _start_emitters() -> void:
 		emitter.one_shot = true
 		emitter.emitting = true
 		emitter.restart(true)
+	# Lama e água usam outro material e malha do mesmo emissor: preparam-se em passes seguintes.
+	if _dust != null and _dust.has_method("apply_surface_for_warmup"):
+		_variant_queue = [[1, false], [2, false], [2, true]]
 	_draw_tree_meshes(camera)
 
 
@@ -191,8 +195,7 @@ func _draw_tree_meshes(camera: Camera3D) -> void:
 
 func _on_tree_meshes_drawn() -> void:
 	_remove_tree_preview()
-	if _pending.is_empty():
-		_finish(true)
+	_pass_done()
 
 
 func _remove_tree_preview() -> void:
@@ -206,8 +209,33 @@ func _remove_tree_preview() -> void:
 
 func _on_emitter_finished(emitter: GPUParticles3D) -> void:
 	_pending.erase(emitter)
-	if _pending.is_empty() and _tree_preview == null:
+	_pass_done()
+
+
+func _pass_done() -> void:
+	if not _pending.is_empty() or _tree_preview != null:
+		return
+	if not _start_next_surface_variant():
 		_finish(true)
+
+
+func _start_next_surface_variant() -> bool:
+	if _variant_queue.is_empty() or not is_instance_valid(_dust):
+		return false
+	var variant: Array = _variant_queue.pop_front()
+	_dust.apply_surface_for_warmup(variant[0], variant[1])
+	_deadline_ms = Time.get_ticks_msec() + EMITTER_TIMEOUT_MS
+	for node_name in ["RearLeft", "RearRight"]:
+		var emitter := _dust.get_node_or_null(node_name) as GPUParticles3D
+		if emitter == null or not _originals.has(emitter):
+			continue
+		emitter.finished.connect(_originals[emitter].callback, CONNECT_ONE_SHOT)
+		_pending[emitter] = str(emitter.get_path())
+		emitter.emitting = true
+		emitter.restart(true)
+	if _pending.is_empty():
+		return _start_next_surface_variant()
+	return true
 
 
 func _process(_delta: float) -> void:
@@ -237,6 +265,7 @@ func _restore() -> void:
 		RenderingServer.frame_post_draw.disconnect(_start_emitters)
 	_remove_tree_preview()
 	_tree_meshes.clear()
+	_variant_queue.clear()
 	for emitter in _originals:
 		if not is_instance_valid(emitter):
 			continue
@@ -254,6 +283,8 @@ func _restore() -> void:
 	_pending.clear()
 	_emitters.clear()
 	if is_instance_valid(_dust):
+		if _dust.has_method("release_warmup_surface"):
+			_dust.release_warmup_surface()
 		_dust.set_process(_dust_processing)
 	if is_instance_valid(_repair):
 		_repair.set_active(_repair_active)

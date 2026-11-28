@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/repair_water_pump.tscn" id="1_base"]
+
+[sub_resource type="StandardMaterial3D" id="StationWall"]
+albedo_color = Color(0.74, 0.77, 0.78, 1)
+roughness = 0.85
+metallic_specular = 0.0
+
+[sub_resource type="StandardMaterial3D" id="StationDark"]
+albedo_color = Color(0.2, 0.23, 0.26, 1)
+roughness = 0.85
+metallic_specular = 0.0
+
+[sub_resource type="StandardMaterial3D" id="StationAccent"]
+albedo_color = Color(0.1, 0.4, 0.55, 1)
+roughness = 0.85
+metallic_specular = 0.0
+
+[sub_resource type="BoxMesh" id="RoofMesh"]
+size = Vector3(3.1, 0.22, 3.1)
+
+[sub_resource type="BoxMesh" id="DoorMesh"]
+size = Vector3(0.95, 1.7, 0.1)
+
+[sub_resource type="BoxMesh" id="BandMesh"]
+size = Vector3(2.64, 0.3, 2.66)
+
+[sub_resource type="BoxShape3D" id="StationShape"]
+size = Vector3(2.8, 2.8, 2.8)
+
+[node name="RepairStation" instance=ExtResource("1_base")]
+
+[node name="Base" parent="." index="0"]
+scale = Vector3(1.4, 1, 1.4)
+
+[node name="Housing" parent="." index="1"]
+position = Vector3(0, 1.45, 0)
+scale = Vector3(2.1, 1.9, 1.7)
+material_override = SubResource("StationWall")
+
+[node name="Motor" parent="." index="2"]
+visible = false
+
+[node name="VerticalPipe" parent="." index="3"]
+position = Vector3(1.9, 2.6, -1.0)
+scale = Vector3(1.4, 2.0, 1.4)
+material_override = SubResource("StationDark")
+
+[node name="Outlet" parent="." index="4"]
+position = Vector3(1.9, 4.6, -1.0)
+material_override = SubResource("StationAccent")
+
+[node name="Indicator" parent="." index="5"]
+position = Vector3(0, 2.25, 1.4)
+
+[node name="NameLabel" parent="." index="6"]
+position = Vector3(0, 6.0, 0)
+text = "ESTAÇÃO"
+pixel_size = 0.008
+
+[node name="CollisionShape3D" parent="StructureCollision" index="0"]
+position = Vector3(0, 1.4, 0)
+shape = SubResource("StationShape")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.9, 0)
+mesh = SubResource("RoofMesh")
+material_override = SubResource("StationDark")
+
+[node name="Door" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.05, 1.31)
+mesh = SubResource("DoorMesh")
+material_override = SubResource("StationDark")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("BandMesh")
+material_override = SubResource("StationAccent")

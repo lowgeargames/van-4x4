@@ -138,6 +138,17 @@ func _process(delta: float) -> void:
 		_emitters[i].emitting = contact and speed > (water_emission_speed if _lake_water else min_speed) and intensity > 0.0
 
 
+## Pré-aquecimento: aplica uma variante de superfície sem depender do estado da van.
+func apply_surface_for_warmup(surface: int, lake_water: bool) -> void:
+	_lake_water = lake_water
+	_set_surface(surface)
+
+
+## Devolve a escolha ao _process, que reaplica a variante real da van.
+func release_warmup_surface() -> void:
+	_surface = -1
+
+
 func _set_surface(surface: int) -> void:
 	_surface = surface
 	_material.color_ramp = _dust_fade if surface == 0 else _surface_fade
