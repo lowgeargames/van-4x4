@@ -4,6 +4,7 @@ extends Control
 
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const MenuBackdrop = preload("res://scripts/menu_backdrop.gd")
+const AudioSettings = preload("res://scripts/audio_settings.gd")
 
 const GAME_SESSION_SCENE := "res://scenes/game_session.tscn"
 const VERSION_TEXT := "DEMO v0.1"
@@ -22,7 +23,7 @@ const CONTROLS: Array = [
 ]
 
 ## Seções dos créditos. Só entram atribuições verificáveis em arquivos do repositório.
-## O WP-02 acrescenta aqui os créditos de áudio (ver game/audio/CREDITS.md).
+## Atribuições de áudio: texto de game/audio/CREDITS.md (a CC BY 3.0 é obrigatória).
 const CREDITS: Array = [
 	{
 		"title": "DESENVOLVIMENTO",
@@ -40,6 +41,14 @@ const CREDITS: Array = [
 			"Textura de detalhe do terreno gerada por IA (imagegen)",
 		],
 	},
+	{
+		"title": "ÁUDIO · MOTOR V8",
+		"lines": [
+			"\"Acceleration sounds of Ford V8 5 Liter engine\", por noiseloop (freesound.org/people/noiseloop/sounds/455926), licença CC BY 3.0 (creativecommons.org/licenses/by/3.0). Modificado para o Van 4x4: trecho recortado, altura normalizada, filtrado, equalizado, em loop e convertido para mono; altura e volume também variam em tempo real no jogo.",
+			"\"Ford Mustang Engine (1985)\", por lmbubec (publicado como CC0 no Freesound). A cópia usada foi obtida no Pixabay. Modificado: trecho recortado, em loop, filtrado e nivelado.",
+			"\"Muscle Car Revving\", por FlaxGod (freesound.org/people/FlaxGod/sounds/653226), CC0. Modificado: trecho recortado, equalizado e nivelado.",
+		],
+	},
 ]
 
 var _menu_root: MarginContainer
@@ -50,6 +59,8 @@ var _panel_back: Button
 var _play_button: Button
 var _controls_button: Button
 var _credits_button: Button
+var _audio_button: Button
+var _panel_focus: Control
 var _opener: Button
 var _starting: bool = false
 
@@ -57,6 +68,7 @@ var _starting: bool = false
 func _ready() -> void:
 	# Garante um menu sempre ativo, venha ele de uma pausa ou de um fim de sessão.
 	get_tree().paused = false
+	AudioSettings.load_and_apply()
 	theme = ArcadeUi.build_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_backdrop()
@@ -102,6 +114,9 @@ func _build_menu() -> void:
 	_controls_button = ArcadeUi.make_button("CONTROLES")
 	_controls_button.pressed.connect(_open_panel.bind(_controls_button, "CONTROLES", _fill_controls))
 	_menu_column.add_child(_controls_button)
+	_audio_button = ArcadeUi.make_button("ÁUDIO")
+	_audio_button.pressed.connect(_open_panel.bind(_audio_button, "ÁUDIO", _fill_audio))
+	_menu_column.add_child(_audio_button)
 	_credits_button = ArcadeUi.make_button("CRÉDITOS")
 	_credits_button.pressed.connect(_open_panel.bind(_credits_button, "CRÉDITOS", _fill_credits))
 	_menu_column.add_child(_credits_button)
@@ -153,16 +168,19 @@ func _open_panel(opener: Button, title: String, fill: Callable) -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 10)
 	scroll.add_child(content)
-	fill.call(content)
+	var first_control: Variant = fill.call(content)
 	_panel_back = ArcadeUi.make_button("VOLTAR")
 	_panel_back.pressed.connect(_close_panel)
 	_panel_body.add_child(_panel_back)
 	_menu_root.visible = false
 	_panel.visible = true
-	_panel_back.grab_focus.call_deferred()
+	_panel_focus = first_control if first_control is Control else _panel_back
+	_panel_focus.grab_focus.call_deferred()
 
 
 func _close_panel() -> void:
+	if _opener == _audio_button:
+		AudioSettings.save()
 	_panel.visible = false
 	_menu_root.visible = true
 	if is_instance_valid(_opener):
@@ -181,6 +199,10 @@ func _fill_controls(content: VBoxContainer) -> void:
 		grid.add_child(ArcadeUi.make_label(row[0], 32))
 		grid.add_child(ArcadeUi.make_label(row[1], 32, ArcadeUi.YELLOW))
 		grid.add_child(ArcadeUi.make_label(row[2], 32, ArcadeUi.MINT))
+
+
+func _fill_audio(content: VBoxContainer) -> Control:
+	return AudioSettings.add_volume_rows(content)
 
 
 func _fill_credits(content: VBoxContainer) -> void:

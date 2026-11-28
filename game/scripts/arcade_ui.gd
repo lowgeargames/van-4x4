@@ -40,6 +40,15 @@ static func build_theme() -> Theme:
 	theme.set_stylebox("pressed", "PrimaryButton", _button_box(Color("ffe08a"), ORANGE))
 	theme.set_stylebox("focus", "PrimaryButton", _focus_box(IVORY))
 	theme.set_stylebox("panel", "PanelContainer", _panel_box())
+	# Controles deslizantes de volume.
+	theme.set_stylebox("slider", "HSlider", _track_box(Color(0.16, 0.21, 0.23)))
+	theme.set_stylebox("grabber_area", "HSlider", _track_box(ORANGE))
+	theme.set_stylebox("grabber_area_highlight", "HSlider", _track_box(YELLOW))
+	theme.set_stylebox("focus", "HSlider", _focus_box(YELLOW))
+	var grabber := _grabber_texture()
+	theme.set_icon("grabber", "HSlider", grabber)
+	theme.set_icon("grabber_highlight", "HSlider", grabber)
+	theme.set_icon("grabber_disabled", "HSlider", grabber)
 	return theme
 
 
@@ -72,6 +81,25 @@ static func _button_box(background: Color, border: Color) -> StyleBoxFlat:
 	box.border_width_bottom = 4
 	box.border_color = border
 	return box
+
+
+static func _track_box(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.content_margin_top = 6.0
+	box.content_margin_bottom = 6.0
+	return box
+
+
+static func _grabber_texture() -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.set_color(0, YELLOW)
+	gradient.set_color(1, YELLOW)
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 20
+	texture.height = 44
+	return texture
 
 
 static func _focus_box(border: Color) -> StyleBoxFlat:

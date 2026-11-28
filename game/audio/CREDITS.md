@@ -65,6 +65,11 @@ endossa o jogo.
   projeto quiser usar só a base CC0, o caminho é baixar o WAV original do
   Freesound e regenerar `v8_idle_loop.wav`; não foi feito e nenhum WAV foi
   alterado por causa desta documentação.
+- **Pendência (verificada no WP-02):** o repositório só tem o MP3 do Pixabay em
+  `tools/audio/source_recordings/`; o WAV CC0 do Freesound não está disponível
+  localmente e não foi baixado. Trocar exige o responsável baixá-lo, regenerar
+  `v8_idle_loop.wav` com `tools/audio/build_engine_samples.py` e comparar de ouvido.
+  Os créditos do jogo descrevem a cópia como obtida no Pixabay.
 - Atribuição não exigida; sugestão de crédito por cortesia: "Ford Mustang Engine
   (1985).wav" por lmbubec (Freesound).
 - Modificações em `v8_idle_loop.wav`: trecho de 2,80 a 9,73 s, crossfade de 1,0 s
