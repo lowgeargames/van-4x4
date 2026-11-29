@@ -10,6 +10,14 @@ const HALF := 500
 const GRID := 501
 const EDGE_SAMPLES := GRID - 1
 const WATER := 35.0
+# Terraplenagem: alcance da mistura entre trechos e distância mínima usada no peso, em metros.
+const BLEND_REACH := 56.0
+const BLEND_CORE := 0.35
+# Suavização dos cortes: tangentes do declive máximo (34°) e do relevo natural a preservar (31°).
+const CUT_LIMIT := 0.675
+const CUT_NATURAL := 0.6
+const CUT_SHOULDER := 1.5
+const CUT_PASSES := 60
 const LAKE := Vector2(130, 8)
 const RADII := Vector2(94, 152)
 const MUD_CENTER := Vector2(211, 99)
@@ -42,6 +50,10 @@ var heights := PackedFloat32Array()
 var distances := PackedFloat32Array()
 var road_levels := PackedFloat32Array()
 var widths := PackedFloat32Array()
+# Cota e meia-largura de terraplenagem, ponderadas entre os trechos vizinhos (ver grade_segment).
+var blend_weights := PackedFloat32Array()
+var blend_levels := PackedFloat32Array()
+var blend_widths := PackedFloat32Array()
 var colors := PackedColorArray()
 var guides := Node3D.new()
 var ground_lods: Dictionary = {}
@@ -124,21 +136,40 @@ func grade_segment(a: Vector3, b: Vector3, half_width: float) -> void:
 				distances[k] = d
 				road_levels[k] = lerpf(a.y,b.y,t)
 				widths[k] = half_width
+			# Todos os trechos próximos opinam, com peso que cai com a distância à borda do leito e
+			# zera suavemente no alcance. Usar só o mais próximo criava paredes onde ele trocava
+			# (entroncamentos e cotovelos com cotas diferentes).
+			if d < BLEND_REACH:
+				var edge: float = maxf(d - half_width, BLEND_CORE)
+				var weight: float = pow(1.0 - d / BLEND_REACH, 2.0) / (edge * edge * edge)
+				blend_weights[k] += weight
+				blend_levels[k] += weight * lerpf(a.y,b.y,t)
+				blend_widths[k] += weight * half_width
 
 
 func bake_grid() -> void:
 	var earth := Color(0.55,0.39,0.245)
+	var natural := PackedFloat32Array()
+	natural.resize(GRID*GRID)
+	var beds := PackedFloat32Array()
+	beds.resize(GRID*GRID)
 	for z in GRID:
 		for x in GRID:
 			var k: int = z*GRID+x
 			var p := Vector2(x*STEP-HALF,z*STEP-HALF)
 			var h: float = land(p)
+			natural[k] = h
 			var d: float = distances[k]
 			var w: float = widths[k]
 			var r: float = lake_radius(p)
-			var shoulder: float = clampf(20.0 + absf(h-road_levels[k]), 20.0, 55.0)
-			var grade: float = (1.0-smoothstep(w,shoulder,d))*smoothstep(1.01,1.30,r)
-			h = lerpf(h,road_levels[k],grade)
+			var level: float = road_levels[k]
+			var bed: float = w
+			if blend_weights[k] > 0.0:
+				level = blend_levels[k] / blend_weights[k]
+				bed = blend_widths[k] / blend_weights[k]
+			var shoulder: float = clampf(20.0 + absf(h-level), 20.0, 55.0)
+			var grade: float = (1.0-smoothstep(bed,shoulder,d))*smoothstep(1.01,1.30,r)
+			h = lerpf(h,level,grade)
 			# Lombo de rocha na trilha curta; a estrada em cotovelos contorna esse ressalto.
 			if p.distance_squared_to(Vector2(-290,-216)) < 1600.0:
 				h += 2.2 * exp(-pow((p.x+290)/10.0,2) - pow((p.y+216)/15.0,2))
@@ -151,6 +182,7 @@ func bake_grid() -> void:
 					var approach: float = maxf(edge,0.0)*0.16
 					h = lerpf(clampf(h,pad_y-approach,pad_y+approach),h,smoothstep(0,50,edge))
 					dirt = maxf(dirt,1.0-smoothstep(-1,2,edge))
+			beds[k] = bed
 			heights[k] = h
 			var patch: float = 0.5+0.5*sin(p.x/48.0+p.y/72.0)*cos(p.y/58.0)
 			var c: Color = Color(0.28,0.365,0.20).lerp(Color(0.49,0.49,0.28),patch)
@@ -160,6 +192,38 @@ func bake_grid() -> void:
 			var bank: Vector2 = (p-MUD_CENTER).abs()-Vector2(MUD_SIZE.x,MUD_SIZE.z)*0.5
 			var mud: float = 1.0-smoothstep(-1.5,2.0,maxf(bank.x,bank.y))
 			colors[k] = c.lerp(earth,dirt).lerp(Color(0.31,0.22,0.15),mud)
+	soften_cuts(natural, beds)
+
+
+# Cortes de terraplenagem não podem ficar muito mais íngremes que o morro original: fora do leito,
+# onde o relevo natural é suave e o resultado não, a cota relaxa para a média das vizinhas. Leito,
+# pátios e encostas naturais íngremes ficam como estão.
+func soften_cuts(natural: PackedFloat32Array, beds: PackedFloat32Array) -> void:
+	var candidates := PackedInt32Array()
+	for z in range(1,GRID-1):
+		for x in range(1,GRID-1):
+			var k: int = z*GRID+x
+			if distances[k] < beds[k]+CUT_SHOULDER or distances[k] > BLEND_REACH or steepness(natural,k) > CUT_NATURAL:
+				continue
+			var p := Vector2(x*STEP-HALF,z*STEP-HALF)
+			var on_pad: bool = false
+			for site: Vector2 in SITES.values():
+				var offset: Vector2 = (p-site).abs()
+				on_pad = on_pad or maxf(offset.x-17.0,offset.y-13.0) < 2.0
+			if not on_pad:
+				candidates.append(k)
+	for pass_index in CUT_PASSES:
+		var next: PackedFloat32Array = heights.duplicate()
+		for k in candidates:
+			if steepness(heights,k) > CUT_LIMIT:
+				next[k] = (heights[k-1]+heights[k+1]+heights[k-GRID]+heights[k+GRID])*0.25
+		heights = next
+
+
+# Maior desnível por metro entre o vértice e os quatro vizinhos.
+func steepness(map: PackedFloat32Array, k: int) -> float:
+	var h: float = map[k]
+	return maxf(maxf(absf(map[k-1]-h),absf(map[k+1]-h)),maxf(absf(map[k-GRID]-h),absf(map[k+GRID]-h))) / float(STEP)
 
 
 func ground(p: Vector2) -> float:
@@ -357,6 +421,9 @@ func build() -> void:
 	road_levels.resize(GRID*GRID)
 	distances.resize(GRID*GRID)
 	distances.fill(10000.0)
+	blend_weights.resize(GRID*GRID)
+	blend_levels.resize(GRID*GRID)
+	blend_widths.resize(GRID*GRID)
 	trace("Circuito",CIRCUIT,CIRCUIT_Y,7.0,true)
 	trace("Vale",VALLEY,[70,55,45,43,42,41.6],6.0)
 	trace("Vau",FORD,[41.6,36,34.1,34.5,38,45,50.1],4.8)
