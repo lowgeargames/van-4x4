@@ -1,191 +1,185 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/oficina_serra.gd" id="1_script"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/BarlowCondensed-Bold.ttf" id="2_font"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/building-s.glb" id="m3"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/building-p.glb" id="m4"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/building-i.glb" id="m5"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/water-tower.glb" id="m6"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/shipping-container-a.glb" id="m7"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/shipping-container-b.glb" id="m8"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/detail-tank-large.glb" id="m9"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/pipe-large-long.glb" id="m10"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/hopper-round.glb" id="m11"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/machine.glb" id="m12"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-large.glb" id="m13"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-wide.glb" id="m14"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-small.glb" id="m15"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/warning-traffic.glb" id="m16"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/warning-orange.glb" id="m17"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/cone.glb" id="m18"]
-[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/structure-yellow-short.glb" id="m19"]
+[ext_resource type="Script" path="res://scripts/oficina_serra.gd" id="1_oncq1"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/building-i.glb" id="2_pujv3"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/building-s.glb" id="3_y2x60"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/water-tower.glb" id="4_j40hb"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/shipping-container-a.glb" id="5_r5a4v"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/shipping-container-b.glb" id="6_rrwy3"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/detail-tank-large.glb" id="7_yfufy"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/city/detail-tank.glb" id="8_vujys"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/machine.glb" id="9_fbncy"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-large.glb" id="10_g0vpc"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-wide.glb" id="11_ksygt"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-long.glb" id="12_hg4mj"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/box-small.glb" id="13_xqvpg"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/indicator-special-area.glb" id="14_xsiwk"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/indicator-special-lines.glb" id="15_7sw16"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/warning-traffic.glb" id="16_wt05l"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/warning-orange.glb" id="17_jwrlb"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/cone.glb" id="18_3i4dk"]
+[ext_resource type="PackedScene" path="res://assets/environment/serra/workshop/factory/structure-yellow-short.glb" id="19_8e5gh"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/BarlowCondensed-Bold.ttf" id="20_8qmbf"]
 
-[sub_resource type="BoxShape3D" id="Box_Garagem"]
-size = Vector3(12.720, 5.021, 5.498)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wuieg"]
+albedo_color = Color(0.25, 0.12, 0.085, 1)
+metallic_specular = 0.0
 
-[sub_resource type="BoxShape3D" id="Box_Escritorio"]
-size = Vector3(7.576, 3.215, 4.464)
+[sub_resource type="BoxMesh" id="BoxMesh_iq8l7"]
+material = SubResource("StandardMaterial3D_wuieg")
+size = Vector3(4.7, 1.15, 0.08)
 
-[sub_resource type="BoxShape3D" id="Box_Galpao"]
-size = Vector3(5.141, 3.668, 6.500)
+[sub_resource type="BoxShape3D" id="BoxShape3D_7yk28"]
+size = Vector3(9.458868, 6.748577, 11.96)
 
-[sub_resource type="BoxShape3D" id="Box_CaixaDagua"]
-size = Vector3(3.626, 9.113, 3.540)
+[sub_resource type="BoxShape3D" id="BoxShape3D_q0581"]
+size = Vector3(15.688001, 6.1922536, 6.780438)
 
-[sub_resource type="BoxShape3D" id="Box_ContainerA"]
-size = Vector3(2.760, 2.578, 6.093)
+[sub_resource type="BoxShape3D" id="BoxShape3D_jv0hb"]
+size = Vector3(3.9201925, 9.851661, 3.826278)
 
-[sub_resource type="BoxShape3D" id="Box_TanqueA"]
-size = Vector3(4.525, 2.885, 4.945)
+[sub_resource type="BoxShape3D" id="BoxShape3D_crb4q"]
+size = Vector3(2.757241, 2.5757918, 6.0872407)
 
-[sub_resource type="BoxShape3D" id="Box_TanqueB"]
-size = Vector3(4.525, 2.885, 4.945)
+[sub_resource type="BoxShape3D" id="BoxShape3D_wve6q"]
+size = Vector3(3.4693565, 2.2116938, 3.7913566)
 
-[sub_resource type="BoxShape3D" id="Box_Silo"]
-size = Vector3(2.795, 2.500, 2.795)
+[sub_resource type="BoxShape3D" id="BoxShape3D_b4ran"]
+size = Vector3(3.0528014, 1.4950644, 1.8550644)
 
-[sub_resource type="BoxShape3D" id="Box_Compressor"]
-size = Vector3(2.400, 2.600, 3.000)
+[sub_resource type="BoxShape3D" id="BoxShape3D_svmi5"]
+size = Vector3(1.8000001, 1.9496279, 2.25)
 
-[sub_resource type="BoxShape3D" id="Box_CaixaGrande"]
-size = Vector3(1.650, 0.825, 1.500)
+[sub_resource type="BoxShape3D" id="BoxShape3D_vt36u"]
+size = Vector3(1.6500001, 0.82500005, 1.5)
 
-[sub_resource type="BoxShape3D" id="Box_CaixaPequena"]
-size = Vector3(0.773, 0.715, 0.650)
+[sub_resource type="BoxShape3D" id="BoxShape3D_47pny"]
+size = Vector3(1.6500001, 0.82500005, 0.75)
 
-[node name="OficinaSerra" type="Node3D"]
-script = ExtResource("1_script")
+[sub_resource type="BoxShape3D" id="BoxShape3D_ia754"]
+size = Vector3(0.89250004, 0.82500005, 0.75)
 
-[node name="Garagem" parent="." instance=ExtResource("m3")]
-transform = Transform3D(6.00000, 0, -0.00000, 0, 6.00000, 0, 0.00000, 0, 6.00000, 9.2, 0.0, -9.6)
+[node name="OficinaSerra" type="Node3D" unique_id=752636588]
+script = ExtResource("1_oncq1")
 
-[node name="Escritorio" parent="." instance=ExtResource("m4")]
-transform = Transform3D(0.00000, 0, 4.50000, 0, 4.50000, 0, -4.50000, 0, 0.00000, 13.8, 0.0, -2.4)
+[node name="Garagem" type="Node3D" parent="." unique_id=1034700601 instance=ExtResource("2_pujv3")]
+transform = Transform3D(-4.0214476e-07, 0, -9.2, 0, 9.2, 0, 9.2, 0, -4.0214476e-07, -11.1792, 0, 7.894061)
 
-[node name="Galpao" parent="." instance=ExtResource("m5")]
-transform = Transform3D(0.00000, 0, -5.00000, 0, 5.00000, 0, 5.00000, 0, 0.00000, -12.6, 0.0, 8.3)
+[node name="Galpao" type="Node3D" parent="." unique_id=1852807660 instance=ExtResource("3_y2x60")]
+transform = Transform3D(-7.4, 0, -6.469285e-07, 0, 7.4, 0, 6.469285e-07, 0, -7.4, 8.526, 0, -10.8)
 
-[node name="CaixaDagua" parent="." instance=ExtResource("m6")]
-transform = Transform3D(4.00000, 0, -0.00000, 0, 4.00000, 0, 0.00000, 0, 4.00000, -15.3, 0.0, -3.8)
+[node name="CaixaDagua" type="Node3D" parent="." unique_id=663160829 instance=ExtResource("4_j40hb")]
+transform = Transform3D(4.6, 0, 0, 0, 4.6, 0, 0, 0, 4.6, 17.399998, 0, -2.9000003)
 
-[node name="ContainerA" parent="." instance=ExtResource("m7")]
-transform = Transform3D(2.00000, 0, -0.00000, 0, 2.00000, 0, 0.00000, 0, 2.00000, -11.4, 0.0, 0.8)
+[node name="ContainerA" type="Node3D" parent="." unique_id=139277108 instance=ExtResource("5_r5a4v")]
+transform = Transform3D(-3.2346426e-07, 0, 7.4, 0, 7.4, 0, -7.4, 0, -3.2346426e-07, -11.4, 0, 12.199999)
 
-[node name="ContainerB" parent="." instance=ExtResource("m8")]
-transform = Transform3D(1.98904, 0, -0.20906, 0, 2.00000, 0, 0.20906, 0, 1.98904, -11.4, 2.58, 0.8)
+[node name="ContainerB" type="Node3D" parent="." unique_id=155478631 instance=ExtResource("6_rrwy3")]
+transform = Transform3D(-0.64495265, 0, 7.371841, 0, 7.4, 0, -7.371841, 0, -0.64495265, -11.2, 2.58, 12.299999)
 
-[node name="TanqueA" parent="." instance=ExtResource("m9")]
-transform = Transform3D(3.00000, 0, -0.00000, 0, 3.00000, 0, 0.00000, 0, 3.00000, -4.6, 0.0, 10.9)
+[node name="Reservatorio" type="Node3D" parent="." unique_id=856127096 instance=ExtResource("7_yfufy")]
+transform = Transform3D(2.3, 0, 0, 0, 2.3, 0, 0, 0, 2.3, 1.6, 0, 12.161)
 
-[node name="TanqueB" parent="." instance=ExtResource("m9")]
-transform = Transform3D(-3.00000, 0, -0.00000, 0, 3.00000, 0, 0.00000, 0, -3.00000, 0.6, 0.0, 10.9)
+[node name="TanqueCombustivel" type="Node3D" parent="." unique_id=1645864727 instance=ExtResource("8_vujys")]
+transform = Transform3D(-1.57361e-07, 0, 3.6, 0, 3.6, 0, -3.6, 0, -1.57361e-07, 15.999999, 0, 3)
 
-[node name="Duto" parent="." instance=ExtResource("m10")]
-transform = Transform3D(1.30000, 0, -0.00000, 0, 1.30000, 0, 0.00000, 0, 1.30000, -2.0, 0.9, 10.9)
+[node name="Compressor" type="Node3D" parent="." unique_id=1213926799 instance=ExtResource("9_fbncy")]
+transform = Transform3D(-1.5, 0, -1.3113416e-07, 0, 1.5, 0, 1.3113416e-07, 0, -1.5, -4.6, 0, 12.8)
 
-[node name="Silo" parent="." instance=ExtResource("m11")]
-transform = Transform3D(2.50000, 0, -0.00000, 0, 2.50000, 0, 0.00000, 0, 2.50000, -15.8, 0.0, 5.0)
+[node name="CaixasA" type="Node3D" parent="." unique_id=1658772871 instance=ExtResource("10_g0vpc")]
+transform = Transform3D(-6.556708e-08, 0, 1.5, 0, 1.5, 0, -1.5, 0, -6.556708e-08, 17.4, 0, -9.6)
 
-[node name="Compressor" parent="." instance=ExtResource("m12")]
-transform = Transform3D(2.00000, 0, -0.00000, 0, 2.00000, 0, 0.00000, 0, 2.00000, 6.3, 0.0, -4.2)
+[node name="CaixasB" type="Node3D" parent="." unique_id=381987595 instance=ExtResource("11_ksygt")]
+transform = Transform3D(0.47882822, 0, 1.3155696, 0, 1.4, 0, -1.3155696, 0, 0.47882822, 17.4, 0.83, -9.5)
 
-[node name="CaixaGrande" parent="." instance=ExtResource("m13")]
-transform = Transform3D(1.50000, 0, -0.00000, 0, 1.50000, 0, 0.00000, 0, 1.50000, 3.5, 0.0, -5.6)
+[node name="CaixasC" type="Node3D" parent="." unique_id=857598197 instance=ExtResource("12_hg4mj")]
+transform = Transform3D(-0.38822857, 0, 1.4488888, 0, 1.5, 0, -1.4488888, 0, -0.38822857, 17.5, 0, -7.6)
 
-[node name="CaixaLarga" parent="." instance=ExtResource("m14")]
-transform = Transform3D(1.31557, 0, -0.47883, 0, 1.40000, 0, 0.47883, 0, 1.31557, 3.5, 0.83, -5.6)
+[node name="CaixaOficina" type="Node3D" parent="." unique_id=1572672922 instance=ExtResource("13_xqvpg")]
+transform = Transform3D(1.3594617, 0, 0.6339274, 0, 1.5, 0, -0.6339274, 0, 1.3594617, -6.6, 0, 10.2)
 
-[node name="CaixaPequena" parent="." instance=ExtResource("m15")]
-transform = Transform3D(1.06490, 0, -0.74565, 0, 1.30000, 0, 0.74565, 0, 1.06490, 3.7, 0.0, -4.0)
+[node name="Vaga" type="Node3D" parent="." unique_id=210604869 instance=ExtResource("14_xsiwk")]
+transform = Transform3D(-1.923301e-07, 0, 4.4, 0, 4.4, 0, -4.4, 0, -1.923301e-07, -4.9, 0.04, 6.6)
 
-[node name="Placa1" parent="." instance=ExtResource("m16")]
-transform = Transform3D(1.50000, 0, -0.00000, 0, 1.50000, 0, 0.00000, 0, 1.50000, -3.5, 0.0, -12.5)
+[node name="FaixaA" type="Node3D" parent="." unique_id=1397952828 instance=ExtResource("15_7sw16")]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 5.6, 0.04, -5.6)
 
-[node name="Placa2" parent="." instance=ExtResource("m17")]
-transform = Transform3D(1.40000, 0, -0.00000, 0, 1.40000, 0, 0.00000, 0, 1.40000, -10.2, 0.0, -3.2)
+[node name="FaixaB" type="Node3D" parent="." unique_id=712839705 instance=ExtResource("15_7sw16")]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 11.6, 0.04, -5.6)
 
-[node name="Cone1" parent="." instance=ExtResource("m18")]
-transform = Transform3D(2.40000, 0, -0.00000, 0, 2.40000, 0, 0.00000, 0, 2.40000, 10.2, 0.0, 0.3)
+[node name="PlacaEntrada" type="Node3D" parent="." unique_id=1249757920 instance=ExtResource("16_wt05l")]
+transform = Transform3D(0.5472323, 0, -1.5035082, 0, 1.6, 0, 1.5035082, 0, 0.5472323, 19, 0, 5.8)
 
-[node name="Cone2" parent="." instance=ExtResource("m18")]
-transform = Transform3D(1.91673, 0, -1.44436, 0, 2.40000, 0, 1.44436, 0, 1.91673, 5.6, 0.0, 8.5)
+[node name="PlacaSaida" type="Node3D" parent="." unique_id=946902506 instance=ExtResource("17_jwrlb")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -18.4, 0, -5.2)
 
-[node name="Cone3" parent="." instance=ExtResource("m18")]
-transform = Transform3D(0.66153, 0, -2.30703, 0, 2.40000, 0, 2.30703, 0, 0.66153, 10.8, 0.0, 11.4)
+[node name="Cone1" type="Node3D" parent="." unique_id=1735116540 instance=ExtResource("18_3i4dk")]
+transform = Transform3D(1.9733545, 0, 0.7182422, 0, 2.1, 0, -0.7182422, 0, 1.9733545, 1.4, 0, -6.2)
 
-[node name="Cone4" parent="." instance=ExtResource("m18")]
-transform = Transform3D(-0.86008, 0, -2.24059, 0, 2.40000, 0, 2.24059, 0, -0.86008, -2.8, 0.0, -10.65)
+[node name="Cone2" type="Node3D" parent="." unique_id=195214272 instance=ExtResource("18_3i4dk")]
+transform = Transform3D(0.7182423, 0, 1.9733545, 0, 2.1, 0, -1.9733545, 0, 0.7182423, -6.6, 0, 9.2)
 
-[node name="Cone5" parent="." instance=ExtResource("m18")]
-transform = Transform3D(-2.03532, 0, -1.27181, 0, 2.40000, 0, 1.27181, 0, -2.03532, -9.9, 0.0, -4.8)
+[node name="Cone3" type="Node3D" parent="." unique_id=2084852111 instance=ExtResource("18_3i4dk")]
+transform = Transform3D(2.1, 0, 0, 0, 2.1, 0, 0, 0, 2.1, 8.6, 0, 12.6)
 
-[node name="Barreira1" parent="." instance=ExtResource("m19")]
-transform = Transform3D(0.00000, 0, -1.60000, 0, 1.60000, 0, 1.60000, 0, 0.00000, 5.8, 0.0, 13.0)
+[node name="Barreira1" type="Node3D" parent="." unique_id=1633741538 instance=ExtResource("19_8e5gh")]
+transform = Transform3D(-6.9938224e-08, 0, 1.6, 0, 1.6, 0, -1.6, 0, -6.9938224e-08, 5.4, 0, 14)
 
-[node name="Barreira2" parent="." instance=ExtResource("m19")]
-transform = Transform3D(0.00000, 0, -1.60000, 0, 1.60000, 0, 1.60000, 0, 0.00000, 7.699999999999999, 0.0, 13.0)
+[node name="Barreira2" type="Node3D" parent="." unique_id=1919367601 instance=ExtResource("19_8e5gh")]
+transform = Transform3D(-6.9938224e-08, 0, 1.6, 0, 1.6, 0, -1.6, 0, -6.9938224e-08, 11.6, 0, 14.4)
 
-[node name="Barreira3" parent="." instance=ExtResource("m19")]
-transform = Transform3D(0.00000, 0, -1.60000, 0, 1.60000, 0, 1.60000, 0, 0.00000, 9.6, 0.0, 13.0)
+[node name="PlacaLetreiro" type="MeshInstance3D" parent="." unique_id=1805156431]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.96, 3.7, 4.4145656)
+mesh = SubResource("BoxMesh_iq8l7")
 
-[node name="Barreira4" parent="." instance=ExtResource("m19")]
-transform = Transform3D(0.00000, 0, -1.60000, 0, 1.60000, 0, 1.60000, 0, 0.00000, 11.5, 0.0, 13.0)
-
-[node name="Barreira5" parent="." instance=ExtResource("m19")]
-transform = Transform3D(0.00000, 0, -1.60000, 0, 1.60000, 0, 1.60000, 0, 0.00000, 13.399999999999999, 0.0, 13.0)
-
-[node name="Letreiro" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 4.0, -6.72)
-modulate = Color(0.98, 0.92, 0.76, 1)
-outline_modulate = Color(0.16, 0.12, 0.08, 1)
+[node name="Letreiro" type="Label3D" parent="." unique_id=1050014526]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -7.91, 3.7, 4.4145656)
+pixel_size = 0.0098
+double_sided = false
+modulate = Color(0.95, 0.85, 0.6, 1)
 text = "OFICINA 4X4"
-font = ExtResource("2_font")
+font = ExtResource("20_8qmbf")
 font_size = 96
-outline_size = 16
-pixel_size = 0.011
+outline_size = 0
 
-[node name="Colisoes" type="StaticBody3D" parent="."]
+[node name="Colisoes" type="StaticBody3D" parent="." unique_id=1432820839]
 
-[node name="Col_Garagem" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, 9.140, 2.510, -9.600)
-shape = SubResource("Box_Garagem")
+[node name="Col_Garagem" type="CollisionShape3D" parent="Colisoes" unique_id=2052449725]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -13.7, 3.3742886, 3.8999999)
+shape = SubResource("BoxShape3D_7yk28")
 
-[node name="Col_Escritorio" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(0.00000, 0, 1.00000, 0, 1.00000, 0, -1.00000, 0, 0.00000, 13.800, 1.608, -2.400)
-shape = SubResource("Box_Escritorio")
+[node name="Col_Galpao" type="CollisionShape3D" parent="Colisoes" unique_id=293216988]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8.6, 3.0961268, -10.8)
+shape = SubResource("BoxShape3D_q0581")
 
-[node name="Col_Galpao" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(0.00000, 0, -1.00000, 0, 1.00000, 0, 1.00000, 0, 0.00000, -11.230, 1.834, 10.471)
-shape = SubResource("Box_Galpao")
+[node name="Col_CaixaDagua" type="CollisionShape3D" parent="Colisoes" unique_id=1312726153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.4, 4.9258304, -2.9)
+shape = SubResource("BoxShape3D_jv0hb")
 
-[node name="Col_CaixaDagua" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, -15.300, 4.557, -3.800)
-shape = SubResource("Box_CaixaDagua")
+[node name="Col_ContainerA" type="CollisionShape3D" parent="Colisoes" unique_id=271478081]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -11.4, 1.2878959, 12.2)
+shape = SubResource("BoxShape3D_crb4q")
 
-[node name="Col_ContainerA" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, -11.400, 1.289, 0.800)
-shape = SubResource("Box_ContainerA")
+[node name="Col_Reservatorio" type="CollisionShape3D" parent="Colisoes" unique_id=1500789993]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.1058469, 12)
+shape = SubResource("BoxShape3D_wve6q")
 
-[node name="Col_TanqueA" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, -4.600, 1.442, 10.690)
-shape = SubResource("Box_TanqueA")
+[node name="Col_TanqueCombustivel" type="CollisionShape3D" parent="Colisoes" unique_id=235379923]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16, 0.7475322, 3)
+shape = SubResource("BoxShape3D_b4ran")
 
-[node name="Col_TanqueB" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(-1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, -1.00000, 0.600, 1.442, 11.110)
-shape = SubResource("Box_TanqueB")
+[node name="Col_Compressor" type="CollisionShape3D" parent="Colisoes" unique_id=1539088319]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -4.6, 0.97481394, 12.8)
+shape = SubResource("BoxShape3D_svmi5")
 
-[node name="Col_Silo" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, -15.800, 1.250, 5.000)
-shape = SubResource("Box_Silo")
+[node name="Col_CaixasA" type="CollisionShape3D" parent="Colisoes" unique_id=1218192789]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 17.4, 0.41250002, -9.6)
+shape = SubResource("BoxShape3D_vt36u")
 
-[node name="Col_Compressor" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, 6.300, 1.300, -4.200)
-shape = SubResource("Box_Compressor")
+[node name="Col_CaixasC" type="CollisionShape3D" parent="Colisoes" unique_id=879370058]
+transform = Transform3D(-0.25881904, 0, 0.9659258, 0, 1, 0, -0.9659258, 0, -0.25881904, 17.5, 0.41250002, -7.6)
+shape = SubResource("BoxShape3D_47pny")
 
-[node name="Col_CaixaGrande" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(1.00000, 0, -0.00000, 0, 1.00000, 0, 0.00000, 0, 1.00000, 3.500, 0.413, -5.600)
-shape = SubResource("Box_CaixaGrande")
-
-[node name="Col_CaixaPequena" type="CollisionShape3D" parent="Colisoes"]
-transform = Transform3D(0.81915, 0, -0.57358, 0, 1.00000, 0, 0.57358, 0, 0.81915, 3.700, 0.358, -4.000)
-shape = SubResource("Box_CaixaPequena")
+[node name="Col_CaixaOficina" type="CollisionShape3D" parent="Colisoes" unique_id=1299869787]
+transform = Transform3D(0.90630776, 0, 0.42261827, 0, 1, 0, -0.42261827, 0, 0.90630776, -6.6, 0.41250002, 10.2)
+shape = SubResource("BoxShape3D_ia754")
