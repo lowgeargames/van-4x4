@@ -83,7 +83,19 @@ O playtest de quatro serviços motivou a investigação do protótipo. A estrat�
 
 Camada artística low-poly sobre o mundo de 1 km² do WP-03B, sem mudar jogabilidade, física da van, mapa nem renderer (Compatibility). Cinco etapas: **A** materiais do terreno (Poly Haven CC0), **B** vegetação e rochas (Quaternius CC0), **C** luz, céu e névoa, **D** água e margens da represa, **E** primeira composição da oficina (Kenney CC0). Implementada como nó `ArtLayer` na `serra_exploration.tscn`, com shaders em `game/assets/environment/serra/shaders/`; o `serra_world.scn` não foi regerado. Inventário, origem e licenças em `game/assets/environment/serra/ART_ASSETS.md`.
 
-**Estado:** implementado e validado só estaticamente; **nenhum resultado visual ou de desempenho está comprovado até abrir na Godot**. Pendência registrada, sem investigação: travada na lama (suspeita de partículas sem aquecimento). Detalhes, riscos, decisões e roteiro em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c). O WP-03D não foi iniciado.
+**Estado:** publicado e testado pelo responsável em 28/11; escala aprovada e defeitos encaminhados ao WP-03C.1. Pendência registrada, sem investigação: travada na lama (suspeita de partículas sem aquecimento). Histórico em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c).
+
+### WP-03C.1 — Refinamento artístico, correções físicas e validação da Serra · 28/11
+
+Sem mudar mapa, física da van nem renderer: câmera protegida contra o relevo; todas as árvores adultas sólidas e quebráveis; luz, cores e materiais do terreno refeitos; clareiras, marcos e oficina recomposta; causa do `invalid UID` tratada. A oficina é gerada por `tools/art/build_oficina_scene.gd`.
+
+**Estado:** playtest feito em 28/11; fundação artística e escala aprovadas, defeitos encaminhados ao WP-03C.2. Detalhes em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c1).
+
+### WP-03C.2 — Estabilização, correções do playtest e Serra no menu · 29/11
+
+Travadas na troca de superfície, limites e recuperação, câmera em subidas, paredes artificiais no relevo (gerador corrigido e mundo regerado), materiais das montanhas, composição das áreas vazias, letreiro e acesso pelo menu (`Explorar a Serra` e `Protótipo de serviços`, este temporário). Os quatro serviços continuam só no protótipo.
+
+**Estado:** implementado e testado por automação na Godot; **aguarda reteste manual**. Resultados, roteiro e commits em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c2). O WP-03D (instalações definitivas) não foi iniciado.
 
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.

@@ -32,8 +32,15 @@ Materiais Poly Haven usados (mapa difuso 1K): `grass_ground_1k`, `forest_floor_1
 Na raiz do repositório, com a biblioteca externa disponível (só necessário se um recurso for trocado; os derivados já estão no repositório):
 
 ```powershell
+# só para refazer os derivados (exige Python com Pillow e numpy)
 python tools\art\prepare_serra_art_assets.py "<pasta_Assets>" .
-python tools\art\build_oficina_scene.py .
+# composição da oficina (só a Godot; caminho absoluto no --script)
+godot --headless --path game --script "$PWD\tools\art\build_oficina_scene.gd"
+godot --headless --path game --import
 ```
 
-O segundo comando reescreve `game/scenes/world/oficina_serra.tscn`. A Godot gera os `.import` e `.gd.uid` ao abrir o projeto; commitá-los junto.
+O gerador da oficina reescreve `game/scenes/world/oficina_serra.tscn` e confere distância às estradas, limites do pátio e sobreposições; sai com código 1 se algo falhar. Edite a lista `ITEMS` dele, não a cena. A importação gera os `.import` e `.uid`; commitá-los junto.
+
+A placa do letreiro é criada pelo mesmo gerador (malha e material próprios). As composições das áreas abertas (`serra_dressing.gd`) e a linha de rochas e pinheiros da borda (`serra_limits.gd`) usam só os modelos Quaternius já listados.
+
+Aparência em execução, sem alterar os arquivos importados: `shaders/serra_workshop.gdshader` repinta os colormaps Kenney na oficina; os cogumelos usam `serra_bark.gdshader`; o ruído do terreno, da serra distante e da água é gerado por `serra_art.gd`.

@@ -51,7 +51,7 @@ O editor Godot costuma estar aberto no Windows e pode sobrescrever o que o agent
 ## 5. Validação — o que cada agente pode afirmar
 
 - Implementado ≠ testado ≠ divertido. Nunca declare "corrigido" um problema visual, de física ou de áudio sem teste real; registre como **implementado, aguardando teste manual**.
-- O Claude (VM Linux) **não tem Godot** e não executa o jogo: só validação estática. O Codex no Windows pode executar a Godot CLI quando o responsável autorizar.
+- Claude Code e Codex, quando locais, podem executar a Godot com autorização do responsável para a tarefa (detalhes do Claude em `CLAUDE.md`). Num ambiente sem Godot, a validação é só estática.
 - Smoke test (Windows, PowerShell, na raiz do repositório):
   `godot --headless --path game --script res://tests/smoke_test.gd 2>&1 | Tee-Object smoke.log`
   Código de saída 0 **não basta**: confira também o log por `ERROR`, `SCRIPT ERROR` e `WARNING`. O teste não substitui a validação manual (headless não renderiza, não valida warm-up gráfico nem sensação de jogo).

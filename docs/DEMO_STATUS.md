@@ -6,7 +6,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 
 - **28/11/2026 · Codex no Windows.** WP-03B implementado em `feat/demo-world-redesign`, a partir de `0b44898`. F5 abre o menu e a sessão de quatro serviços. Para explorar a Serra da Represa, abrir `game/scenes/serra_exploration.tscn` e pressionar F6.
 - **Situação da entrega:** fundação e testes técnicos concluídos. O aceite de dirigibilidade, legibilidade e escala cabe ao responsável. O WP-04 segue suspenso.
-- **28/11/2026 · WP-03C (fundação artística) implementado, sem execução na Godot.** O ambiente de trabalho não tem Godot: só houve validação estática. Nada visual ou de desempenho está provado. [Handoff do WP-03C](#handoff-do-wp-03c)
+- **28/11/2026 · WP-03C (fundação artística) implementado sem Godot, publicado e testado pelo responsável.** Escala aprovada; playtest apontou luz estourada, grama fluorescente, manchas nas montanhas, câmera entrando no relevo, árvores atravessáveis, oficina com cara de miniatura e warning de UID. [Handoff do WP-03C](#handoff-do-wp-03c)
+- **28/11/2026 · Claude Code local (Windows) · WP-03C.1 implementado e testado com a Godot 4.7.2.** O playtest do responsável aprovou a evolução artística como fundação e a escala de 1 km², e apontou travadas na troca de superfície, queda fora do mapa, câmera alta nas subidas, uma vala artificial, manchas nas montanhas, letreiro desalinhado, áreas vazias e gabaritos visíveis. [Handoff do WP-03C.1](#handoff-do-wp-03c1)
+- **29/11/2026 · WP-03C.2 implementado e testado com a Godot 4.7.2. Aguarda reteste manual.** Alterações dos dois pacotes ainda sem commit. F5 abre o menu com a Serra e o protótipo. [Handoff do WP-03C.2](#handoff-do-wp-03c2)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -17,7 +19,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-02 áudio | **Fundação implementada, reprodução confirmada, qualidade sonora pendente de refinamento.** |
 | WP-03 mundo e serviços | Protótipo funcional. Playtest do responsável com 4/4 serviços, 106,1 s e 799 m. Smoke de regressão passou no WP-03B. |
 | WP-03A / WP-03B | Investigação aprovada, estratégia B implementada. Mundo independente de 1 km², circuito de 2,615 km e quatro ramais. Aguarda aceite humano. |
-| WP-03C arte da Serra | **Implementado, não executado na Godot.** Terreno, vegetação, atmosfera, água e primeira oficina em camada de execução (`ArtLayer`). Aguarda abrir no editor, corrigir erros de compilação (se houver) e aceite visual. |
+| WP-03C arte da Serra | Publicado. Terreno, vegetação, atmosfera, água e primeira oficina em camada de execução (`ArtLayer`). Defeitos do primeiro playtest tratados no WP-03C.1. |
+| WP-03C.1 refinamento | Fundação artística aprovada no playtest; defeitos tratados no WP-03C.2. Câmera em descidas aprovada. |
+| WP-03C.2 estabilização | **Implementado e testado por automação na Godot; reteste manual pendente.** Travadas, limites do mapa, câmera em subidas, relevo, montanhas, composição, letreiro e Serra no menu. |
 
 ## WP-02: o que existe
 
@@ -71,7 +75,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - `docs/tdd` ainda descreve a extensão como sem composição no mundo final; atualizar depois do teste.
 - Terreno e vegetação não foram regenerados (nenhum `tools/build_*.gd` executado). Se o teste pedir ajuste de relevo, será preciso rodar a ferramenta com autorização.
 - `scripts/luciano.gd` é um "Hello World" avulso, fora de qualquer cena.
-- **Travada na lama (pendência registrada no WP-03C, não investigada).** Suspeita: variantes de partículas sem aquecimento prévio. Seguir o encaminhamento do WP-03B (investigação delimitada com profiler). O WP-03C não mexeu em partículas, física da lama nem aquecimento.
+- **Carga da Serra:** 15–18 s até liberar a van nas medições automatizadas, quase tudo no preparo gráfico (igual ao WP-03C.1; numa bateria de navegação o preparo levou ~5 s, diferença não investigada).
+- Travada na lama e engasgos do circuito: causas confirmadas e corrigidas no WP-03C.2.
 
 ## Backlog de polimento (pós loop principal; não iniciar antes)
 
@@ -267,3 +272,169 @@ Roteiro: (a) abrir a Godot e anotar qualquer erro de shader/script; (b) F6 em `s
 6. `docs: WP-03C` (`DEMO_PLAN.md`, `DEMO_STATUS.md`)
 
 **Próximo passo recomendado.** Abrir no editor, corrigir erros e avaliar a aparência. Se a direção for aprovada, assar a arte no gerador e regerar o recurso (autorizado), e só então avançar. O WP-03D não foi iniciado.
+
+## Handoff do WP-03C.1
+
+**28/11/2026 · Claude Code local · Windows 11 · Godot 4.7.2 · RX 9070 XT, i5-14600KF.** Partiu de `a14197a` em `feat/demo-world-redesign`, árvore limpa. Sem operações de escrita no Git. A geometria do mundo (`serra_world.scn`), a física da van, o HUD, o áudio e o código do protótipo de serviços não foram alterados. A câmera é compartilhada e mudou também no protótipo.
+
+### Causas confirmadas e soluções
+
+| Problema | Causa | Solução |
+|---|---|---|
+| Superfícies brancas | No Compatibility a luz com sombra entra num passe somado à parte, que estoura. Sem a sombra, os pixels estourados caíam de 50% para 13% (oficina) e de 52% para 2% (horizonte). Sol 1,3, ambiente 0,85 e névoa clara agravavam | Sol 0,62, ambiente 0,8, tonemap linear, névoa mais escura, sem ajuste de contraste e saturação |
+| Grama fluorescente | Paleta saturada somada à luz | Paletas de terreno, folhagem, água e serra distante refeitas |
+| Manchas redondas | Bordas e rocha de altitude decididas por um ruído de senos (grade de ~7,5 m) | Rocha pela inclinação, altitude em gradiente, bordas por textura `FastNoiseLite` gerada na carga |
+| Câmera no relevo | `camera_follow.gd` não consultava a física | Sobe o braço conforme o relevo, encurta se algo sólido corta a visão e mantém a pose original quando livre |
+| Árvores atravessáveis | Só as 86 árvores de beira de estrada tinham colisão; as 1.416 decorativas, trocadas ou não pela arte, nunca tiveram | `serra_trees.gd`: todas entram no `NatureInteractions` existente (sólidas, quebram a partir de 7 m/s), cápsula medida na casca do modelo, um corpo e um sensor por célula de 50 m; só os sensores vizinhos da van ficam ativos |
+| Árvores sumiam ao recarregar a cena (achado) | A troca de espécie alterava o MultiMesh em cache | Cópia própria antes de alterar |
+| Oficina em miniatura | O gerador media os GLB sem as escalas internas (contêineres com um quarto do tamanho, flutuando); portas viradas para fora do pátio | Nova composição gerada por `tools/art/build_oficina_scene.gd`, conferida contra as estradas; material de reboco, chapa enferrujada e poeira |
+| Engasgo de ~1 s na saída (criado e corrigido neste pacote) | O material padrão dos cogumelos compilava quando o primeiro entrava no alcance | Cogumelos usam o shader dos troncos |
+| `invalid UID` em `serra_exploration.tscn:11` | `.uid` criado fora do editor não constava no cache local `.godot/uid_cache.bin` | `--import` registra. Reproduzido numa cópia com script novo (avisa antes, não avisa depois). Importação limpa de uma cópia sem `.godot`: zero avisos. Regra registrada no `CLAUDE.md` |
+
+Composição: três clareiras (árvores decorativas retiradas), cinco marcos com copas douradas, pinheiros altos e rochas, vegetação baixa em moitas e um anel de transição ao redor do pátio. A mata passa a ter 1.513 árvores adultas, todas com colisão. A camada artística continua em execução: custa ~0,35 s na carga e os troncos ~0,05 s, o que não justifica regerar o recurso agora.
+
+### Testes executados (automação, na Godot)
+
+- `serra_terrain_test.gd`: 0 falhas. `smoke_test.gd`: 78 verificações, 0 falhas, sem `ERROR` ou `WARNING`. Ambos repetidos numa cópia importada do zero, onde a cena da Serra também abriu com janela sem avisos.
+- **Direção com piloto automático** (ações de acelerar e esterçar, física real) no circuito de 2.615 m, Vale, Vau, Contorno e CortaSerra nos dois sentidos: todos concluídos, sem travamento, desvio máximo de 1,9 m, nenhum quadro com a câmera sob o relevo.
+- **Câmera**, antes → depois, quadros ou poses sob o relevo: descidas e subidas fora da estrada em movimento, 23.330 de 50.547 → 0 de 41.703; poses estáticas descendo encostas, 360 de 592 → 0; protótipo, 33 de 325 → 0, com 272 poses idênticas à câmera original. Nas estradas, 0 antes e depois.
+- **Árvores:** 26 impactos a 12 m/s, 25 derrubaram; no restante a van chegou ao tronco a 2 m/s por obstrução no caminho. 14 toques a 5 m/s, todos pararam no tronco. Colisor a 1 m do chão (medido antes das clareiras, 1.502 árvores): desvio do centro mediano de 5 mm, P95 de 2 cm, máximo de 18 cm. A recarga da cena restaura todas as árvores.
+- O teste de câmera em poses e em movimento rodou antes do último reposicionamento da garagem; a direção pelos trajetos rodou depois dele.
+
+### Desempenho (1920 × 1080, VSync desligado, duas rodadas, antes → depois)
+
+Percursos de 8 s com a van movida a 18 m/s pelo circuito. Medidos antes do último reposicionamento da garagem.
+
+| Trecho | P95 (ms) | P99 (ms) | Desenhos | Primitivas |
+|---|---:|---:|---:|---:|
+| Estrada | 2,05 → 2,14 | 2,26 → 2,38 | 464 → 491 | 580 mil → 607 mil |
+| Mata | 2,02 → 2,02 | 2,29 → 2,27 | 370 → 378 | 491 mil → 491 mil |
+| Serra | 1,22 → 1,18 | 1,42 → 1,38 | 298 → 315 | 412 mil → 429 mil |
+| Descida | 1,34 → 1,26 | 1,56 → 1,51 | 332 → 333 | 413 mil → 418 mil |
+| Represa | 1,04 → 0,95 | 1,17 → 1,11 | 313 → 306 | 399 mil → 388 mil |
+
+- Passo de física (média, dirigindo): 0,18 → 0,24 ms. Com todos os sensores ativos chegava a 2 ms, por isso a ativação por vizinhança.
+- Formas de colisão 346 → 3.227; corpos estáticos 45 → 211; áreas 3 → 162 (no máximo 9 de árvores ativas). Memória estática 116 → 126 MB; VRAM 94 → 79 MB.
+- Liberação da van: 15,8–18,0 s antes, 16,8–17,9 s depois.
+- Circuito dirigido: 4 quadros acima de 50 ms antes e depois, nos mesmos pontos. No vau, os picos da lama permanecem.
+
+### Capturas reais (esquerda antes, direita depois)
+
+[Partida](wp03c1/01-oficina-partida.jpg) · [Pátio](wp03c1/02-oficina-patio.jpg) · [Estrada](wp03c1/03-estrada.jpg) · [Floresta](wp03c1/04-floresta.jpg) · [Serra](wp03c1/05-serra.jpg) · [Montanha](wp03c1/06-montanha.jpg) · [Horizonte](wp03c1/07-horizonte.jpg) · [Represa](wp03c1/08-represa.jpg) · [Câmera na descida](wp03c1/09-camera-descida.jpg)
+
+### Não validado e riscos
+
+- Nenhum playtest humano deste pacote: aprovação visual, conforto da câmera e condução entre árvores todas sólidas.
+- A câmera encurta na hora ao encontrar um obstáculo (até ~0,2 m num quadro) e sobe até 8 m em encostas fortes.
+- Derrubar árvore na cena da Serra não pontua nem avisa: nada ali consome `tree_broken`.
+- Áudio não foi ouvido (driver Dummy). Máquina modesta não medida.
+- Faces de rocha opostas ao sol e a mata ficaram mais escuras; julgar na tela do responsável.
+- O antigo `tools/art/build_oficina_scene.py` foi removido com aprovação do responsável; a oficina é gerada só por `build_oficina_scene.gd`. `prepare_serra_art_assets.py` ainda exige Python, ausente nesta máquina.
+
+### Roteiro de playtest
+
+1. `godot --headless --path game --import`, depois abrir `serra_exploration.tscn` e F6. Conferir o painel de erros.
+2. Oficina: luz, cores, tamanho das portas, manobra no pátio e saída noroeste.
+3. Oficina → mata → serra: leitura da estrada, clareiras, marcos dourados e rochas.
+4. Descer encostas fora da estrada, dar ré contra um morro, saltar e capotar: observar a câmera.
+5. Derrubar árvores rápido, encostar devagar, atravessar arbustos, recuperar com R.
+6. Vau e represa: cor da água e travadas. Em máquina modesta, anotar FPS.
+7. F5 → Jogar: câmera no protótipo.
+
+### Commits sugeridos (31 arquivos)
+
+Não foram feitos antes do WP-03C.2; use o [agrupamento atualizado](#commits-sugeridos-para-os-dois-pacotes).
+
+1. `fix(camera): keep the follow camera out of terrain and obstacles` — `game/scripts/camera_follow.gd`
+2. `art(workshop): rebuild the Serra workshop at van scale` — `game/scenes/world/oficina_serra.tscn`, `game/scripts/oficina_serra.gd`, `game/assets/environment/serra/shaders/serra_workshop.gdshader` e `.uid`, `tools/art/build_oficina_scene.gd`, `tools/art/build_oficina_scene.py` (removido)
+3. `feat(serra): add solid breakable forest and refine lighting, terrain and composition` — `game/scripts/{nature_interactions,serra_art,serra_dressing,serra_trees}.gd`, `game/scripts/serra_trees.gd.uid`, `game/assets/environment/serra/shaders/serra_{foliage,ridge,terrain,water}.gdshader`, `game/scenes/serra_exploration.tscn`
+4. `docs: record WP-03C.1 validation and local tooling` — `AGENTS.md`, `CLAUDE.md`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/wp03c1/`, `game/assets/environment/serra/ART_ASSETS.md`
+
+### Próximo passo
+
+Playtest humano. Aprovado o rumo, o WP-03D monta captação, repetidor e pátio industrial com o mesmo gerador verificado e o mesmo material da oficina, uma instalação por vez (começar pela captação, junto ao vau), conferindo condução e desempenho a cada uma. O WP-03D e o WP-04 não foram iniciados.
+
+## Handoff do WP-03C.2
+
+**29/11/2026 · Claude Code local · Windows 11 · Godot 4.7.2 · RX 9070 XT.** Partiu do WP-03C.1 ainda sem commit, em `feat/demo-world-redesign` (`a14197a`). Sem operações de escrita no Git. `project.godot`, a cena do protótipo, a van (`van_prototype.tscn`) e os parâmetros de condução não mudaram. O editor da Godot ficou aberto durante o trabalho: recarregue o projeto antes do reteste e não salve cenas abertas antigas.
+
+### Playtest do WP-03C.1 (responsável)
+
+Fundação artística e 1 km² aprovados; câmera em descidas aprovada. Problemas: travadas de ~0,5 s entre terra e lama, queda pelas bordas do mapa, câmera sobre o teto nas subidas, vala angular, manchas nas montanhas, letreiro desalinhado, áreas vazias, gabaritos visíveis, Serra fora do menu.
+
+### Causas confirmadas e soluções
+
+| Problema | Causa confirmada | Solução |
+|---|---|---|
+| Travada a cada troca de superfície | A poeira usava curva de escala e lama e água não: shaders de processo diferentes, e a Godot descarta o que fica sem uso e recompila na volta. Sem o nó de partículas não travava | Curva constante em lama e água: um só shader. Efeitos iguais |
+| Travadas únicas no passeio (~0,3 a 0,5 s) | Primeiro desenho dos textos "GABARITO" e do espelho da represa | Gabaritos ocultos no jogo (`show_site_boards` para diagnóstico); o preparo gráfico desenha a represa uma vez (`preview_paths`) |
+| Queda no vazio | O mapa não tinha limite | `serra_limits.gd`: parede invisível a 491 m com linha de rochas e pinheiros; recuperação para o último ponto seguro fora de 495 m, abaixo do piso, com a van tombada junto à borda por 4 s ou com um segundo R sem sair do lugar. Usa o reposicionamento do R (`recover_to_point`) |
+| Câmera alta nas subidas | A lente não acompanhava o aclive | O braço gira para baixo e o olhar sobe pela rampa conforme o relevo 7–15 m à frente; sem aclive, igual |
+| Vala angular | O gerador usava a cota só do trecho de estrada mais próximo: paredes onde ele trocava (entroncamentos, atalho, cotovelos) | Cota ponderada entre trechos e suavização dos cortes onde o morro natural é suave; mundo regerado |
+| Manchas nas montanhas | Normal facetada invertida no Compatibility: a rocha apagava com borda dura | Normal alinhada à suave, rocha repintada com variação e transição para o campo |
+| Letreiro desalinhado | Centrado na caixa do modelo, que inclui arbusto e cano | Placa pintada centrada na cumeeira, calculada pelo gerador |
+| Áreas vazias | Sem composição fora do corredor oeste | 30 bosques, moitas e afloramentos em pontos escolhidos e manchas de solo no terreno (1.513 → 1.702 árvores, todas sólidas) |
+| Serra fora do menu | | `Explorar a Serra` e `Protótipo de serviços`; a pausa existente funciona sem controlador de sessão |
+| Controle não confirmava menus (achado, anterior ao pacote) | As ações de interface não incluíam A e B | Acrescentados em execução (`arcade_ui.gd`) |
+| Botões do menu na largura da tela (anterior) | Coluna esticada | Coluna na largura dos botões, com a ilustração visível |
+
+Regeneração do mundo: o gerador anterior reproduziu o recurso entregue sem nenhuma diferença antes da mudança. Depois dela mudaram 28.134 de 251.001 cotas (3.093 em mais de 1 m, máximo 8,6 m); rotas variaram até 17 cm no plano e 36 cm em altura; locais, posições da vegetação e as 86 árvores originais não mudaram. Células acima de 55° caíram de 2.074 para 1.705; as íngremes restantes são encostas naturais.
+
+### Testes executados (automação, na Godot)
+
+- Importação limpa sem avisos nem arquivos reescritos; `serra_terrain_test.gd` com 0 falhas; `smoke_test.gd` com 98 verificações e 0 falhas (agora cobre menu, Serra, pausa, reinício e retorno). Menu e Serra com janela na cópia limpa, sem avisos.
+- **Superfícies**, 24 trocas na Serra e 24 no protótipo com a física real. Antes: quadros de ~235 ms em metade das trocas na Serra e em 18 de 24 no protótipo. Depois: pior quadro por troca de 2,3 ms na Serra e 1,8 ms no protótipo. Na Serra, uma rodada teve dois quadros de 41 e 50 ms fora das trocas; a repetição teve máximo de 32,7 ms.
+- **Limites:** 60 aproximações nos quatro lados e cantos (turbo real, empurrão a 40 m/s e saltos): coordenada máxima 491,9 m, nunca abaixo do piso. Das que terminaram junto à borda, 11 saíram de ré, 4 com um R, 3 com o segundo R e nenhuma ficou presa. Fora do mapa, sob o terreno e abaixo do vale: recuperadas sem pontos. Salto interrompido por teleporte não pontuou. Nos trajetos normais, nenhuma recuperação indevida.
+- **Câmera**, 120 poses por categoria, antes → depois: em subidas, pontos do chão visíveis à frente 67% → 77%, alcance médio 35 → 44 m, lente de 15° para baixo a 7° para cima; plano, descida e lateral idênticos. Nenhum quadro sob o relevo.
+- **Piloto automático** (circuito, Vale, Vau, Contorno, CortaSerra nos dois sentidos): concluídos sem travar; pior quadro 33 ms, nenhum acima de 50 ms (no WP-03C.1: 511 ms no circuito, 238 ms no vau).
+- **Árvores:** 26 impactos rápidos derrubaram, 13 toques lentos pararam; reinício restaura todas.
+- **Navegação** com eventos de teclado e de controle (menu → Serra → pausa → reiniciar → menu → protótipo → menu → Serra): 0 falhas.
+
+### Desempenho (1920 × 1080, VSync desligado, duas rodadas, WP-03C.1 → WP-03C.2)
+
+| Trecho | P95 (ms) | P99 (ms) | Desenhos |
+|---|---:|---:|---:|
+| Estrada | 2,14 → 2,28 | 2,38 → 2,50 | 491 → 494 |
+| Mata | 2,01 → 2,09 | 2,26 → 2,32 | 378 → 397 |
+| Serra | 1,18 → 1,25 | 1,40 → 1,45 | 315 → 321 |
+| Descida | 1,27 → 1,37 | 1,53 → 1,60 | 333 → 349 |
+| Represa | 0,95 → 1,25 | 1,09 → 1,39 | 306 → 386 |
+
+Custo das composições e da borda, visível sobretudo na represa. Formas de colisão 3.227 → 3.675; memória estática 127 → 136 MB; VRAM 79 → 82 MB. O pico de ~0,56 s do percurso de estrada sumiu (uma das rodadas teve um quadro isolado de 59 ms). Máquina modesta não medida.
+
+### Capturas (esquerda antes, direita depois)
+
+[Vala](wp03c2/01-relevo-vala.jpg) · [Montanha de perto](wp03c2/02-montanha-perto.jpg) · [Montanhas ao longe](wp03c2/03-montanha-longe.jpg) · [Câmera na subida](wp03c2/04-camera-subida.jpg) · [Letreiro](wp03c2/05-letreiro.jpg) · [Campo sul](wp03c2/06-campo-sul.jpg)
+
+### Não validado e riscos
+
+- Aprovação visual, sensação da câmera nas subidas e dos limites, áudio e controle físico (só eventos simulados).
+- Bater em turbo na borda pode tombar a van; R resolve.
+- Dois R em menos de 6 s, parado ou tombado e no mesmo lugar, voltam a van ao último ponto seguro.
+- Sem janela, a Godot não devolve as poses dos MultiMeshes: colisões da mata só se testam com janela.
+- Carga de 15–18 s; derrubar árvore na Serra continua sem pontuação.
+
+### Roteiro de reteste
+
+1. Recarregar o projeto no editor. F5 → `Explorar a Serra`.
+2. Atravessar vau e lama várias vezes, ida e volta.
+3. Dirigir até as quatro bordas e um canto, com turbo; capotar ali; testar R e R duas vezes.
+4. Subir e descer encostas, parar perto do topo, saltar.
+5. Seguir a estrada da oficina até o atalho, onde estava a vala; olhar as montanhas de perto e de longe.
+6. Conferir o letreiro, os campos do sul e do leste e a ausência de "GABARITO".
+7. Pausa (Esc e Start): reiniciar, áudio, menu. Entrar no `Protótipo de serviços`. Repetir com controle.
+
+### Commits sugeridos para os dois pacotes
+
+Os arquivos dos dois pacotes se sobrepõem; os grupos são por assunto (49 arquivos).
+
+1. `fix(camera): keep the follow camera clear and look ahead uphill` — `game/scripts/camera_follow.gd`
+2. `fix(effects): remove surface-change and first-draw stalls` — `game/scripts/{van_surface_particles,visual_warmup}.gd`
+3. `fix(world): blend road grading and regenerate the Serra terrain` — `game/tools/build_serra_world.gd`, `game/assets/environment/serra/serra_world.scn`
+4. `art(workshop): rebuild the Serra workshop at van scale` — `game/scenes/world/oficina_serra.tscn`, `game/scripts/oficina_serra.gd`, `game/assets/environment/serra/shaders/serra_workshop.gdshader` e `.uid`, `tools/art/build_oficina_scene.gd`, `tools/art/build_oficina_scene.py` (removido)
+5. `feat(serra): add solid forest, map limits, composition and menu access` — `game/scripts/{arcade_ui,main_menu,nature_interactions,pause_menu,serra_art,serra_dressing,serra_exploration,serra_limits,serra_trees,van_controller}.gd`, `game/scripts/{serra_limits,serra_trees}.gd.uid`, `game/assets/environment/serra/shaders/serra_{foliage,ridge,terrain,water}.gdshader`, `game/scenes/serra_exploration.tscn`, `game/tests/smoke_test.gd`
+6. `docs: record WP-03C.1 and WP-03C.2 validation` — `AGENTS.md`, `CLAUDE.md`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/wp03c1/`, `docs/wp03c2/`, `game/assets/environment/serra/ART_ASSETS.md`
+
+### Próximos passos para o WP-03D
+
+Após o reteste: captação, repetidor e pátio industrial nos locais reservados (posições mantidas, gabaritos no editor), um por vez, com o gerador verificado e o material da oficina; começar pela captação, junto ao vau. Depois, levar os quatro serviços para a Serra reutilizando o `SessionController`, já que o protótipo é temporário. WP-03D e WP-04 não foram iniciados.
