@@ -20,24 +20,24 @@ const QUATERNIUS := "res://assets/environment/quaternius_nature/"
 # Parâmetros do serra_foliage.gdshader por tipo de folhagem. Cores em sRGB, como no Inspetor.
 const FOLIAGE := {
 	"pine": {
-		"use_alpha": true, "detail": 0.0, "grad": 0.0, "autumn": 0.35, "wind": 0.011,
-		"green_a": Color(0.15, 0.34, 0.17), "green_b": Color(0.21, 0.42, 0.18), "green_c": Color(0.30, 0.45, 0.20),
-		"fall_a": Color(0.90, 0.68, 0.20), "fall_b": Color(0.84, 0.52, 0.16), "fall_c": Color(0.64, 0.42, 0.14),
+		"use_alpha": true, "detail": 0.0, "grad": 0.0, "autumn": 0.2, "wind": 0.011,
+		"green_a": Color(0.13, 0.28, 0.18), "green_b": Color(0.18, 0.34, 0.19), "green_c": Color(0.26, 0.38, 0.20),
+		"fall_a": Color(0.74, 0.58, 0.22), "fall_b": Color(0.66, 0.43, 0.18), "fall_c": Color(0.50, 0.35, 0.16),
 	},
 	"broad": {
-		"use_alpha": true, "detail": 0.0, "grad": 0.0, "autumn": 0.6, "wind": 0.011,
-		"green_a": Color(0.31, 0.53, 0.19), "green_b": Color(0.42, 0.61, 0.21), "green_c": Color(0.53, 0.62, 0.21),
-		"fall_a": Color(0.92, 0.76, 0.24), "fall_b": Color(0.93, 0.52, 0.16), "fall_c": Color(0.82, 0.30, 0.12),
+		"use_alpha": true, "detail": 0.0, "grad": 0.0, "autumn": 0.45, "wind": 0.011,
+		"green_a": Color(0.25, 0.41, 0.19), "green_b": Color(0.34, 0.48, 0.21), "green_c": Color(0.46, 0.52, 0.23),
+		"fall_a": Color(0.82, 0.64, 0.24), "fall_b": Color(0.80, 0.46, 0.18), "fall_c": Color(0.68, 0.29, 0.14),
 	},
 	"plant": {
-		"use_alpha": true, "detail": 0.7, "tex_mean": 0.457, "grad": 0.6, "base_dark": 0.6, "autumn": 0.3, "wind": 0.05,
-		"green_a": Color(0.26, 0.48, 0.17), "green_b": Color(0.36, 0.58, 0.19), "green_c": Color(0.48, 0.60, 0.20),
-		"fall_a": Color(0.86, 0.68, 0.22), "fall_b": Color(0.80, 0.46, 0.15), "fall_c": Color(0.66, 0.34, 0.13),
+		"use_alpha": true, "detail": 0.7, "tex_mean": 0.457, "grad": 0.6, "base_dark": 0.6, "autumn": 0.2, "wind": 0.05,
+		"green_a": Color(0.24, 0.39, 0.17), "green_b": Color(0.33, 0.47, 0.19), "green_c": Color(0.43, 0.50, 0.21),
+		"fall_a": Color(0.72, 0.57, 0.23), "fall_b": Color(0.68, 0.41, 0.16), "fall_c": Color(0.54, 0.30, 0.14),
 	},
 	"grass": {
-		"use_alpha": false, "detail": 0.5, "tex_mean": 0.885, "grad": 1.0, "base_dark": 0.5, "autumn": 0.55, "wind": 0.07,
-		"green_a": Color(0.36, 0.60, 0.19), "green_b": Color(0.48, 0.66, 0.21), "green_c": Color(0.62, 0.66, 0.24),
-		"fall_a": Color(0.88, 0.70, 0.25), "fall_b": Color(0.90, 0.56, 0.18), "fall_c": Color(0.78, 0.40, 0.14),
+		"use_alpha": false, "detail": 0.5, "tex_mean": 0.885, "grad": 1.0, "base_dark": 0.55, "autumn": 0.45, "wind": 0.07,
+		"green_a": Color(0.34, 0.47, 0.20), "green_b": Color(0.45, 0.53, 0.23), "green_c": Color(0.56, 0.55, 0.26),
+		"fall_a": Color(0.74, 0.61, 0.29), "fall_b": Color(0.72, 0.50, 0.22), "fall_c": Color(0.60, 0.38, 0.18),
 	},
 }
 
@@ -47,6 +47,21 @@ var _styled: Dictionary = {}
 var _foliage_shader: Shader
 var _bark_shader: Shader
 var _rock_shader: Shader
+var _noise: ImageTexture
+
+
+# Ruído sem emendas partilhado por terreno, serra distante e água. Semente fixa: igual em toda máquina.
+func _noise_texture() -> ImageTexture:
+	if _noise == null:
+		var source := FastNoiseLite.new()
+		source.seed = 4109
+		source.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		source.frequency = 0.016
+		source.fractal_octaves = 4
+		var image: Image = source.get_seamless_image(256, 256)
+		image.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(image)
+	return _noise
 
 
 func _ready() -> void:
@@ -76,6 +91,7 @@ func _style_terrain() -> void:
 	material.shader = load(SHADERS + "serra_terrain.gdshader") as Shader
 	for layer: String in ["grass", "forest", "road", "gravel", "mud", "rock_ground", "rock_face"]:
 		material.set_shader_parameter("tex_" + layer, load(TEXTURES + layer + ".jpg"))
+	material.set_shader_parameter("tex_noise", _noise_texture())
 	for child: Node in world.get_children():
 		if child is StaticBody3D and String(child.name).begins_with("Sector_"):
 			var ground := child.get_node_or_null("Ground") as MeshInstance3D
@@ -85,6 +101,7 @@ func _style_terrain() -> void:
 	if ridge != null:
 		var ridge_material := ShaderMaterial.new()
 		ridge_material.shader = load(SHADERS + "serra_ridge.gdshader") as Shader
+		ridge_material.set_shader_parameter("tex_noise", _noise_texture())
 		ridge.material_override = ridge_material
 
 
@@ -95,6 +112,7 @@ func _style_water() -> void:
 		return
 	var material := ShaderMaterial.new()
 	material.shader = load(SHADERS + "serra_water.gdshader") as Shader
+	material.set_shader_parameter("tex_noise", _noise_texture())
 	surface.material_override = material
 
 
@@ -138,6 +156,8 @@ func raw_mesh(model: String) -> Mesh:
 func styled_mesh(model: String) -> Mesh:
 	if _styled.has(model):
 		return _styled[model]
+	if model.ends_with(Dressing.GOLD):
+		return _golden_mesh(model)
 	var source: Mesh = raw_mesh(model)
 	if source == null:
 		return null
@@ -147,6 +167,22 @@ func styled_mesh(model: String) -> Mesh:
 		var replacement: Material = _material_for(mesh.surface_get_material(i), box)
 		if replacement != null:
 			mesh.surface_set_material(i, replacement)
+	_styled[model] = mesh
+	return mesh
+
+
+# Variante dos marcos de referência: mesma árvore, copa sempre outonal.
+func _golden_mesh(model: String) -> Mesh:
+	var base: Mesh = styled_mesh(model.trim_suffix(Dressing.GOLD))
+	if base == null:
+		return null
+	var mesh: Mesh = base.duplicate() as Mesh
+	for i in mesh.get_surface_count():
+		var leaf := mesh.surface_get_material(i) as ShaderMaterial
+		if leaf != null and leaf.shader == _foliage_shader:
+			var gold := leaf.duplicate() as ShaderMaterial
+			gold.set_shader_parameter("autumn_force", 0.92)
+			mesh.surface_set_material(i, gold)
 	_styled[model] = mesh
 	return mesh
 
@@ -164,6 +200,15 @@ func _material_for(source: Material, box: AABB) -> Material:
 		bark.set_shader_parameter("mesh_height", box.size.y)
 		bark.set_shader_parameter("wind", 0.011)
 		return bark
+	if kind == "Mushrooms":
+		# Mesmo shader dos troncos, parado. O material padrão do pack só compilaria quando o primeiro
+		# cogumelo entrasse no alcance, travando a condução por cerca de um segundo.
+		var cap := ShaderMaterial.new()
+		cap.shader = _bark_shader
+		cap.set_shader_parameter("tex", texture)
+		cap.set_shader_parameter("tint", Color(0.9, 0.86, 0.8))
+		cap.set_shader_parameter("wind", 0.0)
+		return cap
 	if kind == "Rocks" or kind == "PathRocks":
 		var rock := ShaderMaterial.new()
 		rock.shader = _rock_shader

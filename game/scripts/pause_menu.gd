@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Pausa da sessão: Continuar, Reiniciar, Menu principal e Sair.
-## Usa a SessionController existente só para saber se a pausa é permitida.
+## Usa a SessionController existente só para saber se a pausa é permitida. Na exploração livre
+## (caminho do controlador vazio) vale assim que o preparo gráfico termina.
 
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const SessionController = preload("res://scripts/session_controller.gd")
@@ -9,6 +10,9 @@ const AudioSettings = preload("res://scripts/audio_settings.gd")
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 
 @export var session_controller_path: NodePath = NodePath("../SessionController")
+## Só consultado sem controlador de sessão.
+@export var warmup_path: NodePath = NodePath("../VisualWarmup")
+@export var subtitle: String = "SERVIÇO EM ESPERA"
 
 var _open: bool = false
 var _busy: bool = false
@@ -27,7 +31,7 @@ func _ready() -> void:
 	layer = 80
 	# Também vale ao abrir a cena direto (F6), sem passar pelo menu principal.
 	AudioSettings.load_and_apply()
-	if _controller == null:
+	if _controller == null and not session_controller_path.is_empty():
 		push_error("PauseMenu: SessionController não encontrado em " + str(session_controller_path))
 	_build_ui()
 	_root.hide()
@@ -63,7 +67,12 @@ func is_open() -> bool:
 ## A pausa só vale com a contagem ou a sessão em andamento; não durante o preparo
 ## (aquecimento visual) nem depois do fim, quando o relatório assume.
 func can_pause() -> bool:
-	if _controller == null or _busy:
+	if _busy:
+		return false
+	if session_controller_path.is_empty():
+		var warmup: Node = get_node_or_null(warmup_path)
+		return warmup == null or warmup.is_prepared
+	if _controller == null:
 		return false
 	return _controller.state == SessionController.State.COUNTDOWN or _controller.state == SessionController.State.RUNNING
 
@@ -145,7 +154,7 @@ func _build_ui() -> void:
 	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
 	column.add_child(ArcadeUi.make_label("PAUSA", 96, ArcadeUi.YELLOW))
-	column.add_child(ArcadeUi.make_label("SERVIÇO EM ESPERA", 28, ArcadeUi.MUTED))
+	column.add_child(ArcadeUi.make_label(subtitle, 28, ArcadeUi.MUTED))
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0.0, 18.0)
 	column.add_child(spacer)

@@ -1,19 +1,52 @@
 extends Node3D
-## O ponto de recuperação inicial é capturado pela van no próprio _ready.
+## Exploração livre da Serra. O ponto de recuperação inicial é capturado pela van no próprio _ready.
+
+const Limits = preload("res://scripts/serra_limits.gd")
+const PauseMenu = preload("res://scripts/pause_menu.gd")
+
+## Diagnóstico de autoria: mostra os nomes dos locais reservados.
+@export var show_site_boards: bool = false
+
 
 func _enter_tree() -> void:
+	# O mundo é estático: interpolar a física dos seus MultiMeshes só gerava um aviso ao recarregar.
+	$World.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var pad: Marker3D = $World/Sites/Oficina
 	var route: Curve3D = $World/Routes/Circuito.curve
 	var direction: Vector3 = route.sample_baked(8.0) - route.get_point_position(0)
 	var van: RigidBody3D = $VanPrototype
 	van.position = pad.position + Vector3.UP * 1.3
 	van.rotation.y = atan2(-direction.x, -direction.z)
+	# O espelho da represa só apareceria no meio do passeio, travando para compilar.
+	$VisualWarmup.preview_paths = [NodePath("../World/Reservoir/Surface")] as Array[NodePath]
+	# As placas "GABARITO" são marcações de autoria: ficam no mundo, fora do jogo. Além disso, o
+	# primeiro texto desenhado travava o quadro.
+	for board: Node3D in $World/Sites.find_children("Gabarito", "Label3D", true, false):
+		board.visible = show_site_boards
 
 
 func _ready() -> void:
 	preload("res://scripts/audio_settings.gd").load_and_apply()
+	_add_limits()
+	_add_pause_menu()
 	var engine: Node = $VanPrototype/VanEngineAudio
 	engine.set_vehicle($VanPrototype)
 	if not $VisualWarmup.is_prepared:
 		await $VisualWarmup.prepared
 	engine.engine_enabled = true
+
+
+func _add_limits() -> void:
+	var limits := Limits.new()
+	limits.name = "MapLimits"
+	limits.setup($World, get_node_or_null("ArtLayer"), $VanPrototype)
+	add_child(limits)
+
+
+# A mesma pausa da sessão de serviços, sem controlador: Continuar, Reiniciar, Áudio, Menu e Sair.
+func _add_pause_menu() -> void:
+	var pause := PauseMenu.new()
+	pause.name = "PauseMenu"
+	pause.session_controller_path = NodePath("")
+	pause.subtitle = "PASSEIO EM ESPERA"
+	add_child(pause)

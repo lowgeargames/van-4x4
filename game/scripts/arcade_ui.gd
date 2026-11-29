@@ -17,7 +17,19 @@ const BUTTON_COLORS: Array[String] = [
 ]
 
 
+## Os atalhos de interface da engine não trazem A e B do controle: sem isto o direcional move o
+## foco, mas nada confirma nem volta.
+static func ensure_gamepad_actions() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = pair[1]
+		event.device = -1
+		if not InputMap.action_has_event(pair[0], event):
+			InputMap.action_add_event(pair[0], event)
+
+
 static func build_theme() -> Theme:
+	ensure_gamepad_actions()
 	var theme := Theme.new()
 	theme.default_font = FONT
 	theme.default_font_size = 30

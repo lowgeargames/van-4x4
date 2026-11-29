@@ -15,6 +15,9 @@ var _previous_velocity: Vector3 = Vector3.ZERO
 var _reset_grace: float = 0.0
 var _multis: Array[MultiMeshInstance3D] = []
 var _original_transforms: Array[Transform3D] = []
+# Colisor sólido e sensor de cada árvore, na ordem de tree_bindings.
+var _trunk_shapes: Array[CollisionShape3D] = []
+var _contact_shapes: Array[CollisionShape3D] = []
 var _broken = PackedByteArray()
 @onready var _van: RigidBody3D = get_node_or_null(van_path) as RigidBody3D
 @onready var _detector: Area3D = $TreeContacts
@@ -31,7 +34,13 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	var copied: Dictionary = {}
+	# Lista própria: add_tree() não pode crescer a lista da cena em memória.
+	tree_bindings = tree_bindings.duplicate()
 	_broken.resize(tree_bindings.size())
+	_trunks.add_to_group(&"camera_ignore")
+	for i in tree_bindings.size():
+		_trunk_shapes.append(_trunks.get_child(i) as CollisionShape3D)
+		_contact_shapes.append(_detector.get_child(i) as CollisionShape3D)
 	for binding in tree_bindings:
 		var multi: MultiMeshInstance3D = get_node(binding.path) as MultiMeshInstance3D
 		# Obstáculos sólidos não podem desaparecer por distância do grupo visual.
@@ -44,7 +53,29 @@ func _ready() -> void:
 		_original_transforms.append(binding.transform)
 	for path in rock_multimeshes:
 		get_node(path).visibility_range_end = 0.0
-	_detector.body_shape_entered.connect(_on_tree_contact)
+	watch_contacts(_detector)
+
+
+## Liga uma área de sensores. Cada forma dela precisa da meta "tree_index".
+func watch_contacts(area: Area3D) -> void:
+	area.body_shape_entered.connect(_on_tree_contact.bind(area))
+
+
+## Acrescenta em execução uma árvore sólida e quebrável (mata da Serra). O MultiMesh
+## precisa ser exclusivo desta partida, porque o abate altera a instância.
+func add_tree(multi: MultiMeshInstance3D, instance: int, local: Transform3D, trunk: CollisionShape3D, contact: CollisionShape3D) -> void:
+	contact.set_meta("tree_index", tree_bindings.size())
+	tree_bindings.append({"path": get_path_to(multi), "instance": instance, "transform": local})
+	_multis.append(multi)
+	_original_transforms.append(local)
+	_trunk_shapes.append(trunk)
+	_contact_shapes.append(contact)
+	_broken.append(0)
+
+
+## Colisores da árvore de um índice, para alinhá-los ao modelo visível.
+func get_tree_shapes(index: int) -> Array[CollisionShape3D]:
+	return [_trunk_shapes[index], _contact_shapes[index]]
 
 
 func _physics_process(delta: float) -> void:
@@ -57,10 +88,10 @@ func _physics_process(delta: float) -> void:
 		_recent_velocity = Vector3.ZERO
 
 
-func _on_tree_contact(_rid: RID, body: Node3D, _body_shape: int, local_shape: int) -> void:
+func _on_tree_contact(_rid: RID, body: Node3D, _body_shape: int, local_shape: int, area: Area3D) -> void:
 	if body != _van or _reset_grace > 0.0 or _van.freeze:
 		return
-	var shape: CollisionShape3D = _detector.shape_owner_get_owner(_detector.shape_find_owner(local_shape)) as CollisionShape3D
+	var shape: CollisionShape3D = area.shape_owner_get_owner(area.shape_find_owner(local_shape)) as CollisionShape3D
 	var index: int = int(shape.get_meta("tree_index"))
 	if _broken[index] != 0:
 		return
@@ -75,8 +106,8 @@ func _on_tree_contact(_rid: RID, body: Node3D, _body_shape: int, local_shape: in
 func _break_tree(index: int, world: Transform3D, direction: Vector3, speed: float) -> void:
 	_broken[index] = 1
 	broken_count += 1
-	_trunks.get_child(index).set_deferred("disabled", true)
-	_detector.get_child(index).set_deferred("disabled", true)
+	_trunk_shapes[index].set_deferred("disabled", true)
+	_contact_shapes[index].set_deferred("disabled", true)
 	var hidden: Transform3D = _original_transforms[index]
 	hidden.basis = hidden.basis.scaled(Vector3.ONE * 0.0001)
 	_multis[index].multimesh.set_instance_transform(tree_bindings[index].instance, hidden)

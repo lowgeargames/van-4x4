@@ -11,6 +11,7 @@ uniform float detail = 0.0;        // 0 = cor chapada; 1 = luminância da textur
 uniform float grad = 0.0;          // usa a cor de vértice como gradiente base -> ponta
 uniform float base_dark = 0.55;
 uniform float autumn = 0.5;        // fração máxima de plantas outonais
+uniform float autumn_force = 0.0;  // copas douradas dos marcos, independentemente do campo
 uniform float wind = 0.012;
 uniform float mesh_height = 4.0;
 uniform vec3 green_a : source_color = vec3(0.30, 0.52, 0.19);
@@ -50,7 +51,7 @@ void fragment() {
 	}
 	vec3 green = mix(mix(green_a, green_b, v_pick.x), green_c, v_pick.y * 0.7);
 	vec3 fall = mix(mix(fall_a, fall_b, v_pick.y), fall_c, smoothstep(0.55, 1.0, v_pick.z) * 0.7);
-	float a = autumn * smoothstep(0.64, 0.86, v_field + (v_pick.z - 0.5) * 0.3);
+	float a = max(autumn_force, autumn * smoothstep(0.64, 0.86, v_field + (v_pick.z - 0.5) * 0.3));
 	vec3 base = mix(green, fall, a);
 	float lum = dot(t.rgb, vec3(0.299, 0.587, 0.114)) / max(tex_mean, 0.01);
 	float shade = mix(1.0, clamp(lum, 0.4, 1.6), detail);

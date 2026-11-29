@@ -1,7 +1,8 @@
 extends RefCounted
-## Variedade de espécies e detalhes de margem da Serra (WP-03C), calculados na carga a partir do mundo pronto.
-## Usa as mesmas convenções do gerador: células de 100 m, MultiMeshes agrupados, materiais compartilhados,
-## visibilidade por distância e colisão apenas nas rochas maiores. Determinístico (semente fixa).
+## Variedade de espécies, composição e detalhes de margem da Serra (WP-03C), calculados na carga a partir
+## do mundo pronto. Usa as mesmas convenções do gerador: células de 100 m, MultiMeshes agrupados,
+## materiais compartilhados, visibilidade por distância e colisão apenas nas rochas maiores
+## (os troncos recebem colisão no serra_trees.gd). Determinístico (semente fixa).
 ## Futuro: assar este resultado no serra_world.scn pelo gerador e remover o cálculo em tempo de carga.
 
 const STEP := 2.0
@@ -28,15 +29,16 @@ const SWAP_SHARE := 0.2
 
 # n = instâncias esperadas por ponto de estrada (a cada 3 m) e por lado, com densidade 1;
 # off = faixa lateral além da borda da estrada; h = altura final em metros; clear = folga mínima da estrada;
-# fb = viés pela mata (positivo prefere mata, negativo evita); range = alcance visual.
+# fb = viés pela mata (positivo prefere mata, negativo evita); range = alcance visual;
+# patchy = nasce em moitas separadas por vazios, em vez de espalhada por igual.
 const SPECS := [
-	{"models": ["Grass_Common_Tall"], "n": 1.5, "off": Vector2(0.2, 4.5), "h": Vector2(0.5, 1.0), "clear": 0.2, "fb": -0.5, "range": 85.0},
-	{"models": ["Grass_Wispy_Short"], "n": 1.2, "off": Vector2(0.2, 6.5), "h": Vector2(0.35, 0.7), "clear": 0.2, "fb": -0.3, "range": 85.0},
-	{"models": ["Grass_Wispy_Tall"], "n": 0.5, "off": Vector2(1.2, 7.5), "h": Vector2(0.6, 1.1), "clear": 0.8, "fb": -0.3, "range": 85.0},
-	{"models": ["Clover_1"], "n": 0.9, "off": Vector2(0.3, 3.5), "h": Vector2(0.12, 0.22), "clear": 0.0, "range": 55.0},
-	{"models": ["Fern_1"], "n": 0.55, "off": Vector2(1.5, 12.0), "h": Vector2(0.4, 0.8), "clear": 1.0, "fb": 1.2, "range": 100.0},
-	{"models": ["Plant_1"], "n": 0.35, "off": Vector2(1.2, 9.0), "h": Vector2(0.45, 0.85), "clear": 1.0, "fb": 1.0, "range": 90.0},
-	{"models": ["Bush_Common"], "n": 0.15, "off": Vector2(2.4, 12.0), "h": Vector2(0.9, 1.7), "clear": 2.2, "range": 140.0, "shadow": true},
+	{"models": ["Grass_Common_Tall"], "n": 1.5, "off": Vector2(0.2, 4.5), "h": Vector2(0.5, 1.0), "patchy": true, "clear": 0.2, "fb": -0.5, "range": 85.0},
+	{"models": ["Grass_Wispy_Short"], "n": 1.2, "off": Vector2(0.2, 6.5), "h": Vector2(0.35, 0.7), "patchy": true, "clear": 0.2, "fb": -0.3, "range": 85.0},
+	{"models": ["Grass_Wispy_Tall"], "n": 0.5, "off": Vector2(1.2, 7.5), "h": Vector2(0.6, 1.1), "patchy": true, "clear": 0.8, "fb": -0.3, "range": 85.0},
+	{"models": ["Clover_1"], "n": 0.9, "off": Vector2(0.3, 3.5), "h": Vector2(0.12, 0.22), "patchy": true, "clear": 0.0, "range": 55.0},
+	{"models": ["Fern_1"], "n": 0.55, "off": Vector2(1.5, 12.0), "h": Vector2(0.4, 0.8), "patchy": true, "clear": 1.0, "fb": 1.2, "range": 100.0},
+	{"models": ["Plant_1"], "n": 0.35, "off": Vector2(1.2, 9.0), "h": Vector2(0.45, 0.85), "patchy": true, "clear": 1.0, "fb": 1.0, "range": 90.0},
+	{"models": ["Bush_Common"], "n": 0.15, "off": Vector2(2.4, 12.0), "h": Vector2(0.9, 1.7), "patchy": true, "clear": 2.2, "range": 140.0, "shadow": true},
 	{"models": ["Bush_Common_Flowers"], "n": 0.05, "off": Vector2(2.4, 10.0), "h": Vector2(0.8, 1.3), "clear": 2.2, "range": 140.0},
 	{"models": ["Flower_3_Group", "Flower_4_Group"], "n": 0.07, "cluster": Vector2i(4, 8), "radius": 1.5, "off": Vector2(1.2, 6.0), "h": Vector2(0.45, 0.8), "clear": 0.8, "range": 70.0},
 	{"models": ["Mushroom_Common", "Mushroom_Laetiporus"], "n": 0.06, "cluster": Vector2i(2, 4), "radius": 0.7, "off": Vector2(1.8, 9.0), "h": Vector2(0.16, 0.32), "clear": 1.4, "fb": 1.5, "range": 55.0},
@@ -46,6 +48,44 @@ const SPECS := [
 const ROCK_MODELS := ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
 const ROCK_GROUP_CHANCE := 0.012
 const ROCK_GROUP_CLEAR := 4.0
+
+# Composição intencional do corredor oficina–mata–serra (WP-03C.1), em coordenadas X/Z do mundo.
+# Clareiras (x, z, raio): árvores decorativas retiradas para abrir vistas; as de contato junto à
+# estrada ficam.
+const CLEARINGS := [Vector3(-345, 45, 19), Vector3(-303, -205, 16), Vector3(-262, 318, 17)]
+# Marcos de referência: [ponto, copas douradas, pinheiros altos, rochas grandes].
+const LANDMARKS := [
+	[Vector2(-350, 224), 4, 0, 0], # entrada da mata oeste
+	[Vector2(-322, 108), 6, 0, 2], # bifurcação do vale
+	[Vector2(-336, -180), 0, 3, 5], # pedras no pé do atalho
+	[Vector2(-250, -262), 0, 2, 5], # topo do atalho
+	[Vector2(-290, -306), 4, 0, 2], # cotovelo da serra
+]
+# Sufixo reconhecido pelo serra_art.gd: a mesma árvore com a copa sempre outonal.
+const GOLD := "_ouro"
+
+# Composições nas áreas que estavam vazias (WP-03C.2): [centro, tipo, raio em metros]. São pontos
+# escolhidos, com campo aberto entre eles; não é uma distribuição uniforme.
+enum Grove { COPSE, SHRUBS, ROCKS, PINES }
+const GROVES := [
+	# margens da estrada sul, da oficina ao pátio industrial
+	[Vector2(-190, 385), Grove.COPSE, 20.0], [Vector2(-115, 302), Grove.SHRUBS, 18.0], [Vector2(-18, 348), Grove.COPSE, 24.0],
+	[Vector2(58, 214), Grove.ROCKS, 12.0], [Vector2(122, 292), Grove.COPSE, 20.0], [Vector2(208, 188), Grove.SHRUBS, 16.0],
+	[Vector2(298, 270), Grove.COPSE, 22.0], [Vector2(372, 150), Grove.ROCKS, 14.0],
+	# campo sul
+	[Vector2(-300, 440), Grove.COPSE, 25.0], [Vector2(-62, 432), Grove.COPSE, 30.0], [Vector2(84, 392), Grove.ROCKS, 16.0],
+	[Vector2(222, 398), Grove.COPSE, 28.0], [Vector2(346, 372), Grove.SHRUBS, 20.0], [Vector2(432, 436), Grove.COPSE, 22.0],
+	[Vector2(-440, 362), Grove.COPSE, 25.0], [Vector2(-392, 448), Grove.SHRUBS, 20.0],
+	# borda leste
+	[Vector2(430, 38), Grove.COPSE, 24.0], [Vector2(424, -64), Grove.ROCKS, 14.0], [Vector2(402, 196), Grove.SHRUBS, 18.0],
+	[Vector2(446, 282), Grove.COPSE, 20.0],
+	# vale central, mantendo a vista para a represa
+	[Vector2(-150, -42), Grove.COPSE, 18.0], [Vector2(-92, 62), Grove.ROCKS, 14.0], [Vector2(-62, -92), Grove.SHRUBS, 20.0],
+	[Vector2(-22, 188), Grove.SHRUBS, 18.0], [Vector2(-118, 205), Grove.COPSE, 16.0],
+	# serra norte
+	[Vector2(-30, -424), Grove.PINES, 30.0], [Vector2(168, -392), Grove.PINES, 26.0], [Vector2(-382, -424), Grove.PINES, 25.0],
+	[Vector2(332, -330), Grove.ROCKS, 18.0], [Vector2(422, -262), Grove.PINES, 22.0],
+]
 
 var art
 var world: Node3D
@@ -59,6 +99,7 @@ var decor: Node3D
 var batches: Dictionary = {}
 var rock_batches: Dictionary = {}
 var hulls: Dictionary = {}
+var patches := FastNoiseLite.new()
 
 
 func _setup(p_art, p_world: Node3D) -> void:
@@ -67,6 +108,8 @@ func _setup(p_art, p_world: Node3D) -> void:
 	art = p_art
 	world = p_world
 	rng.seed = SEED
+	patches.seed = SEED
+	patches.frequency = 0.055
 	if not _load_heights():
 		push_warning("SerraDressing: setores do terreno não encontrados; detalhamento desligado.")
 		return
@@ -203,7 +246,8 @@ func _push(model: String, p: Vector2, height: float, sink: float, yaw: float) ->
 	batches[cell][model].append(transform)
 
 
-## Árvores decorativas: parte das instâncias troca de espécie, mantendo posição e altura.
+## Árvores decorativas: parte das instâncias troca de espécie, mantendo posição e altura; as das
+## clareiras saem e os marcos ganham árvores próprias.
 func replace_trees(p_art, p_world: Node3D) -> void:
 	_setup(p_art, p_world)
 	if not ready_ok:
@@ -218,14 +262,23 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 			var model: String = String(child.name)
 			if multi == null or multi.multimesh == null or not SWAPS.has(model):
 				continue
+			# Cópia própria: ocultar instâncias no recurso em cache encolheria a mata ao recarregar a cena.
+			multi.multimesh = multi.multimesh.duplicate() as MultiMesh
+			# O serra_trees.gd lê esta marca: no mesmo quadro, o MultiMesh ainda devolve a
+			# transformação antiga das instâncias que acabaram de ser ocultas.
+			var swapped_out: Dictionary = {}
+			multi.set_meta("swapped_out", swapped_out)
 			var old_box: AABB = multi.multimesh.mesh.get_aabb()
 			var options: Array = SWAPS[model]
 			for i in multi.multimesh.instance_count:
+				var local_t: Transform3D = multi.multimesh.get_instance_transform(i)
+				var world_t: Transform3D = multi.global_transform * local_t
+				if _in_clearing(Vector2(world_t.origin.x, world_t.origin.z)):
+					_hide(multi, i, swapped_out)
+					continue
 				var option: int = int(rng.randf() / SWAP_SHARE)
 				if option >= options.size():
 					continue
-				var local_t: Transform3D = multi.multimesh.get_instance_transform(i)
-				var world_t: Transform3D = multi.global_transform * local_t
 				var old_scale: float = world_t.basis.x.length()
 				var ground_y: float = world_t.origin.y + old_box.position.y * old_scale + 0.20
 				var new_model: String = options[option]
@@ -235,16 +288,10 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 				var new_box: AABB = new_mesh.get_aabb()
 				var s: float = old_box.size.y * old_scale * rng.randf_range(0.9, 1.15) / maxf(new_box.size.y, 0.001)
 				var origin := Vector3(world_t.origin.x, ground_y - new_box.position.y * s - 0.20, world_t.origin.z)
-				var swapped := Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), origin)
-				var key: Vector2i = _cell_of(Vector2(origin.x, origin.z), TREE_CELL)
-				if not tree_batches.has(key):
-					tree_batches[key] = {}
-				if not tree_batches[key].has(new_model):
-					tree_batches[key][new_model] = []
-				tree_batches[key][new_model].append(swapped)
-				# A instância original some (escala nula), como no abate das árvores interativas.
-				local_t.basis = local_t.basis.scaled(Vector3.ONE * 0.0001)
-				multi.multimesh.set_instance_transform(i, local_t)
+				_add_tree(tree_batches, new_model, Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), origin))
+				_hide(multi, i, swapped_out)
+	_landmark_trees(tree_batches)
+	_grove_trees(tree_batches)
 	var trees := Node3D.new()
 	trees.name = "TreeVariety"
 	decor.add_child(trees)
@@ -279,9 +326,13 @@ func dress_roads(p_art, p_world: Node3D) -> void:
 			var normal := Vector2(-tangent.y, tangent.x)
 			var density: float = _density(label, i, count)
 			for side: float in [-1.0, 1.0]:
-				for spec: Dictionary in SPECS:
-					_dress_spec(spec, Vector2(q.x, q.z), tangent, normal * side, half, density)
+				for spec_index in SPECS.size():
+					_dress_spec(spec_index, Vector2(q.x, q.z), tangent, normal * side, half, density)
 				_rock_group(Vector2(q.x, q.z), tangent, normal * side, half, density)
+	_yard_border()
+	_clearing_fill()
+	_landmark_rocks()
+	_grove_cover()
 	var plants := Node3D.new()
 	plants.name = "RoadsideDetail"
 	decor.add_child(plants)
@@ -310,13 +361,18 @@ func _range_of(model: String) -> float:
 	return 90.0
 
 
-func _dress_spec(spec: Dictionary, center: Vector2, tangent: Vector2, normal: Vector2, half: float, density: float) -> void:
+func _dress_spec(spec_index: int, center: Vector2, tangent: Vector2, normal: Vector2, half: float, density: float) -> void:
+	var spec: Dictionary = SPECS[spec_index]
+	var off: Vector2 = spec["off"]
 	var expected: float = float(spec["n"]) * density
+	if spec.has("patchy"):
+		# Cada espécie lê o ruído num deslocamento próprio: as moitas não se sobrepõem todas.
+		var probe: Vector2 = center + normal * (half + (off.x + off.y) * 0.5) + Vector2.ONE * (spec_index * 37.0)
+		expected *= clampf(1.0 + patches.get_noise_2dv(probe) * 2.6, 0.0, 2.3)
 	var amount: int = int(expected)
 	if rng.randf() < expected - float(amount):
 		amount += 1
 	var models: Array = spec["models"]
-	var off: Vector2 = spec["off"]
 	var heights_range: Vector2 = spec["h"]
 	var forest_bias: float = spec.get("fb", 0.0)
 	for _k in amount:
@@ -347,21 +403,219 @@ func _rock_group(center: Vector2, tangent: Vector2, normal: Vector2, half: float
 		var p: Vector2 = anchor + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, 2.2)
 		if clearance(p) < ROCK_GROUP_CLEAR:
 			continue
-		var model: String = ROCK_MODELS[rng.randi() % ROCK_MODELS.size()]
-		var mesh: Mesh = art.styled_mesh(model)
-		if mesh == null:
+		_push_rock(p, rng.randf_range(0.9, 2.6))
+
+
+func _push_rock(p: Vector2, height: float) -> void:
+	var model: String = ROCK_MODELS[rng.randi() % ROCK_MODELS.size()]
+	var mesh: Mesh = art.styled_mesh(model)
+	if mesh == null:
+		return
+	var box: AABB = mesh.get_aabb()
+	var s: float = height / maxf(box.size.y, 0.001)
+	var y: float = ground(p) - box.position.y * s - height * 0.38
+	var transform := Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), Vector3(p.x, y, p.y))
+	var cell: Vector2i = _cell_of(p, CELL)
+	if not rock_batches.has(cell):
+		rock_batches[cell] = {}
+	if not rock_batches[cell].has(model):
+		rock_batches[cell][model] = []
+	rock_batches[cell][model].append(transform)
+
+
+func _in_clearing(p: Vector2) -> bool:
+	for clearing: Vector3 in CLEARINGS:
+		if p.distance_to(Vector2(clearing.x, clearing.y)) < clearing.z:
+			return true
+	return false
+
+
+# A instância original some (escala nula), como no abate das árvores interativas.
+func _hide(multi: MultiMeshInstance3D, index: int, swapped_out: Dictionary) -> void:
+	var local_t: Transform3D = multi.multimesh.get_instance_transform(index)
+	local_t.basis = local_t.basis.scaled(Vector3.ONE * 0.0001)
+	multi.multimesh.set_instance_transform(index, local_t)
+	swapped_out[index] = true
+
+
+func _add_tree(tree_batches: Dictionary, model: String, transform: Transform3D) -> void:
+	var key: Vector2i = _cell_of(Vector2(transform.origin.x, transform.origin.z), TREE_CELL)
+	if not tree_batches.has(key):
+		tree_batches[key] = {}
+	if not tree_batches[key].has(model):
+		tree_batches[key][model] = []
+	tree_batches[key][model].append(transform)
+
+
+# Pontos ao redor de um marco, longe da estrada e afastados entre si.
+func _spots(anchor: Vector2, count: int, min_clear: float, spacing: float) -> PackedVector2Array:
+	var found := PackedVector2Array()
+	for _attempt in count * 40:
+		if found.size() >= count:
+			break
+		var p: Vector2 = anchor + Vector2.from_angle(rng.randf_range(0.0, TAU)) * sqrt(rng.randf()) * 17.0
+		if clearance(p) < min_clear or lake_radius(p) < 1.1:
 			continue
-		var box: AABB = mesh.get_aabb()
-		var height: float = rng.randf_range(0.9, 2.6)
-		var s: float = height / maxf(box.size.y, 0.001)
-		var y: float = ground(p) - box.position.y * s - height * 0.38
-		var transform := Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), Vector3(p.x, y, p.y))
-		var cell: Vector2i = _cell_of(p, CELL)
-		if not rock_batches.has(cell):
-			rock_batches[cell] = {}
-		if not rock_batches[cell].has(model):
-			rock_batches[cell][model] = []
-		rock_batches[cell][model].append(transform)
+		var apart: bool = true
+		for q in found:
+			apart = apart and p.distance_to(q) >= spacing
+		if apart:
+			found.append(p)
+	return found
+
+
+func _landmark_trees(tree_batches: Dictionary) -> void:
+	for mark: Array in LANDMARKS:
+		var golds: int = mark[1]
+		var spots: PackedVector2Array = _spots(mark[0], golds + int(mark[2]), 4.8, 4.2)
+		for i in spots.size():
+			var gold: bool = i < golds
+			var model: String = ["CommonTree_1", "CommonTree_4", "CommonTree_5"][i % 3] + GOLD if gold else ["Pine_2", "Pine_4"][i % 2]
+			var mesh: Mesh = art.styled_mesh(model)
+			if mesh == null:
+				continue
+			var box: AABB = mesh.get_aabb()
+			var height: float = rng.randf_range(7.5, 10.5) if gold else rng.randf_range(13.0, 17.0)
+			var s: float = height / maxf(box.size.y, 0.001)
+			var origin := Vector3(spots[i].x, ground(spots[i]) - box.position.y * s - 0.2, spots[i].y)
+			_add_tree(tree_batches, model, Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), origin))
+
+
+func _landmark_rocks() -> void:
+	for mark: Array in LANDMARKS:
+		var spots: PackedVector2Array = _spots(mark[0], mark[3], 4.8, 3.0)
+		for i in spots.size():
+			# A primeira é a maior: silhueta reconhecível de longe.
+			_push_rock(spots[i], rng.randf_range(4.0, 5.0) if i == 0 else rng.randf_range(1.6, 3.0))
+
+
+# Moita de uma espécie em volta de um ponto.
+func _clump(model: String, center: Vector2, count: int, radius: float, height: Vector2) -> void:
+	for _j in count:
+		var p: Vector2 = center + Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.0, radius)
+		if clearance(p) >= 0.8:
+			_push(model, p, rng.randf_range(height.x, height.y), 0.03, rng.randf_range(-PI, PI))
+
+
+# Transição entre o pátio da oficina e o campo: moitas num anel irregular, fora do piso de manobra.
+func _yard_border() -> void:
+	for i in 70:
+		var angle: float = TAU * i / 70.0 + rng.randf_range(-0.05, 0.05)
+		var p: Vector2 = OFICINA + Vector2(cos(angle) * 23.0, sin(angle) * 19.0) * rng.randf_range(1.0, 1.4)
+		var d: Vector2 = (p - OFICINA).abs()
+		if (d.x < 20.5 and d.y < 16.5) or clearance(p) < 1.6:
+			continue
+		var kind: float = rng.randf()
+		if kind < 0.45:
+			_clump("Grass_Common_Tall", p, rng.randi_range(4, 8), 1.8, Vector2(0.5, 1.0))
+		elif kind < 0.65:
+			_clump("Bush_Common", p, rng.randi_range(1, 3), 1.6, Vector2(0.9, 1.7))
+		elif kind < 0.8:
+			_clump("Fern_1", p, rng.randi_range(3, 5), 1.4, Vector2(0.5, 0.9))
+		elif kind < 0.9:
+			_clump("Flower_4_Group", p, rng.randi_range(3, 6), 1.3, Vector2(0.45, 0.75))
+		else:
+			_clump("Rock_Medium_1", p, rng.randi_range(2, 4), 1.2, Vector2(0.25, 0.8))
+
+
+func _clearing_fill() -> void:
+	for clearing: Vector3 in CLEARINGS:
+		for i in int(clearing.z * 2.6):
+			var p: Vector2 = Vector2(clearing.x, clearing.y) + Vector2.from_angle(rng.randf_range(0.0, TAU)) * sqrt(rng.randf()) * clearing.z
+			if not _usable(p, 1.0):
+				continue
+			var kind: float = rng.randf()
+			if kind < 0.6:
+				_clump("Grass_Wispy_Tall", p, rng.randi_range(4, 7), 1.7, Vector2(0.55, 1.0))
+			elif kind < 0.85:
+				_clump("Flower_3_Group" if i % 2 == 0 else "Flower_4_Group", p, rng.randi_range(3, 6), 1.4, Vector2(0.45, 0.75))
+			else:
+				_clump("Fern_1", p, rng.randi_range(2, 4), 1.2, Vector2(0.4, 0.8))
+
+
+# Ponto aleatório de uma composição que respeita estrada, água, borda e encosta; INF se não houver.
+func _grove_spot(center: Vector2, radius: float, min_clear: float, max_rise: float) -> Vector2:
+	for _attempt in 8:
+		var p: Vector2 = center + Vector2.from_angle(rng.randf_range(0.0, TAU)) * sqrt(rng.randf()) * radius
+		if absf(p.x) > 476.0 or absf(p.y) > 476.0 or lake_radius(p) < 1.15 or clearance(p) < min_clear:
+			continue
+		var rise: float = absf(ground(p + Vector2(2.0, 0.0)) - ground(p - Vector2(2.0, 0.0))) + absf(ground(p + Vector2(0.0, 2.0)) - ground(p - Vector2(0.0, 2.0)))
+		if rise <= max_rise:
+			return p
+	return Vector2.INF
+
+
+func _grove_trees(tree_batches: Dictionary) -> void:
+	for index in GROVES.size():
+		var grove: Array = GROVES[index]
+		var kind: Grove = grove[1]
+		var radius: float = grove[2]
+		# Duas espécies por composição, alternadas entre elas: cada espécie a mais numa célula é
+		# mais uma chamada de desenho.
+		var broad: String = "CommonTree_1" if index % 2 == 0 else "CommonTree_4"
+		var pine: String = "Pine_2" if index % 3 == 0 else "Pine_4"
+		var wanted: int = [roundi(radius * 0.5), 2, 2, roundi(radius * 0.45)][kind]
+		var placed := PackedVector2Array()
+		for _i in wanted * 2:
+			if placed.size() >= wanted:
+				break
+			var p: Vector2 = _grove_spot(grove[0], radius, 8.0, 3.2)
+			if p == Vector2.INF:
+				continue
+			var apart: bool = true
+			for q in placed:
+				apart = apart and p.distance_to(q) >= 5.0
+			if not apart:
+				continue
+			placed.append(p)
+			# Maciços misturam espécies; os do norte são só pinheiros menores.
+			var model: String = pine
+			if kind != Grove.PINES and rng.randf() < 0.62:
+				model = broad
+				# Algumas composições têm copas douradas.
+				if index % 5 == 2 and placed.size() % 2 == 0:
+					model += GOLD
+			var mesh: Mesh = art.styled_mesh(model)
+			if mesh == null:
+				continue
+			var box: AABB = mesh.get_aabb()
+			var height: float = rng.randf_range(7.0, 11.0) if kind == Grove.PINES else rng.randf_range(7.5, 14.0)
+			var s: float = height / maxf(box.size.y, 0.001)
+			var origin := Vector3(p.x, ground(p) - box.position.y * s - 0.2, p.y)
+			_add_tree(tree_batches, model, Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), origin))
+
+
+# Sub-bosque, moitas, flores e rochas de cada composição.
+func _grove_cover() -> void:
+	for grove: Array in GROVES:
+		var center: Vector2 = grove[0]
+		var kind: Grove = grove[1]
+		var radius: float = grove[2]
+		var rocks: int = [2, 1, 6, 3][kind]
+		var anchor: Vector2 = center
+		for i in rocks:
+			# Afloramentos se juntam em volta da primeira pedra, que é a maior.
+			var p: Vector2 = _grove_spot(center if i == 0 else anchor, radius * (0.8 if i == 0 else 0.35), 5.5, 3.5)
+			if p == Vector2.INF:
+				continue
+			if i == 0:
+				anchor = p
+			var height: float = rng.randf_range(0.9, 2.0)
+			if kind == Grove.ROCKS:
+				height = rng.randf_range(3.0, 4.6) if i == 0 else rng.randf_range(1.2, 2.6)
+			_push_rock(p, height)
+		var clumps: Array = [
+			# [modelo, moitas, plantas por moita, altura]
+			[["Bush_Common", 5, 2, Vector2(0.9, 1.7)], ["Fern_1", 6, 4, Vector2(0.5, 0.9)], ["Grass_Common_Tall", 8, 6, Vector2(0.5, 1.0)]],
+			[["Bush_Common", 9, 3, Vector2(0.8, 1.9)], ["Bush_Common_Flowers", 3, 2, Vector2(0.8, 1.4)], ["Grass_Wispy_Tall", 12, 6, Vector2(0.6, 1.1)], ["Flower_4_Group", 4, 5, Vector2(0.45, 0.75)]],
+			[["Grass_Wispy_Tall", 8, 5, Vector2(0.5, 1.0)], ["Bush_Common", 3, 2, Vector2(0.8, 1.4)]],
+			[["Fern_1", 6, 4, Vector2(0.4, 0.8)], ["Grass_Common_Tall", 6, 5, Vector2(0.4, 0.8)]],
+		][kind]
+		for entry: Array in clumps:
+			for _i in int(entry[1]):
+				var p: Vector2 = _grove_spot(center, radius * 1.15, 1.5, 3.0)
+				if p != Vector2.INF:
+					_clump(entry[0], p, int(entry[2]), 2.0, entry[3])
 
 
 func _commit(region: Node3D, model: String, origin: Vector3, transforms: Array, range_end: float, shadows: bool, label: String = "") -> void:
@@ -372,11 +626,16 @@ func _commit(region: Node3D, model: String, origin: Vector3, transforms: Array, 
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
 	multi.instance_count = transforms.size()
+	var local: Array[Transform3D] = []
 	for i in transforms.size():
 		var t: Transform3D = transforms[i]
 		t.origin -= origin
 		multi.set_instance_transform(i, t)
+		local.append(t)
 	var visual := MultiMeshInstance3D.new()
+	# O serra_trees.gd lê as poses daqui: o recurso é novo (não precisa de cópia) e, sem janela,
+	# o MultiMesh criado em execução não as devolve.
+	visual.set_meta("instances", local)
 	visual.name = label if not label.is_empty() else model
 	visual.multimesh = multi
 	visual.visibility_range_end = range_end
@@ -392,7 +651,8 @@ func _commit_rocks(region: Node3D, origin: Vector3, by_model: Dictionary) -> voi
 	body.name = "SolidRocks"
 	region.add_child(body)
 	for model: String in by_model:
-		_commit(region, model, origin, by_model[model], 0.0, true, "Solid_" + model)
+		# Rochas de até 5 m somem na bruma muito antes de 380 m.
+		_commit(region, model, origin, by_model[model], 380.0, true, "Solid_" + model)
 		if not hulls.has(model):
 			hulls[model] = (art.raw_mesh(model) as Mesh).create_convex_shape(true, true)
 		for transform: Transform3D in by_model[model]:

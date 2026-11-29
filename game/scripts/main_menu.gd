@@ -6,6 +6,8 @@ const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const MenuBackdrop = preload("res://scripts/menu_backdrop.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
 
+const EXPLORATION_SCENE := "res://scenes/serra_exploration.tscn"
+## Circuito de quatro serviços, mantido como referência até os serviços chegarem à Serra.
 const GAME_SESSION_SCENE := "res://scenes/game_session.tscn"
 const VERSION_TEXT := "DEMO v0.1"
 
@@ -63,6 +65,7 @@ var _audio_button: Button
 var _panel_focus: Control
 var _opener: Button
 var _starting: bool = false
+var _opening_label: Label
 
 
 func _ready() -> void:
@@ -98,6 +101,8 @@ func _build_menu() -> void:
 	margin.add_theme_constant_override("margin_bottom", 90)
 	add_child(margin)
 	_menu_column = VBoxContainer.new()
+	# Os botões ficam na largura pedida e deixam a ilustração visível à direita.
+	_menu_column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_menu_column.add_theme_constant_override("separation", 14)
 	margin.add_child(_menu_column)
 
@@ -108,9 +113,12 @@ func _build_menu() -> void:
 	spacer.custom_minimum_size = Vector2(0.0, 36.0)
 	_menu_column.add_child(spacer)
 
-	_play_button = ArcadeUi.make_button("JOGAR", true)
-	_play_button.pressed.connect(_on_play_pressed)
+	_play_button = ArcadeUi.make_button("EXPLORAR A SERRA", true, 520.0)
+	_play_button.pressed.connect(_start.bind(EXPLORATION_SCENE))
 	_menu_column.add_child(_play_button)
+	var prototype_button := ArcadeUi.make_button("PROTÓTIPO DE SERVIÇOS", false, 520.0)
+	prototype_button.pressed.connect(_start.bind(GAME_SESSION_SCENE))
+	_menu_column.add_child(prototype_button)
 	_controls_button = ArcadeUi.make_button("CONTROLES")
 	_controls_button.pressed.connect(_open_panel.bind(_controls_button, "CONTROLES", _fill_controls))
 	_menu_column.add_child(_controls_button)
@@ -123,6 +131,10 @@ func _build_menu() -> void:
 	var quit_button := ArcadeUi.make_button("SAIR")
 	quit_button.pressed.connect(_on_quit_pressed)
 	_menu_column.add_child(quit_button)
+
+	_opening_label = ArcadeUi.make_label("ABRINDO...", 34, ArcadeUi.ORANGE)
+	_opening_label.visible = false
+	_menu_column.add_child(_opening_label)
 
 	var version := ArcadeUi.make_label(VERSION_TEXT, 28, ArcadeUi.MUTED)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -217,11 +229,19 @@ func _fill_credits(content: VBoxContainer) -> void:
 			content.add_child(label)
 
 
-func _on_play_pressed() -> void:
+func _start(scene_path: String) -> void:
 	if _starting:
 		return
 	_starting = true
-	get_tree().change_scene_to_file(GAME_SESSION_SCENE)
+	# A Serra leva um instante para montar: o botão confirma o clique antes do quadro parado.
+	_opening_label.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var error: Error = get_tree().change_scene_to_file(scene_path)
+	if error != OK:
+		push_error("MainMenu: não foi possível abrir %s: %s" % [scene_path, error_string(error)])
+		_opening_label.visible = false
+		_starting = false
 
 
 func _on_quit_pressed() -> void:

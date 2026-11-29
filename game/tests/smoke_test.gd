@@ -6,6 +6,7 @@ extends SceneTree
 
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const SESSION_SCENE := "res://scenes/game_session.tscn"
+const EXPLORATION_SCENE := "res://scenes/serra_exploration.tscn"
 const REQUIRED_ACTIONS: Array[String] = [
 	"accelerate", "reverse", "steer_left", "steer_right", "handbrake",
 	"reset_vehicle", "turbo", "interact", "pause",
@@ -54,6 +55,7 @@ func _run() -> void:
 	await _check_service_progression()
 	await _check_session()
 	await _check_return_to_menu()
+	await _check_exploration()
 	# O mixer libera os playbacks da van em outro ciclo, inclusive no driver Dummy.
 	await create_timer(0.3).timeout
 	print("== %d falha(s) ==" % _failures.size())
@@ -71,7 +73,7 @@ func _check_project() -> void:
 	for channel in AudioSettings.CHANNELS:
 		var volume: float = AudioSettings.get_volume(channel.key)
 		_check(volume >= 0.0 and volume <= 1.0, "volume válido: " + channel.key)
-	for path in [MENU_SCENE, SESSION_SCENE, "res://scenes/session_results.tscn", "res://audio/van_engine_audio.tscn"]:
+	for path in [MENU_SCENE, SESSION_SCENE, EXPLORATION_SCENE, "res://scenes/session_results.tscn", "res://audio/van_engine_audio.tscn"]:
 		_check(ResourceLoader.exists(path), "recurso existe: " + path)
 
 
@@ -240,3 +242,47 @@ func _check_return_to_menu() -> void:
 	await _wait_frames(5)
 	_check(current_scene != null and current_scene.name == "MainMenu", "voltou ao menu principal")
 	_check(not paused, "sem pausa no menu após voltar")
+
+
+func _menu_button(text: String) -> Button:
+	for node in current_scene.find_children("*", "Button", true, false):
+		if (node as Button).text == text:
+			return node as Button
+	return null
+
+
+# Serra pelo caminho do menu. Sem janela não há colisão confiável da mata nem preparo gráfico:
+# aqui valem navegação, pausa e montagem dos nós.
+func _check_exploration() -> void:
+	_check(_menu_button("EXPLORAR A SERRA") != null, "menu oferece Explorar a Serra")
+	_check(_menu_button("PROTÓTIPO DE SERVIÇOS") != null, "menu oferece o protótipo de serviços")
+	var button: Button = _menu_button("EXPLORAR A SERRA")
+	if button == null:
+		return
+	button.pressed.emit()
+	if not await _wait_for(func() -> bool: return current_scene != null and current_scene.name == "SerraExploration", "botão abrir a Serra"):
+		return
+	await _wait_frames(5)
+	var scene: Node = current_scene
+	for path in ["World", "ArtLayer", "TreeCollisions", "MapLimits/Walls", "PauseMenu", "DrivingHUD", "StuntRewards/StuntMonitor"]:
+		_check(scene.get_node_or_null(path) != null, "Serra contém " + path)
+	_check(scene.get_node("VanPrototype/VanEngineAudio").engine_enabled, "motor ligado na exploração")
+	for board in scene.get_node("World/Sites").find_children("Gabarito", "Label3D", true, false):
+		_check(not (board as Node3D).visible, "gabarito oculto: " + str(board.get_parent().name))
+	var pause_menu: Node = scene.get_node("PauseMenu")
+	_check(pause_menu.can_pause() and pause_menu.open(), "pausa abre na exploração")
+	_check(paused, "árvore pausada na exploração")
+	pause_menu.resume()
+	_check(not paused, "continuar libera a exploração")
+	var old_id: int = scene.get_instance_id()
+	pause_menu.open()
+	pause_menu.restart_session()
+	await _wait_frames(8)
+	_check(current_scene != null and current_scene.name == "SerraExploration" and current_scene.get_instance_id() != old_id and not paused, "Serra reinicia pela pausa")
+	if current_scene == null or current_scene.name != "SerraExploration":
+		return
+	var reloaded: Node = current_scene.get_node("PauseMenu")
+	reloaded.open()
+	reloaded.return_to_menu()
+	await _wait_frames(8)
+	_check(current_scene != null and current_scene.name == "MainMenu" and not paused, "Serra volta ao menu principal")

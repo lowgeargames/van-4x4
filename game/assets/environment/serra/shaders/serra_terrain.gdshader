@@ -1,8 +1,10 @@
 shader_type spatial;
 // WP-03C · Terreno da Serra. Camadas Poly Haven (detalhe 512 px, média neutra) tingidas pela paleta do jogo.
 // Os pesos saem do vertex shader (grade de 2 m): a malha pronta guarda só a cor do WP-03B, e as fórmulas
-// abaixo repetem as de tools/build_serra_world.gd para separar estrada, mata, rocha, margem e lama.
+// abaixo repetem as de tools/build_serra_world.gd para separar estrada, mata, margem e lama.
 // Se o gerador mudar essas fórmulas, atualize as constantes e funções marcadas "gerador".
+// WP-03C.1: rocha decidida pela inclinação, altitude em gradiente contínuo e bordas quebradas por
+// textura de ruído (as antigas bordas por seno formavam uma grade de manchas redondas).
 
 uniform sampler2D tex_grass : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_forest : filter_linear_mipmap, repeat_enable;
@@ -11,6 +13,8 @@ uniform sampler2D tex_gravel : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_mud : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_rock_ground : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_rock_face : filter_linear_mipmap, repeat_enable;
+// Ruído sem emendas gerado pelo serra_art.gd.
+uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
 
 // Frequência espacial (1 / metros) de cada camada.
 uniform float scale_grass = 0.15;
@@ -19,20 +23,24 @@ uniform float scale_road = 0.2;
 uniform float scale_gravel = 0.24;
 uniform float scale_mud = 0.2;
 uniform float scale_rock = 0.11;
-uniform float scale_face = 0.09;
+uniform float scale_face = 0.075;
 
-uniform vec3 c_grass_a : source_color = vec3(0.37, 0.56, 0.20);
-uniform vec3 c_grass_b : source_color = vec3(0.62, 0.64, 0.24);
-uniform vec3 c_grass_gold : source_color = vec3(0.82, 0.62, 0.22);
-uniform vec3 c_forest : source_color = vec3(0.25, 0.39, 0.15);
-uniform vec3 c_forest_dry : source_color = vec3(0.46, 0.34, 0.17);
-uniform vec3 c_road : source_color = vec3(0.70, 0.47, 0.27);
-uniform vec3 c_gravel : source_color = vec3(0.68, 0.62, 0.50);
-uniform vec3 c_mud : source_color = vec3(0.34, 0.20, 0.13);
-uniform vec3 c_rock_ground : source_color = vec3(0.60, 0.57, 0.50);
-uniform vec3 c_rock_face : source_color = vec3(0.56, 0.55, 0.53);
-uniform vec3 c_wet : source_color = vec3(0.30, 0.25, 0.16);
-uniform vec3 c_bed : source_color = vec3(0.17, 0.33, 0.32);
+uniform vec3 c_grass_a : source_color = vec3(0.31, 0.43, 0.19);
+uniform vec3 c_grass_b : source_color = vec3(0.45, 0.52, 0.23);
+uniform vec3 c_grass_gold : source_color = vec3(0.64, 0.54, 0.27);
+uniform vec3 c_alpine : source_color = vec3(0.50, 0.48, 0.30);
+uniform vec3 c_bare : source_color = vec3(0.55, 0.45, 0.27);
+uniform vec3 c_lush : source_color = vec3(0.24, 0.38, 0.17);
+uniform vec3 c_forest : source_color = vec3(0.24, 0.30, 0.15);
+uniform vec3 c_forest_dry : source_color = vec3(0.38, 0.29, 0.17);
+uniform vec3 c_road : source_color = vec3(0.60, 0.43, 0.29);
+uniform vec3 c_gravel : source_color = vec3(0.62, 0.56, 0.46);
+uniform vec3 c_mud : source_color = vec3(0.31, 0.21, 0.14);
+uniform vec3 c_rock_ground : source_color = vec3(0.50, 0.46, 0.38);
+uniform vec3 c_rock_face : source_color = vec3(0.50, 0.46, 0.39);
+uniform vec3 c_rock_shade : source_color = vec3(0.35, 0.33, 0.29);
+uniform vec3 c_wet : source_color = vec3(0.28, 0.23, 0.15);
+uniform vec3 c_bed : source_color = vec3(0.15, 0.27, 0.26);
 
 // Constantes do gerador (tools/build_serra_world.gd).
 const vec2 LAKE = vec2(130.0, 8.0);
@@ -41,7 +49,7 @@ const vec2 MUD_CENTER = vec2(211.0, 99.0);
 const vec2 MUD_HALF = vec2(8.5, 4.5);
 const float WATER = 35.0;
 
-varying vec4 v_w;   // x estrada/pátio, y mata, z rocha de altitude, w umidade da margem
+varying vec4 v_w;   // x estrada/pátio, y mata, z altura do piso, w umidade da margem
 varying vec4 v_m;   // x lama, y mancha de pasto, z mancha de cascalho, w leito submerso
 varying float v_gold;
 varying vec3 v_wpos;
@@ -60,11 +68,6 @@ float forest_mask(vec2 p) {
 float lake_radius(vec2 p) {
 	vec2 uv = (p - LAKE) / RADII;
 	return max(length(uv), max(dot(uv, vec2(-0.82, -0.57)) / 0.77, dot(uv, vec2(0.82, -0.58)) / 0.85));
-}
-
-// Ruído orgânico barato para irregularizar margens (sem leitura de textura).
-float wobble(vec2 p) {
-	return sin(p.x * 0.83 + sin(p.y * 0.61) * 1.7) * sin(p.y * 0.77 + sin(p.x * 0.53) * 1.9);
 }
 
 void vertex() {
@@ -93,71 +96,97 @@ void vertex() {
 	float field = 0.5 + 0.5 * sin(p.x / 83.0 + 1.7) * cos(p.y / 71.0 - 0.6);
 	float wet = 1.0 - smoothstep(0.2, 3.6, h - WATER);
 	float bed = 1.0 - smoothstep(WATER - 1.2, WATER + 0.1, h);
-	v_w = vec4(dirt, forest, rock_h, wet);
+	v_w = vec4(dirt, forest, h, wet);
 	v_m = vec4(mud, patch_w, patchy, bed);
 	v_gold = smoothstep(0.64, 0.86, field);
 	v_wpos = wp;
 	v_wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
-vec3 ratio(sampler2D t, vec2 uv) {
-	return texture(t, uv).rgb * 2.0;
+vec3 ratio(sampler2D t, vec2 uv, float strength) {
+	return mix(vec3(1.0), texture(t, uv).rgb * 2.0, strength);
 }
 
 void fragment() {
 	vec2 uv = v_wpos.xz;
 	vec3 wn = normalize(v_wn);
 	float slope = 1.0 - clamp(wn.y, 0.0, 1.0);
-	float edge_n = wobble(uv) * 0.28;
+	float height = v_w.z;
+	// Três escalas de ruído (centradas em zero): regiões, manchas e recorte das bordas.
+	float n_macro = texture(tex_noise, uv / 310.0).r - 0.5;
+	float n_meso = texture(tex_noise, uv.yx / 57.0 + vec2(0.37, 0.11)).r - 0.5;
+	float n_fine = texture(tex_noise, uv / 13.0 + vec2(0.71, 0.53)).r - 0.5;
+	// Longe da câmera o detalhe enfraquece para a repetição das texturas não aparecer.
+	float detail = 1.0 - 0.65 * smoothstep(45.0, 240.0, length(VERTEX));
 
-	// Pasto: verde fresco, amarelado por manchas e dourado em faixas amplas.
-	vec3 grass_tint = mix(c_grass_a, c_grass_b, smoothstep(0.25, 0.85, v_m.y * 0.55 + v_m.z * 0.45));
-	grass_tint = mix(grass_tint, c_grass_gold, v_gold * 0.65);
-	vec3 col = grass_tint * ratio(tex_grass, uv * scale_grass);
+	// Pasto: verde fosco com variação ampla, palha dourada em faixas e campo de altitude.
+	vec3 grass_tint = mix(c_grass_a, c_grass_b, smoothstep(0.15, 0.85, 0.5 + n_meso * 0.5 + n_macro * 0.3 + (v_m.y - 0.5) * 0.5));
+	grass_tint = mix(grass_tint, c_grass_gold, v_gold * 0.5 * smoothstep(-0.35, 0.35, n_meso + 0.1));
+	float alpine = smoothstep(88.0, 150.0, height + n_macro * 44.0 + n_meso * 14.0);
+	grass_tint = mix(grass_tint, c_alpine, alpine);
+	// Cada textura é lida uma vez e reaproveitada pelas camadas que a usam.
+	vec3 grass_detail = ratio(tex_grass, uv * scale_grass, detail);
+	vec3 stone_detail = ratio(tex_rock_ground, uv * scale_rock, detail);
+	vec3 col = grass_tint * grass_detail;
 
-	// Solo florestal (mais escuro e com agulhas secas), com margem irregular.
-	float forest_w = smoothstep(0.2, 0.62, v_w.y + edge_n);
-	vec3 forest_col = mix(c_forest, c_forest_dry, 0.35 * (1.0 - v_m.y)) * ratio(tex_forest, uv * scale_forest);
-	col = mix(col, forest_col, forest_w);
+	// Cobertura variada: capim seco com terra à mostra e manchas de vegetação mais viçosa.
+	float n_cover = texture(tex_noise, uv / 143.0 + vec2(0.53, 0.19)).r - 0.5;
+	float bare = smoothstep(0.1, 0.27, n_cover + n_fine * 0.22) * (1.0 - alpine);
+	col = mix(col, c_bare * stone_detail, bare * 0.55);
+	float lush = smoothstep(0.1, 0.28, -n_cover + n_fine * 0.18) * (1.0 - alpine);
+	col = mix(col, c_lush * grass_detail, lush * 0.6);
 
-	// Rocha de altitude e encostas íngremes (projeção em X/Z conforme a normal).
-	float rock_w = smoothstep(0.3, 0.75, v_w.z + edge_n);
-	vec3 rock_col = c_rock_ground * ratio(tex_rock_ground, uv * scale_rock);
-	col = mix(col, rock_col, rock_w);
+	// Solo florestal, mais escuro e com folhas secas.
+	float forest_w = smoothstep(0.16, 0.66, v_w.y + n_meso * 0.45 + n_fine * 0.25);
+	vec3 forest_col = mix(c_forest, c_forest_dry, smoothstep(0.35, 0.8, 0.5 + n_fine + (0.5 - v_m.y) * 0.5));
+	col = mix(col, forest_col * ratio(tex_forest, uv * scale_forest, detail), forest_w);
+
+	// Solo pedregoso: aparece com a inclinação e no alto, sempre em gradiente largo.
+	float stony = smoothstep(0.06, 0.24, slope + n_meso * 0.05) * mix(0.45, 0.9, alpine);
+	stony = max(stony, smoothstep(125.0, 190.0, height + n_macro * 36.0) * 0.65);
+	col = mix(col, c_rock_ground * stone_detail, stony);
+
+	// Encostas íngremes são rocha: projeção em X ou Z conforme a normal, com bandas de tom.
 	vec3 an = abs(wn);
-	vec2 uv_x = v_wpos.zy * scale_face;
-	vec2 uv_z = v_wpos.xy * scale_face;
-	vec3 face_col = c_rock_face * mix(ratio(tex_rock_face, uv_z), ratio(tex_rock_face, uv_x), an.x / (an.x + an.z + 0.0001));
-	float face_w = smoothstep(0.17, 0.40, slope + edge_n * 0.25);
+	float side = smoothstep(0.35, 0.65, an.x / (an.x + an.z + 0.0001));
+	vec3 face_tex = mix(texture(tex_rock_face, v_wpos.xy * scale_face).rgb, texture(tex_rock_face, v_wpos.zy * scale_face).rgb, side);
+	float strata = texture(tex_noise, vec2((v_wpos.x + v_wpos.z) / 240.0, height / 52.0)).r;
+	vec3 face_col = mix(c_rock_shade, c_rock_face, smoothstep(0.25, 0.75, strata * 0.65 + (n_meso + 0.5) * 0.35)) * mix(vec3(1.0), face_tex * 2.0, detail * 0.8);
+	// Tufos e líquen nas partes menos íngremes ligam a rocha ao campo em volta.
+	face_col = mix(face_col, grass_tint, (1.0 - smoothstep(0.22, 0.42, slope)) * 0.45 * smoothstep(-0.2, 0.25, n_meso + n_fine * 0.5));
+	float face_w = smoothstep(0.14, 0.38, slope + n_meso * 0.07 + n_fine * 0.05);
 	col = mix(col, face_col, face_w);
 
 	// Margem úmida e leito submerso (a água fica por cima, com transparência).
-	col = mix(col, c_wet * ratio(tex_mud, uv * scale_mud), v_w.w * 0.85 * (1.0 - face_w));
-	col = mix(col, c_bed * ratio(tex_mud, uv * scale_mud * 0.7), v_m.w);
+	col = mix(col, c_wet * ratio(tex_mud, uv * scale_mud, detail), v_w.w * 0.85 * (1.0 - face_w));
+	col = mix(col, c_bed * ratio(tex_mud, uv * scale_mud * 0.7, detail), v_m.w);
 
 	// Estrada e pátios: terra compactada; cascalho em altitude e em manchas; lama no banco.
-	float road_w = smoothstep(0.40, 0.60, v_w.x + edge_n * 1.1);
-	float gravel_zone = max(smoothstep(78.0, 112.0, v_wpos.y), smoothstep(0.50, 0.82, v_m.z) * 0.95);
-	float gravel_w = smoothstep(0.35, 0.65, gravel_zone + edge_n * 1.4);
-	vec3 road_col = c_road * ratio(tex_road, uv * scale_road);
-	vec3 gravel_col = c_gravel * ratio(tex_gravel, uv * scale_gravel);
+	float road_w = smoothstep(0.40, 0.60, v_w.x + n_fine * 0.45);
+	float gravel_zone = max(smoothstep(78.0, 112.0, height), smoothstep(0.50, 0.82, v_m.z) * 0.95);
+	float gravel_w = smoothstep(0.30, 0.70, gravel_zone + n_fine * 0.6);
+	vec3 road_col = c_road * ratio(tex_road, uv * scale_road, detail);
+	vec3 gravel_col = c_gravel * ratio(tex_gravel, uv * scale_gravel, detail);
 	vec3 surface = mix(road_col, gravel_col, gravel_w);
 	surface = mix(surface, c_wet * 1.3, v_w.w * 0.5);
 	// Borda escurecida onde a terra encontra o pasto (sulco de pisoteio).
-	float rim = smoothstep(0.30, 0.42, v_w.x + edge_n * 1.1) * (1.0 - road_w);
-	col *= 1.0 - 0.22 * rim;
+	float rim = smoothstep(0.22, 0.42, v_w.x + n_fine * 0.45) * (1.0 - road_w);
+	col *= 1.0 - 0.16 * rim;
 	col = mix(col, surface, road_w * (1.0 - face_w * 0.8) * (1.0 - v_m.w));
-	float mud_w = smoothstep(0.3, 0.62, v_m.x + edge_n * 0.8);
-	col = mix(col, c_mud * ratio(tex_mud, uv * scale_mud), mud_w);
+	float mud_w = smoothstep(0.3, 0.62, v_m.x + n_fine * 0.5);
+	col = mix(col, c_mud * ratio(tex_mud, uv * scale_mud, detail), mud_w);
 
-	// Variação ampla de luminosidade evita a repetição visível.
-	col *= 0.92 + 0.14 * v_m.y + 0.06 * wobble(uv * 0.17);
+	// Variação ampla de luminosidade separa os planos e quebra a repetição.
+	col *= 1.0 + n_macro * 0.2 + n_meso * 0.04;
 
 	ALBEDO = col;
 	ROUGHNESS = mix(1.0, 0.65, mud_w);
 	SPECULAR = mix(0.0, 0.25, mud_w);
 	// Facetas só onde o relevo é íngreme (rocha), para o ar "low-poly" sem marcar os gramados.
-	float facet = clamp(0.10 + face_w * 0.75 + rock_w * 0.25, 0.0, 1.0);
+	float facet = clamp(0.04 + face_w * 0.3 + stony * 0.08, 0.0, 1.0);
 	vec3 flat_n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	// O sinal de dFdy muda entre APIs gráficas (no Compatibility a normal saía invertida e a rocha
+	// apagava com borda dura onde o peso passava de 0,5): alinhe sempre com a normal suave.
+	flat_n *= sign(dot(flat_n, NORMAL));
 	NORMAL = normalize(mix(NORMAL, flat_n, facet));
 }

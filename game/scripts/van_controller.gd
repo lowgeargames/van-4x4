@@ -80,6 +80,7 @@ var _steering: float = 0.0
 var _mud_weight: float = 0.0
 var _wheel_spin: float = 0.0
 var _reset_requested: bool = false
+var _force_recovery: bool = false
 var _recovering: bool = false
 var _spawn_transform: Transform3D
 # Destino do reposicionamento quando não há chão sob a van; começa no ponto de partida.
@@ -120,6 +121,7 @@ func set_player_input_enabled(enabled: bool) -> void:
 		_steering = 0.0
 		_recovering = false
 		_reset_requested = false
+		_force_recovery = false
 		turbo_active = false
 
 
@@ -354,6 +356,13 @@ func set_recovery_point(point: Transform3D) -> void:
 	_recovery_transform = point
 
 
+## Reposiciona direto no ponto de recuperação, mesmo com chão sob a van (limites do mapa e
+## destravamento). Usa o mesmo caminho do R.
+func recover_to_point() -> void:
+	_force_recovery = true
+	reset_vehicle()
+
+
 ## Verdadeiro entre o pedido de reposicionamento e sua aplicação na integração seguinte.
 func is_reset_pending() -> bool:
 	return _reset_requested
@@ -368,7 +377,7 @@ func _apply_reset(state: PhysicsDirectBodyState3D) -> void:
 	query.collide_with_areas = false
 	var hit: Dictionary = state.get_space_state().intersect_ray(query)
 	var reset_transform: Transform3D = _recovery_transform
-	if not hit.is_empty() and hit.normal.dot(Vector3.UP) > MIN_GROUND_DOT:
+	if not _force_recovery and not hit.is_empty() and hit.normal.dot(Vector3.UP) > MIN_GROUND_DOT:
 		var forward: Vector3 = (-state.transform.basis.z).slide(Vector3.UP)
 		var heading: float = _recovery_transform.basis.get_euler().y
 		if forward.length_squared() > 0.01:
@@ -386,6 +395,7 @@ func _apply_reset(state: PhysicsDirectBodyState3D) -> void:
 	_ground_normal = Vector3.UP
 	ground_contacts = 0
 	_reset_requested = false
+	_force_recovery = false
 	_recovering = false
 	reset_physics_interpolation()
 
