@@ -8,6 +8,9 @@ const EMITTER_TIMEOUT_MS: int = 6000
 
 @export var van_path: NodePath = NodePath("../VanPrototype")
 @export var particle_paths: Array[NodePath] = []
+## Malhas com material próprio que só entrariam na tela durante a condução (ex.: o espelho da
+## represa). São desenhadas uma vez, reduzidas, atrás do painel de preparo.
+@export var preview_paths: Array[NodePath] = []
 ## Caminhos opcionais para compatibilidade com as cenas de missão e ensaio.
 @export var repair_path: NodePath = NodePath("../RepairAntenna")
 @export var monitor_path: NodePath = NodePath("../StuntRewards/StuntMonitor")
@@ -34,6 +37,7 @@ var _tree_preview: Node3D
 var _deadline_ms: int
 var _emitters: Array[GPUParticles3D] = []
 var _tree_meshes: Array[Mesh] = []
+var _preview_sources: Array[MeshInstance3D] = []
 var _originals: Dictionary = {}
 var _pending: Dictionary = {}
 
@@ -107,6 +111,10 @@ func _collect_emitters() -> void:
 					var mesh: Mesh = visual.multimesh.mesh
 					if mesh != null and not _tree_meshes.has(mesh):
 						_tree_meshes.append(mesh)
+	for path in preview_paths:
+		var source := get_node_or_null(path) as MeshInstance3D
+		if source != null and source.mesh != null:
+			_preview_sources.append(source)
 
 
 func _add_emitter(node: Node) -> void:
@@ -157,7 +165,7 @@ func _start_emitters() -> void:
 		_pending[emitter] = str(emitter.get_path())
 		# A Godot encerra o ciclo depois de emitir finished. Só rearme após a notificação.
 		emitter.finished.connect(callback, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-	if _pending.is_empty() and _tree_meshes.is_empty():
+	if _pending.is_empty() and _tree_meshes.is_empty() and _preview_sources.is_empty():
 		_finish(false)
 		return
 	# Use relógio monotônico: o delta do primeiro desenho pode vir acumulado.
@@ -180,7 +188,7 @@ func _start_emitters() -> void:
 
 
 func _draw_tree_meshes(camera: Camera3D) -> void:
-	if _tree_meshes.is_empty():
+	if _tree_meshes.is_empty() and _preview_sources.is_empty():
 		return
 	# A queda usa MeshInstance3D, que tem uma variante gráfica diferente do MultiMesh.
 	_tree_preview = Node3D.new()
@@ -192,6 +200,16 @@ func _draw_tree_meshes(camera: Camera3D) -> void:
 		_tree_preview.add_child(preview)
 		var offset: float = (i - (_tree_meshes.size() - 1) * 0.5) * 1.5
 		preview.global_position = origin + camera.global_basis.x * offset - preview.mesh.get_aabb().get_center()
+	for source in _preview_sources:
+		var preview := MeshInstance3D.new()
+		preview.mesh = source.mesh
+		preview.material_override = source.material_override
+		preview.cast_shadow = source.cast_shadow
+		_tree_preview.add_child(preview)
+		# Cabe inteira diante da câmera, qualquer que seja o tamanho original.
+		var shrink: float = 1.0 / maxf(source.mesh.get_aabb().get_longest_axis_size(), 1.0)
+		preview.scale = Vector3.ONE * shrink
+		preview.global_position = origin - source.mesh.get_aabb().get_center() * shrink
 	RenderingServer.frame_post_draw.connect(_on_tree_meshes_drawn, CONNECT_ONE_SHOT)
 
 
@@ -269,6 +287,7 @@ func _restore() -> void:
 		RenderingServer.frame_post_draw.disconnect(_start_emitters)
 	_remove_tree_preview()
 	_tree_meshes.clear()
+	_preview_sources.clear()
 	_variant_queue.clear()
 	for emitter in _originals:
 		if not is_instance_valid(emitter):

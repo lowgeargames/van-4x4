@@ -19,6 +19,9 @@ var _previous_speed: float = 0.0
 var _surface_fade: GradientTexture1D
 var _dust_fade: GradientTexture1D
 var _dust_growth: CurveTexture
+# Escala constante para lama e água. Trocar a curva por "nenhuma" mudaria o shader do material de
+# partículas; a Godot descarta o shader sem uso e o recompila a cada troca (travava ~0,25 s).
+var _steady_size: CurveTexture
 var _original_mesh: Mesh
 var _dust_mesh: QuadMesh
 var _water_mesh: QuadMesh
@@ -60,6 +63,13 @@ func _ready() -> void:
 	_dust_growth = CurveTexture.new()
 	_dust_growth.curve = growth
 	_dust_growth.width = 64
+	var steady := Curve.new()
+	steady.max_value = 1.3
+	steady.add_point(Vector2(0.0, 1.0))
+	steady.add_point(Vector2(1.0, 1.0))
+	_steady_size = CurveTexture.new()
+	_steady_size.curve = steady
+	_steady_size.width = 64
 	_original_mesh = _emitters[0].draw_pass_1
 	_dust_mesh = _original_mesh.duplicate() as QuadMesh
 	_dust_mesh.size = Vector2(0.45, 0.45)
@@ -152,7 +162,7 @@ func release_warmup_surface() -> void:
 func _set_surface(surface: int) -> void:
 	_surface = surface
 	_material.color_ramp = _dust_fade if surface == 0 else _surface_fade
-	_material.scale_curve = _dust_growth if surface == 0 else null
+	_material.scale_curve = _dust_growth if surface == 0 else _steady_size
 	_material.initial_velocity_min = 0.45 if surface == 0 else 0.7
 	for emitter in _emitters:
 		emitter.lifetime = 0.75 if surface == 0 else 0.65
