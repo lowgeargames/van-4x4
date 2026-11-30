@@ -3,10 +3,10 @@ render_mode blend_mix, cull_back;
 // WP-03C · Superfície da represa. A profundidade vem da cor de vértice do gerador (centro escuro, borda clara).
 // Só apresentação: a Area3D, o volume e a lama continuam sendo os do WP-03B.
 
-uniform vec3 c_deep : source_color = vec3(0.05, 0.21, 0.28);
-uniform vec3 c_mid : source_color = vec3(0.09, 0.36, 0.38);
-uniform vec3 c_shallow : source_color = vec3(0.32, 0.54, 0.44);
-uniform vec3 c_foam : source_color = vec3(0.80, 0.86, 0.80);
+uniform vec3 c_deep : source_color = vec3(0.04, 0.22, 0.31);
+uniform vec3 c_mid : source_color = vec3(0.07, 0.40, 0.43);
+uniform vec3 c_shallow : source_color = vec3(0.30, 0.60, 0.50);
+uniform vec3 c_foam : source_color = vec3(0.90, 0.95, 0.90);
 uniform float ripple_speed = 0.45;
 uniform sampler2D tex_noise : filter_linear_mipmap, repeat_enable;
 
@@ -37,8 +37,14 @@ void fragment() {
 	float bands = texture(tex_noise, q / 90.0 + vec2(t * 0.012, -t * 0.007)).r;
 	col *= 0.88 + 0.24 * bands;
 	float fnoise = texture(tex_noise, q / 9.0 + vec2(-t * 0.03, t * 0.05)).r;
-	float foam = smoothstep(0.93, 1.0, v_depth) * smoothstep(0.42, 0.62, fnoise);
-	col = mix(col, c_foam, foam * 0.75);
+	// WP-04B: marolas pequenas e brilhantes, e a espuma da margem em duas faixas que vão e voltam.
+	float ripple = texture(tex_noise, q / 4.2 + vec2(t * 0.09, t * 0.06)).r;
+	col += c_foam * smoothstep(0.66, 0.80, ripple * 0.6 + fnoise * 0.45) * 0.09;
+	float lap = sin(v_depth * 46.0 - t * 4.2 + fnoise * 5.0);
+	float edge = smoothstep(0.93, 1.0, v_depth) * smoothstep(0.38, 0.58, fnoise);
+	float band = smoothstep(0.80, 0.88, v_depth) * (1.0 - smoothstep(0.93, 0.97, v_depth)) * smoothstep(0.55, 0.95, lap);
+	float foam = clamp(edge + band * 0.7, 0.0, 1.0);
+	col = mix(col, c_foam, foam * 0.8);
 
 	ALBEDO = col;
 	ROUGHNESS = 0.12;

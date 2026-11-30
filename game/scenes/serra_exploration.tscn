@@ -84,4 +84,4 @@ show_session_total = false
 
 [node name="VisualWarmup" type="Node" parent="." unique_id=175458823]
 script = ExtResource("7")
-particle_paths = Array[NodePath]([NodePath("../VanPrototype/SurfaceParticles/RearLeft"), NodePath("../VanPrototype/SurfaceParticles/RearRight"), NodePath("../World/NatureInteractions/BreakFragments"), NodePath("../World/NatureInteractions/BreakFragments/Leaves"), NodePath("../World/Reservoir/ImpactSplash/Spray")])
+particle_paths = Array[NodePath]([NodePath("../World/NatureInteractions/BreakFragments"), NodePath("../World/NatureInteractions/BreakFragments/Leaves"), NodePath("../World/Reservoir/ImpactSplash/Spray")])

@@ -134,6 +134,15 @@ Pedido do responsável, com referências de vans Chevrolet/GMC antigas: a van de
 
 **Estado:** implementado e conferido por capturas na Godot; **aguarda aprovação artística**. [Handoff](DEMO_STATUS.md#handoff-do-redesign-da-van).
 
+### WP-04B — Game feel, partículas, escapamento e velocidade · 30/11
+
+Pedido do responsável (que aprovou Serra, plantão, WP-04A e a van): dirigir, derrapar, atravessar lama e água e usar o turbo precisa ser divertido de ver. Estilizado, low-poly e barato.
+
+- **Entregue:** efeitos nas quatro rodas por superfície; lama e água expressivas, com impacto, esteira, barro e gotas na tela; fumaça e fogo do escapamento; linhas de velocidade nas bordas; campo de visão dinâmico; estilhaços de árvores e props; retoque no shader da represa.
+- **Fora do pacote:** física, suspensão, aderência, turbo e árvores (comportamento), mapa, carroceria, HUD, menu, resultados, façanhas, câmera em capotamentos e giros, áudio, clima, limpeza de legados e exportação.
+
+**Estado:** implementado e testado na Godot por roteiro focal; **aguarda playtest e aprovação da sensação**. [Handoff](DEMO_STATUS.md#handoff-do-wp-04b).
+
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
 **Aceite:** recorde persiste; arquivo corrompido não quebra o jogo; medalha aparece no relatório.

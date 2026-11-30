@@ -16,6 +16,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **30/11/2026 · Claude Code local · WP-04A (dirigibilidade arcade) implementado e testado com a Godot 4.7.2, sobre o WP-03E ainda sem commit. Aguarda playtest humano.** Estacionamento em rampa, velocidade sem teto artificial, árvores que não zeram o embalo. [Handoff do WP-04A](#handoff-do-wp-04a)
 - **30/11/2026 · Responsável:** WP-03E e WP-04A commitados.
 - **30/11/2026 · Claude Code local · Redesign visual da van LG-01 implementado e conferido por capturas na Godot 4.7.2. Aguarda aprovação artística; sem commit.** [Handoff](#handoff-do-redesign-da-van)
+- **30/11/2026 · Responsável:** redesign da van aprovado.
+- **30/11/2026 · Claude Code local · WP-04B (game feel e efeitos) implementado e testado com a Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-04B](#handoff-do-wp-04b)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -32,7 +34,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-03D instalações | Commitado (`9d21a5e`). Captação, repetidor e pátio industrial, com pontos de serviço marcados. |
 | WP-03E plantão | **Implementado e testado por automação na Godot; playtest humano pendente.** Plantão completo de três etapas, entrada principal do menu. |
 | WP-04A dirigibilidade | **Implementado e testado por automação na Godot; sensação de condução pendente do playtest.** Física da van e quebra de árvores. |
-| Visual da van | **Implementado e conferido por capturas; aprovação artística pendente.** Carroceria, rodas, rack, emblema e plaqueta novos. |
+| Visual da van | Aprovado pelo responsável. Carroceria, rodas, rack, emblema, plaqueta e escapamento. |
+| WP-04B game feel | **Implementado e testado por roteiro focal na Godot; sensação pendente do playtest.** Rodas, lama, água, escapamento, velocidade, campo de visão e árvores. |
 
 ## WP-02: o que existe
 
@@ -876,3 +879,115 @@ Regerar as malhas, na raiz: `godot --headless --path game --script "$PWD/tools/a
 ### Próximo passo
 
 Aprovação artística do responsável e eventuais ajustes de forma ou cor. Nenhum outro pacote foi iniciado.
+
+## Handoff do WP-04B
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2, Compatibility, RX 9070 XT).** Branch `feat/demo-world-redesign`, a partir de `c5186bf` (árvore limpa). Editor aberto: importação e testes em cópias isoladas; **recarregar o projeto antes de jogar**. `van_controller.gd` e a física não foram tocados.
+
+### O que mudou
+
+| Área | Antes | Depois |
+|---|---|---|
+| Rodas | só as traseiras, um quadrado esfumado por superfície | quatro rodas independentes, três tipos cada (nuvem facetada, pedaço, jato); traseiras mais cheias; roda no ar não emite |
+| Direção do jato | para trás | para trás do pneu; dianteira esterçada abre para o lado oposto à curva; derrapagem empurra para fora; ré inverte |
+| Terra, grama, rocha | só a poeira | terra: nuvem volumosa e torrões; grama: talos verdes e pouca poeira; rocha: pedrisco claro; pouso levanta nuvem |
+| Lama | bolinhas marrons | gotas compridas e torrões de vários tamanhos, para cima e para os lados; mais forte patinando em baixa; manchas na tela |
+| Água | riscos verdes | entrada com coroa de jatos, névoa e anel de espuma proporcionais à velocidade; jatos nas quatro rodas; esteira; pneus pingam por ~2 s na saída; gotas na tela |
+| Represa | espuma só na borda | cor um pouco mais viva, marolas claras e duas faixas de espuma na margem |
+| Escapamento | sem efeito | fumaça em pulsos na marcha lenta, mais densa em aceleração; no turbo, chama com miolo azulado e faíscas; bafo escuro ao soltar |
+| Velocidade | nada | riscos nas bordas a partir de ~54 km/h, apontando para onde a van vai |
+| Campo de visão | fixo em 75° | até +10° com a velocidade e +4° no turbo, suave |
+| Árvores | 8 lascas e 10 folhas pequenas | 30 lascas, 48 raminhos na cor da copa e serragem, mais fortes com a velocidade; três conjuntos em rodízio |
+| Caixas, barris, cones | nada | estilhaços na cor do objeto (só onde há o observador de props: protótipo) |
+
+### Decisões técnicas
+
+- **Poucos shaders, vistos no preparo:** quatro novos em `assets/effects/` (nuvem, fragmento opaco, espuma, chama). Todo material de processo sai de três moldes (`fx_kit.gd`) e depois só muda números; trocar de piso muda valores e a malha do pedaço, nunca o shader. Preserva a correção do WP-03C.2.
+- **Preparo gráfico:** os efeitos se anunciam no grupo `fx_warmup` e são desenhados num único passe (antes eram quatro, um por variante de superfície).
+- **Emissores permanentes**, escondidos quando parados; nada é criado durante a condução. Teto teórico: ~820 partículas (antes ~130); na prática, bem menos.
+- **Somente leitura:** raios, zonas, piso, velocidade e turbo que o controlador já calcula. Nenhum sistema físico novo.
+- **Tela:** desenho 2D na camada 0, abaixo do HUD; objetivo, velocímetro e avisos ficam sempre limpos e o centro livre. Até 9 manchas de barro (1,2 a 2,6 s) e 16 gotas (0,5 a 1,3 s).
+- **Boca do escapamento:** nó `ExhaustPoint` (Marker3D) em `(0,52; -0,088; 2,37)`, +Z 2,75° abaixo da horizontal; conferido em execução.
+- Fora: luz dinâmica, distorção de calor, motion blur e marcas de pneu.
+
+### Parâmetros de calibração
+
+| Onde | Parâmetros |
+|---|---|
+| `VanPrototype/SurfaceParticles` | `intensity`, `front_share`, `min_speed`, `wet_time`, `lens_dirt_enabled`, `speed_lines_opacity` |
+| `VanPrototype/ExhaustPoint` | `smoke_intensity`, `flame_length`, `flame_scale`, `afterburn_time` |
+| `CameraRig` | `dynamic_fov`, `fov_speed_boost`, `fov_turbo_boost`, `fov_speed_range`, `fov_response` |
+| `ImpactSplash` (represa) | `minimum_impact_speed`, `strong_impact_speed`, `impact_cooldown` |
+| Código | tabela `STYLES` (cor e tamanho por piso), `speed_lines_range` em `screen_effects.gd`, tamanhos em `_burst` de `nature_interactions.gd` |
+
+### Testes executados (automação, na Godot)
+
+- Importação sem erros nem avisos; `smoke_test` uma vez: 107/0, sem `ERROR` nem `WARNING`.
+- **Roteiro focal na Serra, com janela** (script fora do repositório, ações do jogo; a van é reposicionada entre os trechos): marcha lenta, aceleração, ré, seis acionamentos de turbo, esterçamento, quatro rodadas de terra, grama, rocha, lama e água, entrada na água a ~80 km/h, saída com turbo, corredor de árvores, pausa e reinício.
+  - Quatro rodas emitindo; jato dianteiro oposto à curva nos dois lados; ré joga para a frente; no ar, nenhuma roda emite.
+  - Parado contra um bloco com turbo ativo: fogo aceso, linhas de velocidade em zero e campo de visão em 75°.
+  - Campo de visão: 75° parada, 76° a ~55 km/h, 85° a ~95 km/h com turbo; volta a 75°.
+  - Pausa: fogo, manchas e linhas congelados (entre duas capturas mudam só folhagem e água, já animadas antes). Reinício: sem manchas, linhas, fogo ou rodas emitindo.
+- **Outras cenas com a van:** protótipo (preparo ok, estilhaços da caixa recolhidos depois, impacto no lago antigo) e plantão (preparo ok, fogo e quatro rodas).
+- Depois da medição de desempenho entraram três ajustes pequenos (recolher os estilhaços de props, remover uma variável sem uso e expor os parâmetros de tela); conferidos por importação e pelas duas outras cenas. O roteiro da Serra rodou antes do último deles.
+- Não repetidos neste pacote: trajetos do plantão, `plantao_test`, `driving_feel_test`, terreno e exportação.
+
+### Desempenho (1920 × 1080, VSync desligado, duas rodadas alternadas antes e depois)
+
+| Trecho | P95 antes (rodadas 1 / 2) | P95 depois |
+|---|---|---|
+| Acionamentos de turbo | 3,85 / 3,07 ms | 3,98 / 3,79 ms |
+| Trocas na terra | 3,69 / 3,20 | 3,57 / 3,15 |
+| Trocas na grama | 2,72 / 2,44 | 2,92 / 2,60 |
+| Trocas na rocha | 2,37 / 2,12 | 2,12 / 2,25 |
+| Trocas na lama | 2,61 / 2,34 | 2,91 / 2,80 |
+| Trocas na água | 2,89 / 2,55 | 4,07 / 2,60 |
+| Entrada na água | 3,05 / 3,14 | 3,62 / 3,32 |
+| Saída da água com turbo | 2,57 / 2,43 | 3,32 / 3,32 |
+| Árvores | 4,40 / 4,10 | 4,38 / 5,05 |
+
+- **Nenhum quadro acima de 25 ms** em trecho algum, antes ou depois; pior quadro 10 ms antes e 17 ms depois (um só, na lama). Turbo: máximo 9,4 ms no primeiro acionamento.
+- Pelo número de quadros nos mesmos intervalos, o quadro médio sobe de 0,1 a 0,6 ms nesta GPU; o maior aumento é na saída da água com turbo (~1,7 → ~2,3 ms).
+- Preparo: carga 27,4 / 26,1 → 24,1 / 21,2 s; reinício 13,4 / 13,1 → 11,2 / 11,5 s. A máquina está mais lenta que em sessões anteriores, inclusive com o código antigo; vale a comparação entre pares.
+
+### Capturas reais (esquerda antes, direita depois)
+
+![Poeira e pisos](wp04b/01-poeira-e-pisos.jpg)
+![Lama](wp04b/02-lama.jpg)
+![Água](wp04b/03-agua.jpg)
+![Escapamento](wp04b/04-escapamento.jpg)
+![Árvores](wp04b/05-arvores.jpg)
+
+### Limitações e pendências
+
+- Sensação, exagero e conforto **não validados por pessoas**; os efeitos não têm som.
+- Máquina modesta não medida: nuvens e espuma são transparentes e sobrepostas. Primeiro corte: `intensity` e `smoke_intensity`.
+- Pela câmera do jogo, fumaça e linhas de velocidade são discretas; a chama parece bem maior de lado que de trás.
+- De perto, o capim lê como losangos finos.
+- Partículas não colidem com chão, árvores ou carroceria: pedaços somem sob o terreno em rampas e a chama pode atravessar um tronco.
+- Linhas de velocidade não aparecem quando a van anda em direção à câmera (ré).
+- A espuma e a névoa do impacto cobrem parte da van por menos de um segundo nas entradas rápidas.
+
+### Roteiro de playtest (curto)
+
+1. Recarregar o projeto, F5 → `Explorar a Serra`.
+2. Parado: olhar a fumaça. Arrancar, andar de ré, fazer curvas e derrapar na terra.
+3. Pasto e encosta de pedra: dá para sentir a diferença?
+4. Lama: atravessar rápido e depois acelerar quase parado. A sujeira na tela diverte ou atrapalha?
+5. Represa: entrar a toda, atravessar virando e sair com turbo.
+6. Turbo em reta e contra um obstáculo; conferir fogo, riscos e abertura da câmera (enjoa?).
+7. Atravessar várias árvores; pausar no meio e reiniciar.
+8. Anotar o que está exagerado, o que está tímido e se houve engasgo.
+
+### Commits sugeridos
+
+1. `feat(fx): add the low-poly effect kit, shaders and screen effects` — `game/assets/effects/`, `game/scripts/{fx_kit,screen_effects}.gd` e `.uid`
+2. `feat(fx): rebuild wheel effects and add exhaust smoke and flames` — `game/scripts/{van_surface_particles,van_exhaust,visual_warmup}.gd`, `van_exhaust.gd.uid`, `game/scenes/{van_prototype,serra_exploration,game_session}.tscn` (depois do 1)
+3. `feat(water): add impact crown, wake and shoreline foam` — `game/scripts/water_impact_splash.gd`, `game/scenes/water_impact_splash.tscn`, `game/assets/environment/serra/shaders/serra_water.gdshader` (depois do 2)
+4. `feat(trees): throw splinters, leaf sprigs and sawdust on impact` — `game/scripts/nature_interactions.gd` (depois do 1)
+5. `feat(camera): widen the field of view with speed` — `game/scripts/camera_follow.gd`
+6. `docs: record WP-04B` — `docs/`
+
+### Próximo passo
+
+Playtest do roteiro acima e um ajuste de calibração. Nenhum outro pacote foi iniciado.

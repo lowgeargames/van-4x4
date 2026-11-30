@@ -30,6 +30,16 @@ extends Node3D
 ## Quanto o ponto olhado avança pela rampa no giro máximo, em metros.
 @export_range(0.0, 15.0) var climb_look_ahead: float = 7.0
 
+@export_category("Campo de visão")
+@export var dynamic_fov: bool = true
+## Abertura somada ao campo da cena em alta velocidade, em graus.
+@export_range(0.0, 20.0) var fov_speed_boost: float = 10.0
+## Abertura extra com o turbo, só com a van já em movimento.
+@export_range(0.0, 10.0) var fov_turbo_boost: float = 4.0
+## Velocidade horizontal (m/s) em que a abertura começa e em que chega ao máximo.
+@export var fov_speed_range := Vector2(9.0, 35.0)
+@export_range(0.5, 8.0) var fov_response: float = 2.2
+
 # Rumo confiável só enquanto a van está de pé e com o nariz longe da vertical.
 const HEADING_MIN_UP: float = 0.2
 const HEADING_MIN_FLAT_SQUARED: float = 0.1
@@ -55,6 +65,7 @@ var _boom: float = 1.0
 var _climb: float = 0.0
 var _query := PhysicsRayQueryParameters3D.new()
 var _excluded: Array[RID] = []
+var _base_fov: float = 75.0
 
 @onready var target: Node3D = get_node_or_null("../VanPrototype") as Node3D
 @onready var _camera: Camera3D = get_node_or_null("FollowCamera") as Camera3D
@@ -72,6 +83,7 @@ func _ready() -> void:
 		_rest_offset = _camera.position
 		var axis: Vector3 = -_camera.transform.basis.z
 		_rest_look = _rest_offset + axis * (_rest_offset.z / maxf(-axis.z, 0.01))
+		_base_fov = _camera.fov
 	_heading = target.global_rotation.y
 	# Os troncos entram no grupo no _ready de outros nós; a lista é montada depois.
 	_collect_excluded.call_deferred()
@@ -90,6 +102,21 @@ func _process(delta: float) -> void:
 	follow_target(delta)
 	follow_rotation(delta)
 	_protect_camera(delta)
+	_update_fov(delta)
+
+
+# Só a abertura da lente muda com a velocidade real; o acompanhamento e a proteção ficam iguais.
+func _update_fov(delta: float) -> void:
+	if _camera == null:
+		return
+	var goal: float = _base_fov
+	var body := target as RigidBody3D
+	if dynamic_fov and body != null:
+		var speed: float = Vector2(body.linear_velocity.x, body.linear_velocity.z).length()
+		goal += fov_speed_boost * smoothstep(fov_speed_range.x, fov_speed_range.y, speed)
+		if body.get(&"turbo_active") == true:
+			goal += fov_turbo_boost * smoothstep(fov_speed_range.x * 0.6, fov_speed_range.x * 2.2, speed)
+	_camera.fov = lerpf(_camera.fov, goal, 1.0 - exp(-fov_response * delta))
 
 
 func follow_target(delta: float) -> void:
@@ -134,6 +161,7 @@ func _snap_to_target() -> void:
 	_boom = 1.0
 	# Delta grande: a proteção chega ao valor final no mesmo quadro.
 	_protect_camera(100.0)
+	_update_fov(100.0)
 
 
 # Mantém a lente acima do relevo e com a van à vista: primeiro sobe o braço, e só

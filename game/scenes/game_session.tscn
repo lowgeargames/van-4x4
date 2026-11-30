@@ -92,7 +92,7 @@ far = 450.0
 
 [node name="VisualWarmup" type="Node" parent="." unique_id=1986566489]
 script = ExtResource("6_warmup")
-particle_paths = Array[NodePath]([NodePath("../VanPrototype/SurfaceParticles/RearLeft"), NodePath("../VanPrototype/SurfaceParticles/RearRight"), NodePath("../World/NatureInteractions/BreakFragments"), NodePath("../World/NatureInteractions/BreakFragments/Leaves"), NodePath("../World/ExtremeExtension/WaterZone/ImpactSplash/Spray")])
+particle_paths = Array[NodePath]([NodePath("../World/NatureInteractions/BreakFragments"), NodePath("../World/NatureInteractions/BreakFragments/Leaves"), NodePath("../World/ExtremeExtension/WaterZone/ImpactSplash/Spray")])
 repair_path = NodePath("")
 
 [node name="Objectives" type="Node3D" parent="." unique_id=1880802668]

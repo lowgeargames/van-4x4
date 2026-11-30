@@ -3,6 +3,7 @@ extends Node
 signal prepared
 
 const VanController = preload("res://scripts/van_controller.gd")
+const Kit = preload("res://scripts/fx_kit.gd")
 const FIRST_DRAW_TIMEOUT_MS: int = 12000
 const EMITTER_TIMEOUT_MS: int = 6000
 
@@ -27,7 +28,6 @@ var _manages_input: bool
 var _input_was_enabled: bool
 var _dust: Node
 var _dust_processing: bool
-var _variant_queue: Array = []
 var _repair: Node
 var _repair_active: bool
 var _monitor: Node
@@ -94,9 +94,6 @@ func _collect_emitters() -> void:
 	if not particle_paths.is_empty():
 		for path in particle_paths:
 			_add_emitter(get_node_or_null(path))
-	elif _van != null:
-		_add_emitter(_van.get_node_or_null("SurfaceParticles/RearLeft"))
-		_add_emitter(_van.get_node_or_null("SurfaceParticles/RearRight"))
 	# Descoberta restrita aos componentes que já fornecem árvores destrutíveis.
 	for nature in get_parent().find_children("*", "Node3D", true, false):
 		if not nature.has_signal("tree_broken"):
@@ -115,6 +112,14 @@ func _collect_emitters() -> void:
 		var source := get_node_or_null(path) as GeometryInstance3D
 		if source is Label3D or (source is MeshInstance3D and (source as MeshInstance3D).mesh != null):
 			_preview_sources.append(source)
+	# Efeitos criados em execução (rodas, escapamento, água e árvores) se anunciam por grupo.
+	for node: Node in get_tree().get_nodes_in_group(Kit.WARMUP_GROUP):
+		if not get_parent().is_ancestor_of(node):
+			continue
+		if node is MeshInstance3D:
+			_preview_sources.append(node)
+		else:
+			_add_emitter(node)
 
 
 func _add_emitter(node: Node) -> void:
@@ -150,8 +155,6 @@ func _start_emitters() -> void:
 	if _dust != null:
 		_dust_processing = _dust.is_processing()
 		_dust.set_process(false)
-		if _dust.has_method("apply_surface_for_warmup"):
-			_dust.apply_surface_for_warmup(0, false)
 	# Guarde todas as transformações locais antes de mover o emissor pai das folhas.
 	for emitter in _emitters:
 		if not is_instance_valid(emitter):
@@ -160,7 +163,7 @@ func _start_emitters() -> void:
 		_originals[emitter] = {
 			"transform": emitter.transform, "ratio": emitter.amount_ratio,
 			"one_shot": emitter.one_shot, "emitting": emitter.emitting,
-			"callback": callback,
+			"visible": emitter.visible, "callback": callback,
 		}
 		_pending[emitter] = str(emitter.get_path())
 		# A Godot encerra o ciclo depois de emitir finished. Só rearme após a notificação.
@@ -176,14 +179,12 @@ func _start_emitters() -> void:
 		if not is_instance_valid(emitter):
 			continue
 		# Dentro do frustum, atrás do painel opaco, com o material original.
-		emitter.global_position = origin + camera.global_basis.x * (i * 0.3)
+		emitter.global_position = origin + camera.global_basis.x * ((i % 12) - 5.5) * 0.3
+		emitter.visible = true
 		emitter.amount_ratio = 1.0
 		emitter.one_shot = true
 		emitter.emitting = true
 		emitter.restart(true)
-	# Lama e água usam outro material e malha do mesmo emissor: preparam-se em passes seguintes.
-	if _dust != null and _dust.has_method("apply_surface_for_warmup"):
-		_variant_queue = [[1, false], [2, false], [2, true]]
 	_draw_tree_meshes(camera)
 
 
@@ -246,29 +247,8 @@ func _on_emitter_finished(emitter: GPUParticles3D) -> void:
 
 
 func _pass_done() -> void:
-	if not _pending.is_empty() or _tree_preview != null:
-		return
-	if not _start_next_surface_variant():
+	if _pending.is_empty() and _tree_preview == null:
 		_finish(true)
-
-
-func _start_next_surface_variant() -> bool:
-	if _variant_queue.is_empty() or not is_instance_valid(_dust):
-		return false
-	var variant: Array = _variant_queue.pop_front()
-	_dust.apply_surface_for_warmup(variant[0], variant[1])
-	_deadline_ms = Time.get_ticks_msec() + EMITTER_TIMEOUT_MS
-	for node_name in ["RearLeft", "RearRight"]:
-		var emitter := _dust.get_node_or_null(node_name) as GPUParticles3D
-		if emitter == null or not _originals.has(emitter):
-			continue
-		emitter.finished.connect(_originals[emitter].callback, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-		_pending[emitter] = str(emitter.get_path())
-		emitter.emitting = true
-		emitter.restart(true)
-	if _pending.is_empty():
-		return _start_next_surface_variant()
-	return true
 
 
 func _process(_delta: float) -> void:
@@ -299,7 +279,6 @@ func _restore() -> void:
 	_remove_tree_preview()
 	_tree_meshes.clear()
 	_preview_sources.clear()
-	_variant_queue.clear()
 	for emitter in _originals:
 		if not is_instance_valid(emitter):
 			continue
@@ -313,12 +292,11 @@ func _restore() -> void:
 		emitter.amount_ratio = state.ratio
 		emitter.one_shot = state.one_shot
 		emitter.emitting = state.emitting
+		emitter.visible = state.visible
 	_originals.clear()
 	_pending.clear()
 	_emitters.clear()
 	if is_instance_valid(_dust):
-		if _dust.has_method("release_warmup_surface"):
-			_dust.release_warmup_surface()
 		_dust.set_process(_dust_processing)
 	if is_instance_valid(_repair):
 		_repair.set_active(_repair_active)
