@@ -17,6 +17,12 @@ anterior** (`van_engine_audio.gd`), mantido só para o laboratório e para compa
 | `engine/ loops/ turbo/ ambience/ mission/ stunt/ ui/` | Sons gerados. |
 
 Barramentos: `Master` (limitador) ← `Vehicle` ← `Surfaces`; `SFX`, `UI`, `Ambient` ← `Master`.
+
+Desde o WP-06 a missão só toca `mission/repair.wav` (instalação) e `mission/pump_start.wav`.
+Os demais arquivos de `mission/` (chamado, contagem, diagnóstico, confirmação, embarque,
+interrupção e encerramento) continuam sendo gerados, mas o jogo não os usa; ficam para a limpeza.
+A tela de resultados reaproveita `ui/slider.wav` na contagem e `stunt/` nos impactos e fechos.
+
 Regenerar os sons (as fontes baixadas ficam fora do repositório; ver `CREDITS.md`):
 
 ```text

@@ -70,6 +70,9 @@ func _ready() -> void:
 
 
 func play(key: String) -> void:
+	# Antes de o nó entrar na árvore (primeiro quadro do jogo) ainda não há vozes.
+	if not _voices.has(key):
+		return
 	played.append(key)
 	if played.size() > 32:
 		played.pop_front()
@@ -135,7 +138,8 @@ func _navigate(control: Control) -> void:
 
 
 func _on_pressed(button: BaseButton) -> void:
-	var text: String = (button as Button).text if button is Button else ""
+	# As telas escrevem em caixa baixa; as listas daqui valem para qualquer grafia.
+	var text: String = (button as Button).text.to_upper() if button is Button else ""
 	_quiet = QUIET_TIME
 	if text in RESTART_TEXTS:
 		play("restart")

@@ -1,9 +1,14 @@
 extends Node
 ## Prepara os emissores reais antes de liberar o gameplay.
 signal prepared
+## Etapa real concluída, para a tela de preparo: 1 = primeiro desenho do mundo; 2 = metade dos
+## emissores preparada. Só informa; não muda o preparo.
+signal stage_changed(stage: int)
 
 const VanController = preload("res://scripts/van_controller.gd")
 const Kit = preload("res://scripts/fx_kit.gd")
+const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
+const LoadingView = preload("res://scripts/ui/loading_view.gd")
 const FIRST_DRAW_TIMEOUT_MS: int = 12000
 const EMITTER_TIMEOUT_MS: int = 6000
 
@@ -128,24 +133,19 @@ func _add_emitter(node: Node) -> void:
 
 
 func _show_overlay() -> void:
+	# Vindo do menu ou de um reinício, a tela de preparo já está na frente.
+	if LoadingScreen.is_active():
+		return
 	_overlay = CanvasLayer.new()
 	_overlay.layer = 100
 	add_child(_overlay)
-	var background := ColorRect.new()
-	background.color = Color(0.04, 0.055, 0.065, 1.0)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.add_child(background)
-	var label := Label.new()
-	label.text = "PREPARANDO TERRENO..."
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 32)
-	label.add_theme_color_override("font_color", Color(1.0, 0.65, 0.25))
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.add_child(label)
+	var view := LoadingView.new()
+	_overlay.add_child(view)
+	stage_changed.connect(view.step)
 
 
 func _start_emitters() -> void:
+	stage_changed.emit(1)
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		push_warning("VisualWarmup: nenhuma câmera ativa para preparar os emissores.")
@@ -243,6 +243,8 @@ func _on_emitter_finished(emitter: GPUParticles3D) -> void:
 	if is_prepared or not is_inside_tree():
 		return
 	_pending.erase(emitter)
+	if _pending.size() * 2 <= _originals.size():
+		stage_changed.emit(2)
 	_pass_done()
 
 

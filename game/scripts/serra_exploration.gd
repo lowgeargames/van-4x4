@@ -64,14 +64,9 @@ func _add_limits() -> void:
 	add_child(limits)
 
 
-# A mesma pausa da sessão de serviços: Continuar, Reiniciar, Áudio, Menu e Sair.
+# A mesma pausa da sessão de serviços: Continuar, Reiniciar, Controles, Áudio e Menu principal.
 func _add_pause_menu() -> void:
 	var pause := PauseMenu.new()
 	pause.name = "PauseMenu"
-	if session_controller_path.is_empty():
-		pause.session_controller_path = NodePath("")
-		pause.subtitle = "PASSEIO EM ESPERA"
-	else:
-		pause.session_controller_path = NodePath("../" + String(session_controller_path))
-		pause.subtitle = "PLANTÃO EM ESPERA"
+	pause.session_controller_path = NodePath("") if session_controller_path.is_empty() else NodePath("../" + String(session_controller_path))
 	add_child(pause)

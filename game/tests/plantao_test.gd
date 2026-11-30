@@ -14,6 +14,7 @@ const STARTS := {"repetidor": Vector2(-9.9, 5.1), "patio": Vector2(-3.5, -10.4),
 
 var _failures: Array[String] = []
 var _messages: Array[String] = []
+var _interruptions: Array[String] = []
 var scene: Node3D
 var van: RigidBody3D
 var controller: Node
@@ -55,7 +56,9 @@ func _bind() -> bool:
 	controller = scene.get_node("SessionController")
 	mission = scene.get_node("Plantao")
 	_messages.clear()
+	_interruptions.clear()
 	mission.message_posted.connect(func(text: String, _seconds: float) -> void: _messages.append(text))
+	mission.points.captacao.interrupted.connect(func(reason: String) -> void: _interruptions.append(reason))
 	var running: bool = await _until(func() -> bool: return controller.state == State.RUNNING, 8.0)
 	await _frames(30)
 	return running
@@ -150,7 +153,7 @@ func _run() -> void:
 
 func _check_scene() -> void:
 	_check(await _open(), "a cena abre direto e libera a van")
-	for path in ["World", "ArtLayer/Instalacoes", "MapLimits/Walls", "PauseMenu", "DrivingHUD", "StuntRewards/StuntMonitor", "ObjectiveUI/Panel", "ObjectiveUI/ObjectiveMarker", "SessionResults", "Plantao/Efeitos"]:
+	for path in ["World", "ArtLayer/Instalacoes", "MapLimits/Walls", "PauseMenu", "DrivingHUD", "StuntRewards/StuntMonitor", "ObjectiveUI/Panel", "ObjectiveUI/ObjectiveMarker", "ObjectiveUI/Action", "SessionResults", "Plantao/Efeitos"]:
 		_check(scene.get_node_or_null(path) != null, "plantão contém " + path)
 	var paths: Array = controller.repair_objective_paths
 	_check(paths.size() == 3 and str(paths[0]).ends_with("Repetidor") and str(paths[1]).ends_with("Patio") and str(paths[2]).ends_with("Captacao"), "sequência repetidor, pátio, captação")
@@ -161,6 +164,11 @@ func _check_scene() -> void:
 	_check(engines.size() == 1 and engines[0].engine_enabled, "um único som de van, ligado")
 	_check(scene.get_node("PauseMenu").session_controller_path == NodePath("../SessionController") and scene.get_node("PauseMenu").can_pause(), "pausa segue o controlador")
 	_check(scene.get_node("ObjectiveUI/Panel").visible, "objetivo visível ao liberar")
+	var hud: Node = scene.get_node("ObjectiveUI")
+	_check(hud._objective.text == "Vá até o repetidor" and hud._step.text == "01 / 03", "primeiro objetivo curto, 01 / 03")
+	_check(hud._note.text == "A captação de água parou de responder.", "contexto inicial discreto, sem bloquear")
+	_check(scene.get_node("ObjectiveUI/ObjectiveMarker").visible and not scene.get_node("ObjectiveUI/Action").is_shown(), "destino marcado e nenhuma ação ainda")
+	_check(hud.find_children("*", "PanelContainer", true, false).is_empty(), "sem caixas de aviso no HUD")
 
 
 func _check_repeater() -> void:
@@ -183,7 +191,10 @@ func _check_repeater() -> void:
 	await _start_of("repetidor")
 	await _drive(target, 8.0, false, 8.0, func() -> bool: return _point("repetidor").repaired)
 	_check(_point("repetidor").repaired and controller.get_results().services_completed == 1, "passagem pelo acesso lê o diagnóstico")
-	_check(_messages.any(func(t: String) -> bool: return t.begins_with("Falha no acionamento")), "mensagem do diagnóstico")
+	_check(_messages == ["Diagnóstico concluído"], "só a confirmação do diagnóstico: %s" % str(_messages))
+	await process_frame
+	var hud: Node = scene.get_node("ObjectiveUI")
+	_check(hud._objective.text == "Pegue o módulo reserva" and hud._step.text == "02 / 03", "objetivo e progresso atualizam na hora")
 	_check(mission.get_current_service() == "patio" and _point("patio").active, "próximo destino: pátio")
 	_point("repetidor")._complete_repair()
 	_check(controller.get_results().services_completed == 1, "conclusão repetida é ignorada")
@@ -204,9 +215,9 @@ func _check_yard() -> void:
 	await _drive(target, 7.0, true)
 	await _frames(60)
 	_check(module_visible and _point("patio").repaired, "parar na vaga embarca o módulo")
-	_check(not mission.effects._module.visible and "Módulo a bordo" in _messages, "módulo some e é confirmado")
+	_check(not mission.effects._module.visible and "Módulo coletado" in _messages, "módulo some e é confirmado")
 	await _frames(300)
-	_check(_messages.any(func(t: String) -> bool: return t.begins_with("Vau curto")), "dica das duas passagens na saída")
+	_check(_messages == ["Diagnóstico concluído", "Módulo coletado"], "nenhuma dica de caminho: %s" % str(_messages))
 
 
 func _check_intake_and_results() -> void:
@@ -216,12 +227,16 @@ func _check_intake_and_results() -> void:
 	await _drive(target, 6.0, true)
 	await _frames(60)
 	_check(not point.repaired and point.get_repair_progress() == 0.0, "parar não instala sem segurar E")
+	var prompt: Node = scene.get_node("ObjectiveUI/Action")
+	_check(prompt.is_shown() and prompt.get_text() == "Instalar módulo" and prompt.get_ratio() == 0.0, "ação contextual na vaga")
+	_check(scene.get_node("ObjectiveUI")._objective.text == "Instale o módulo" and not scene.get_node("ObjectiveUI/ObjectiveMarker").visible, "chegada: objetivo muda e o losango some")
 	Input.action_press("interact")
 	await _frames(45)
 	var partial: float = point.get_repair_progress()
 	Input.action_release("interact")
 	await _frames(10)
-	_check(partial > 20.0 and point.get_repair_progress() == 0.0 and _messages.any(func(t: String) -> bool: return t.contains("botão foi solto")), "soltar E interrompe e explica")
+	_check(partial > 20.0 and point.get_repair_progress() == 0.0 and "o botão foi solto" in _interruptions, "soltar E interrompe")
+	_check(prompt.get_ratio() == 0.0 and _messages.size() == 2, "anel zera sem mensagem: %s" % str(_messages))
 	# Sair da vaga no meio.
 	Input.action_press("interact")
 	await _frames(30)
@@ -229,7 +244,8 @@ func _check_intake_and_results() -> void:
 	await _until(func() -> bool: return not point.is_van_nearby(), 6.0)
 	_release()
 	await _frames(20)
-	_check(not point.repaired and point.get_repair_progress() == 0.0 and _messages.any(func(t: String) -> bool: return t.contains("interrompida")), "mover ou sair da vaga interrompe")
+	_check(not point.repaired and point.get_repair_progress() == 0.0 and _interruptions.size() >= 2, "mover ou sair da vaga interrompe")
+	_check(not scene.get_node("ObjectiveUI/Action").is_shown(), "fora da vaga a ação some")
 	await _start_of("captacao")
 	await _drive(target, 6.0, true)
 	# Pausa congela o progresso e o relógio; R no meio o zera.
@@ -253,6 +269,8 @@ func _check_intake_and_results() -> void:
 	Input.action_press("interact")
 	await _frames(75)
 	_check(not point.repaired and point.get_repair_progress() > 60.0, "antes de 1,5 s ainda não concluiu")
+	var ring: float = scene.get_node("ObjectiveUI/Action").get_ratio()
+	_check(absf(ring - point.get_repair_progress() / 100.0) < 0.03, "anel segue a duração real (%.2f)" % ring)
 	var done: bool = await _until(func() -> bool: return point.repaired, 2.0)
 	_release()
 	_check(done, "segurar E parado instala o módulo")
@@ -264,14 +282,20 @@ func _check_intake_and_results() -> void:
 	_check(mission.effects.is_restored() and mission.effects.get_lit_segments() == 8, "manômetro cheio e aceso")
 	var data: Dictionary = controller.get_results()
 	_check(data.services_completed == 3 and data.services_total == 3 and data.elapsed_time > 5.0 and data.distance > 3.0, "relatório com etapas, tempo e distância")
-	_check(results._title.text == "ABASTECIMENTO RESTABELECIDO" and results._restart.text == "REPETIR PLANTÃO" and results._menu.text == "MENU", "textos do relatório")
-	_check(not results.get_node("Screen/Center/Sheet/Margin/Content/Body").visible and not results._feat.visible, "sem créditos nem façanha inventada")
+	_check(results._restart.text == "Jogar novamente" and results._menu.text == "Menu principal", "botões do resultado")
+	_check(results.has_entry("elapsed_time") and results.has_entry("distance"), "tempo e distância no resultado")
+	_check(results.get_card_keys().all(func(key: String) -> bool: return float(data.get(key, 0)) > 0.0), "nenhuma estatística zerada: %s" % str(results.get_card_keys()))
+	_check(results.has_entry("points") == (data.points > 0), "pontos só quando houve façanha")
+	_check(data.max_speed > 5.0 and data.recoveries >= 1, "velocidade máxima e resgates reais (%.0f km/h, %d)" % [data.max_speed, data.recoveries])
+	results.show_all()
 	_check(not van.player_input_enabled and not pause_menu.can_pause(), "fim: sem entrada e sem pausa")
 	var old: int = scene.get_instance_id()
 	results._restart.pressed.emit()
 	await scene_changed
-	_check(await _bind() and scene.get_instance_id() != old, "repetir plantão abre nova partida")
+	_check(await _bind() and scene.get_instance_id() != old, "jogar novamente abre nova partida")
 	_check(controller.get_results().services_completed == 0 and mission.get_current_service() == "repetidor" and mission.effects._module.visible and mission.effects.get_lit_segments() == 0 and not paused, "segunda partida limpa")
+	var fresh: Dictionary = controller.get_results()
+	_check(fresh.recoveries == 0 and fresh.trees_broken == 0 and fresh.points == 0 and fresh.max_speed < 5.0, "contadores reiniciados")
 
 
 func _check_restart_and_rescue() -> void:

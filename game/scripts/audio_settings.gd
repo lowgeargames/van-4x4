@@ -12,10 +12,10 @@ const VOLUME_STEP: float = 0.05
 const SILENT_DB: float = -80.0
 ## Chave no arquivo, barramento e rótulo de cada controle.
 const CHANNELS: Array = [
-	{"key": "master", "bus": &"Master", "label": "VOLUME GERAL"},
-	{"key": "vehicle", "bus": &"Vehicle", "label": "VEÍCULO"},
-	{"key": "effects", "bus": &"SFX", "label": "EFEITOS"},
-	{"key": "ambient", "bus": &"Ambient", "label": "AMBIENTE"},
+	{"key": "master", "bus": &"Master", "label": "Volume geral"},
+	{"key": "vehicle", "bus": &"Vehicle", "label": "Veículo"},
+	{"key": "effects", "bus": &"SFX", "label": "Efeitos"},
+	{"key": "ambient", "bus": &"Ambient", "label": "Ambiente"},
 ]
 
 static var _volumes: Dictionary = {}
@@ -68,21 +68,20 @@ static func add_volume_rows(parent: Control) -> Control:
 	for channel in CHANNELS:
 		var key: String = channel.key
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 24)
+		row.add_theme_constant_override("separation", 28)
 		parent.add_child(row)
 		var title := ArcadeUi.make_label(channel.label, 32)
-		title.custom_minimum_size.x = 260.0
+		title.custom_minimum_size.x = 220.0
 		row.add_child(title)
 		var slider := HSlider.new()
 		slider.min_value = 0.0
 		slider.max_value = 1.0
 		slider.step = VOLUME_STEP
 		slider.value = get_volume(key)
-		slider.custom_minimum_size = Vector2(360.0, 48.0)
+		slider.custom_minimum_size = Vector2(420.0, 48.0)
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(slider)
-		var percent := ArcadeUi.make_label(_percent_text(slider.value), 32, ArcadeUi.YELLOW)
+		var percent := ArcadeUi.make_label(_percent_text(slider.value), 32, ArcadeUi.CREAM_DIM, ArcadeUi.STRONG)
 		percent.custom_minimum_size.x = 100.0
 		percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(percent)
@@ -91,9 +90,18 @@ static func add_volume_rows(parent: Control) -> Control:
 			percent.text = _percent_text(value))
 		# Mouse: grava ao soltar. Teclado e controle: o chamador chama save() ao fechar.
 		slider.drag_ended.connect(func(_changed: bool) -> void: save())
+		# A linha em uso acende junto com o controle; o mouse leva o foco consigo.
+		slider.focus_entered.connect(_light_row.bind(title, percent, true))
+		slider.focus_exited.connect(_light_row.bind(title, percent, false))
+		slider.mouse_entered.connect(slider.grab_focus)
 		if first == null:
 			first = slider
 	return first
+
+
+static func _light_row(title: Label, percent: Label, lit: bool) -> void:
+	title.add_theme_color_override("font_color", ArcadeUi.AMBER_LIGHT if lit else ArcadeUi.CREAM)
+	percent.add_theme_color_override("font_color", ArcadeUi.AMBER_LIGHT if lit else ArcadeUi.CREAM_DIM)
 
 
 static func _percent_text(value: float) -> String:

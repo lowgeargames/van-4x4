@@ -1,9 +1,9 @@
 extends Node
 ## Plantão da Serra — Água de volta (WP-03E). Resolve os três PontoServico montados pelo
-## serra_art.gd, cria os pontos, entrega a ordem ao SessionController, anuncia as mensagens e
+## serra_art.gd, cria os pontos, entrega a ordem ao SessionController, anuncia as confirmações e
 ## comanda a resposta do mundo. Estado, entrada, motor e relatório continuam com o controlador.
 
-## Aviso passageiro para o HUD.
+## Confirmação passageira para o HUD.
 signal message_posted(text: String, seconds: float)
 
 const SessionController = preload("res://scripts/session_controller.gd")
@@ -13,30 +13,26 @@ const Audio = preload("res://audio/plantao_audio.gd")
 
 ## Ordem do atendimento; a ordem do grupo de marcadores não importa.
 const ORDER: Array[String] = ["repetidor", "patio", "captacao"]
-const BRIEFING := "A captação parou de responder. Suba ao repetidor para ler a falha."
-const ROUTE_TIP := "Vau curto, água lenta. Pela estrada sul você mantém o embalo."
-const FINAL_MESSAGE := "Abastecimento do vale restabelecido"
-# Distância da vaga do pátio a partir da qual vale a dica das duas passagens.
-const LEAVING_DISTANCE: float = 11.0
-const TIP_DELAY: float = 4.0
+const BRIEFING := "A captação de água parou de responder."
+## Objetivo mostrado com a van já na vaga da captação.
+const INSTALL_OBJECTIVE := "Instale o módulo"
+const FINAL_MESSAGE := "Abastecimento restabelecido"
+const CONFIRMATION_TIME: float = 3.5
 
 const STAGES := {
 	"repetidor": {
-		"equipment": "QuadroTransmissao", "marker": "REPETIDOR", "marker_height": 9.0,
-		"objective": "Suba ao repetidor para ler a falha.",
-		"reference": "Procure a torre vermelha e branca no alto da serra.",
-		"done": "Falha no acionamento da bomba. O módulo reserva está no pátio.",
+		"equipment": "QuadroTransmissao", "marker_height": 5.0,
+		"objective": "Vá até o repetidor",
+		"done": "Diagnóstico concluído",
 	},
 	"patio": {
-		"equipment": "GeradorPatio", "marker": "PÁTIO INDUSTRIAL", "marker_height": 7.0,
-		"objective": "Pegue o módulo reserva no pátio.",
-		"reference": "Siga até a chaminé alta; a vaga fica ao lado do gerador amarelo.",
-		"done": "Módulo a bordo",
+		"equipment": "GeradorPatio", "marker_height": 4.0,
+		"objective": "Pegue o módulo reserva",
+		"done": "Módulo coletado",
 	},
 	"captacao": {
-		"equipment": "BombaPrincipal", "marker": "CAPTAÇÃO", "marker_height": 8.0,
-		"objective": "Leve o módulo à captação.",
-		"reference": "A caixa d'água junto à represa marca o lugar.",
+		"equipment": "BombaPrincipal", "marker_height": 4.5,
+		"objective": "Leve o módulo à captação",
 		"done": FINAL_MESSAGE,
 	},
 }
@@ -49,7 +45,6 @@ const STAGES := {
 var points: Dictionary = {}
 var effects: Node3D
 var _current: String = ""
-var _tip_pending: float = -1.0
 
 @onready var _controller: SessionController = get_node_or_null(controller_path) as SessionController
 @onready var _van: RigidBody3D = get_node_or_null(van_path) as RigidBody3D
@@ -127,7 +122,6 @@ func _create_point(id: String) -> Node3D:
 			point.radius = 3.8
 			point.stopped_speed = 0.8
 			point.repair_duration = 1.5
-			point.interrupted.connect(_on_interrupted)
 	return point
 
 
@@ -150,16 +144,9 @@ func _on_objective_changed(objective: Node3D, _number: int, _total: int) -> void
 	set_process(true)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if _current == "captacao":
 		effects.set_install_progress(points.captacao.get_repair_progress() / 100.0)
-	if _tip_pending < 0.0:
-		return
-	_tip_pending -= delta
-	var away: float = _van.global_position.distance_to(points.patio.global_position)
-	if _tip_pending <= 0.0 or away > LEAVING_DISTANCE:
-		_tip_pending = -1.0
-		message_posted.emit(ROUTE_TIP, 8.0)
 
 
 func _on_completed(id: String) -> void:
@@ -168,13 +155,7 @@ func _on_completed(id: String) -> void:
 			effects.show_diagnosis()
 		"patio":
 			effects.load_module()
-			_tip_pending = TIP_DELAY
 		"captacao":
 			effects.restore_supply()
 			set_process(false)
-			_tip_pending = -1.0
-	message_posted.emit(STAGES[id].done, 6.0 if id == "repetidor" else 4.0)
-
-
-func _on_interrupted(reason: String) -> void:
-	message_posted.emit("Instalação interrompida: %s." % reason, 2.5)
+	message_posted.emit(STAGES[id].done, CONFIRMATION_TIME)

@@ -6,6 +6,7 @@ const VanController = preload("res://scripts/van_controller.gd")
 const RepairEquipment = preload("res://scripts/repair_antenna.gd")
 const SessionStats = preload("res://scripts/session_stats.gd")
 const VanAudio = preload("res://audio/van_audio.gd")
+const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 enum State { PREPARATION, COUNTDOWN, RUNNING, FINISHED, RESULTS }
 
@@ -110,10 +111,10 @@ func _ready() -> void:
 	state = State.COUNTDOWN
 	_countdown_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	if countdown_seconds > 0:
-		_show_countdown("PREPARE-SE!", 48)
+		_show_countdown("Prepare-se", 64)
 		_countdown_tween.tween_interval(1.0)
 		for number in range(countdown_seconds, 0, -1):
-			_countdown_tween.tween_callback(_show_countdown.bind(str(number), 84))
+			_countdown_tween.tween_callback(_show_countdown.bind(str(number), 132))
 			_countdown_tween.tween_interval(1.0)
 	_countdown_tween.tween_callback(_start_session)
 	_countdown_tween.tween_interval(0.55)
@@ -143,7 +144,7 @@ func _show_countdown(message: String, font_size: int) -> void:
 func _start_session() -> void:
 	if state != State.COUNTDOWN:
 		return
-	_show_countdown("VAI!", 64)
+	_show_countdown("Vai!", 112)
 	session_started_at_usec = Time.get_ticks_usec()
 	elapsed_time = 0.0
 	_stats.start(_van, _monitor.total_points, _monitor.total_stars)
@@ -251,11 +252,7 @@ func _restart_session() -> void:
 	if state != State.RESULTS:
 		return
 	get_tree().paused = false
-	var error: Error = get_tree().reload_current_scene()
-	if error != OK:
-		push_error("SessionController: não foi possível reiniciar a sessão: " + error_string(error))
-		_results_ui.present(get_results())
-		_results_ui.show_all()
+	LoadingScreen.restart(get_tree())
 
 
 func _return_to_menu() -> void:

@@ -3,6 +3,10 @@ extends RefCounted
 const StuntMonitor = preload("res://scripts/stunt_monitor.gd")
 const TREE_POINTS: int = 100
 const PROP_POINTS: int = 25
+## Depois de um reposicionamento, a van assenta: nada disso vira estatística.
+const RESET_GRACE: float = 1.0
+## Fora da água por menos que isto, a volta ainda é o mesmo mergulho (a beira oscila).
+const WATER_DRY_TIME: float = 1.5
 var _active: bool = false
 var _data: Dictionary = {
 	"elapsed_time": 0.0, "distance": 0.0, "jumps": 0,
@@ -12,6 +16,8 @@ var _data: Dictionary = {
 	"trees_broken": 0, "points": 0, "stars": 0,
 	"crates_hit": 0, "barrels_hit": 0, "cones_hit": 0, "props_hit": 0,
 	"tree_points": 0, "prop_points": 0, "total_points": 0,
+	"max_speed": 0.0, "water_entries": 0, "water_time": 0.0, "mud_time": 0.0,
+	"turbo_time": 0.0, "recoveries": 0, "best_sequence_points": 0, "best_sequence_feats": 0,
 }
 var _result: Dictionary = {}
 var _trees: Dictionary = {}
@@ -22,6 +28,9 @@ var _last_stars: int = 0
 var _previous_position: Vector3
 var _previous_speed: float = 0.0
 var _skip_next_sample: bool = false
+var _resetting: bool = false
+var _grace: float = 0.0
+var _dry: float = WATER_DRY_TIME
 
 
 func start(van: RigidBody3D, points: int, stars: int) -> void:
@@ -42,12 +51,45 @@ func sample_motion(van: RigidBody3D, delta: float, reset_requested: bool) -> voi
 	# Margem ligada ao raio da roda, não à velocidade máxima de direção.
 	# O envelope acompanha velocidades reais, inclusive em saltos/turbo rápidos.
 	var motion_budget: float = maxf(speed, _previous_speed) * delta * 2.0 + van.WHEEL_RADIUS
-	if not reset_requested and not _skip_next_sample and displacement <= motion_budget:
+	var driven: bool = not reset_requested and not _skip_next_sample and displacement <= motion_budget
+	if driven:
 		_data.distance += displacement
+	# R e resgate contam uma vez cada, mesmo que o pedido dure mais de um passo.
+	if reset_requested and not _resetting:
+		_data.recoveries += 1
+	if reset_requested or displacement > motion_budget:
+		_grace = RESET_GRACE
+	_resetting = reset_requested
+	_sample_feel(van, delta, driven, displacement)
 	# R pode ser aplicado na integração seguinte: descarta também essa amostra.
 	_skip_next_sample = reset_requested
 	_previous_position = position_now
 	_previous_speed = speed
+
+
+# Velocidade, água, lama e turbo: só o que a van viveu dirigindo, nunca reposicionada.
+func _sample_feel(van: RigidBody3D, delta: float, driven: bool, displacement: float) -> void:
+	var wet: bool = van.get("in_water") == true
+	if _grace > 0.0 or not driven:
+		_grace = maxf(0.0, _grace - delta)
+		# Reaparecer dentro d'água não é um mergulho.
+		_dry = 0.0 if wet else _dry + delta
+		return
+	var flat: float = Vector2(van.linear_velocity.x, van.linear_velocity.z).length()
+	# O deslocamento real limita picos de velocidade de um solavanco do solver.
+	var real: float = minf(flat, displacement / maxf(delta, 0.0001) + 1.0)
+	_data.max_speed = maxf(_data.max_speed, real * 3.6)
+	if wet:
+		if _dry >= WATER_DRY_TIME:
+			_data.water_entries += 1
+		_dry = 0.0
+		_data.water_time += delta
+	else:
+		_dry += delta
+	if van.get("in_mud") == true:
+		_data.mud_time += delta
+	if van.get("turbo_active") == true:
+		_data.turbo_time += delta
 
 
 func record_stunt(result: Dictionary) -> void:
@@ -59,6 +101,9 @@ func record_stunt(result: Dictionary) -> void:
 	# Uma sequência pode ter vários voos (ou nenhum, num capotamento em terra).
 	_data.sequences += 1
 	_data.best_combo = maxi(_data.best_combo, result.feats)
+	if int(result.points) > _data.best_sequence_points:
+		_data.best_sequence_points = int(result.points)
+		_data.best_sequence_feats = result.feats
 	_data.jumps += result.jumps
 	_data.longest_jump = maxf(_data.longest_jump, result.longest_jump)
 	_data.longest_air_time = maxf(_data.longest_air_time, result.longest_air_time)

@@ -1,26 +1,36 @@
 extends CanvasLayer
-## Pausa da sessão: Continuar, Reiniciar, Menu principal e Sair.
+## Pausa da sessão: Continuar, Reiniciar, Controles, Áudio e Menu principal, com o cenário ao fundo.
 ## Usa a SessionController existente só para saber se a pausa é permitida. Na exploração livre
 ## (caminho do controlador vazio) vale assim que o preparo gráfico termina.
 
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
+const MenuItem = preload("res://scripts/ui/menu_item.gd")
+const MenuPage = preload("res://scripts/ui/menu_page.gd")
+const Livery = preload("res://scripts/ui/livery.gd")
+const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
+const InputDevice = preload("res://scripts/ui/input_device.gd")
 const SessionController = preload("res://scripts/session_controller.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
 
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
+const MARGIN: float = 132.0
+## Camadas do HUD, escondidas enquanto a pausa mostra só o cenário.
+const HUD_LAYERS: Array[String] = ["DrivingHUD", "ObjectiveUI", "StuntRewards", "SessionUI"]
 
 @export var session_controller_path: NodePath = NodePath("../SessionController")
 ## Só consultado sem controlador de sessão.
 @export var warmup_path: NodePath = NodePath("../VisualWarmup")
-@export var subtitle: String = "SERVIÇO EM ESPERA"
 
 var _open: bool = false
 var _busy: bool = false
-var _resume_button: Button
-var _audio_first: Control
-var _main_view: VBoxContainer
-var _audio_view: VBoxContainer
 var _root: Control
+var _main_view: VBoxContainer
+var _resume_button: Button
+var _pages: Dictionary = {}
+var _page: Control
+var _openers: Dictionary = {}
+var _transition: Tween
+var _hidden_hud: Array[CanvasLayer] = []
 
 @onready var _controller: SessionController = get_node_or_null(session_controller_path) as SessionController
 
@@ -43,8 +53,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _open:
 		# Esc/Start alternam; B (ui_cancel) também fecha.
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
-			if _audio_view.visible:
-				_show_audio(false)
+			if _page != null:
+				_close_page()
 				var sounds: Node = ArcadeUi.UiAudio.get_instance()
 				if sounds != null:
 					sounds.cancel()
@@ -70,7 +80,7 @@ func is_open() -> bool:
 ## A pausa só vale com a contagem ou a sessão em andamento; não durante o preparo
 ## (aquecimento visual) nem depois do fim, quando o relatório assume.
 func can_pause() -> bool:
-	if _busy:
+	if _busy or LoadingScreen.is_active():
 		return false
 	if session_controller_path.is_empty():
 		var warmup: Node = get_node_or_null(warmup_path)
@@ -85,8 +95,10 @@ func open() -> bool:
 		return false
 	_open = true
 	get_tree().paused = true
-	_show_audio(false)
+	_hide_hud()
+	_show_main()
 	_root.show()
+	_fade(_root)
 	_resume_button.grab_focus()
 	return true
 
@@ -94,11 +106,25 @@ func open() -> bool:
 func resume() -> void:
 	if not _open:
 		return
-	if _audio_view.visible:
-		_show_audio(false)
+	if _page != null:
+		_close_page()
 	_open = false
 	_root.hide()
+	# O HUD volta antes de a árvore andar, para nada se apagar por estar escondido.
+	for layer_node: CanvasLayer in _hidden_hud:
+		if is_instance_valid(layer_node):
+			layer_node.visible = true
+	_hidden_hud.clear()
 	get_tree().paused = false
+
+
+func _hide_hud() -> void:
+	_hidden_hud.clear()
+	for layer_name: String in HUD_LAYERS:
+		var layer_node := get_node_or_null("../" + layer_name) as CanvasLayer
+		if layer_node != null and layer_node.visible:
+			layer_node.visible = false
+			_hidden_hud.append(layer_node)
 
 
 func restart_session() -> void:
@@ -108,12 +134,8 @@ func restart_session() -> void:
 	_open = false
 	# A recarga acontece com a árvore já liberada; a nova sessão nasce sem pausa.
 	get_tree().paused = false
-	var error: Error = get_tree().reload_current_scene()
-	if error != OK:
-		push_error("PauseMenu: não foi possível reiniciar a sessão: " + error_string(error))
-		_busy = false
-		_open = true
-		get_tree().paused = true
+	_root.hide()
+	LoadingScreen.restart(get_tree())
 
 
 func return_to_menu() -> void:
@@ -130,71 +152,82 @@ func return_to_menu() -> void:
 		get_tree().paused = true
 
 
-func quit_game() -> void:
-	ArcadeUi.UiAudio.quit_game(get_tree())
-
-
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.theme = ArcadeUi.build_theme()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_to_group(InputDevice.CURSOR_GROUP)
 	add_child(_root)
-	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.05, 0.06, 0.68)
+	var shade := ArcadeUi.make_shade(Vector2(0, 0), Vector2(1, 0),
+		PackedColorArray([Color(ArcadeUi.GRAPHITE, 0.92), Color(ArcadeUi.GRAPHITE, 0.72), Color(ArcadeUi.GRAPHITE, 0.22)]),
+		PackedFloat32Array([0.0, 0.45, 1.0]))
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# O sombreado também segura o clique para ele não chegar ao jogo.
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
-	var panel := PanelContainer.new()
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 44)
-	panel.add_child(margin)
-	var column := VBoxContainer.new()
-	_main_view = column
-	column.add_theme_constant_override("separation", 12)
-	margin.add_child(column)
-	column.add_child(ArcadeUi.make_label("PAUSA", 96, ArcadeUi.YELLOW))
-	column.add_child(ArcadeUi.make_label(subtitle, 28, ArcadeUi.MUTED))
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0.0, 18.0)
-	column.add_child(spacer)
-	_resume_button = _add_button(column, "CONTINUAR", resume, true)
-	_add_button(column, "REINICIAR", restart_session)
-	_add_button(column, "ÁUDIO", _show_audio.bind(true))
-	_add_button(column, "MENU PRINCIPAL", return_to_menu)
-	_add_button(column, "SAIR", quit_game)
-	_build_audio_view(margin)
+	_main_view = VBoxContainer.new()
+	_main_view.position = Vector2(MARGIN, 150.0)
+	_main_view.add_theme_constant_override("separation", 6)
+	_root.add_child(_main_view)
+	_main_view.add_child(ArcadeUi.make_title("Pausa", 118))
+	_main_view.add_child(Livery.create(360.0, 26.0))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 52.0
+	_main_view.add_child(gap)
+	_resume_button = _add_item("Continuar", 58)
+	_resume_button.pressed.connect(resume)
+	_add_item("Reiniciar").pressed.connect(restart_session)
+	for entry: Array in [["Controles", MenuPage.CONTROLS], ["Áudio", MenuPage.AUDIO]]:
+		var item: Button = _add_item(entry[0])
+		item.pressed.connect(_open_page.bind(entry[1]))
+		_openers[entry[1]] = item
+		var page: VBoxContainer = MenuPage.create(entry[1])
+		page.position = Vector2(MARGIN, 150.0)
+		page.visible = false
+		page.back_requested.connect(_close_page)
+		_root.add_child(page)
+		_pages[entry[1]] = page
+	_add_item("Menu principal").pressed.connect(return_to_menu)
 
 
-func _build_audio_view(parent: Control) -> void:
-	_audio_view = VBoxContainer.new()
-	_audio_view.add_theme_constant_override("separation", 12)
-	_audio_view.hide()
-	parent.add_child(_audio_view)
-	_audio_view.add_child(ArcadeUi.make_label("ÁUDIO", 96, ArcadeUi.YELLOW))
-	_audio_first = AudioSettings.add_volume_rows(_audio_view)
-	_add_button(_audio_view, "VOLTAR", _show_audio.bind(false))
+func _add_item(label: String, font_size: int = 42) -> Button:
+	var item: Button = MenuItem.create(label, font_size)
+	_main_view.add_child(item)
+	return item
 
 
-## Alterna entre os botões da pausa e os volumes; grava ao voltar.
-func _show_audio(show_audio: bool) -> void:
-	if _audio_view.visible and not show_audio:
+func _show_main() -> void:
+	for page: Control in _pages.values():
+		page.hide()
+	_page = null
+	_main_view.show()
+	_main_view.modulate.a = 1.0
+
+
+func _open_page(kind: StringName) -> void:
+	_page = _pages[kind]
+	_main_view.hide()
+	_page.show()
+	_fade(_page)
+	_page.focus_first()
+
+
+## Volta à lista da pausa; os volumes são gravados ao sair da página de áudio.
+func _close_page() -> void:
+	var kind: StringName = _page.kind
+	if kind == MenuPage.AUDIO:
 		AudioSettings.save()
-	_audio_view.visible = show_audio
-	_main_view.visible = not show_audio
-	if not _open:
-		return
-	if show_audio:
-		_audio_first.grab_focus()
-	else:
-		_resume_button.grab_focus()
+	_page.hide()
+	_page = null
+	_main_view.show()
+	_fade(_main_view)
+	if _open:
+		_openers[kind].grab_focus()
 
 
-func _add_button(parent: Control, text: String, action: Callable, primary: bool = false) -> Button:
-	var button := ArcadeUi.make_button(text, primary, 480.0)
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button
+func _fade(target: Control) -> void:
+	if _transition != null and _transition.is_valid():
+		_transition.custom_step(1.0)
+	target.modulate.a = 0.0
+	_transition = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_transition.tween_property(target, "modulate:a", 1.0, 0.14)

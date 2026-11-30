@@ -24,6 +24,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **30/11/2026 · Claude Code local · WP-05 (redesign do áudio) implementado e conferido tecnicamente na Godot 4.7.2.** [Handoff do WP-05](#handoff-do-wp-05)
 - **30/11/2026 · Responsável:** playtest do WP-05; experiência sonora geral aprovada (motor, turbo, condução e superfícies, saltos e impactos, destruição, ambiente). Pediu ajustes na interface.
 - **30/11/2026 · Claude Code local · WP-05.1 (interface) implementado e testado; aguarda escuta e decisão de licença; sem commit.** [Handoff do WP-05.1](#handoff-do-wp-051)
+- **30/11/2026 · Responsável:** playtest do WP-05 e do WP-05.1 aprovado; os dois commitados (`203bd28`). A pendência de licença do Pixabay continua aberta.
+- **30/11/2026 · Claude Code local · WP-06 (redesign da interface) implementado, testado por automação e conferido por capturas na Godot 4.7.2. Aguarda playtest e aprovação artística; sem commit.** [Handoff do WP-06](#handoff-do-wp-06)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -43,8 +45,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | Visual da van | Aprovado pelo responsável. Carroceria, rodas, rack, emblema, plaqueta e escapamento. |
 | WP-04B game feel | Aprovado pelo responsável (`6d68a69`). Rodas, lama, água, escapamento, velocidade, campo de visão e árvores. |
 | WP-04C câmera e façanhas | Commitado (`7fe45cc`). Câmera de acrobacia, janela de visão, sequências até o fim, combos, impacto de pouso e três warnings. |
-| WP-05 áudio | **Aprovado no playtest de 30/11** (interface ajustada no WP-05.1). Sem commit: depende da decisão sobre o Pixabay. |
-| WP-05.1 interface | **Implementado e testado; aguarda escuta.** Sons de interface graves e suaves, navegação limitada, início da sessão sem som próprio. |
+| WP-05 áudio | Aprovado no playtest de 30/11 e commitado (`203bd28`). Licença do Pixabay pendente. |
+| WP-05.1 interface | Aprovado e commitado (`203bd28`). |
+| WP-06 interface | **Implementado e testado na Godot; aguarda playtest e aprovação artística; sem commit.** Menu, preparo, HUD, missão, façanhas, pausa e resultados. |
 
 ## WP-02: o que existe
 
@@ -1318,3 +1321,90 @@ O 2 precisa do 1; publique os dois juntos.
 ### Próximo passo
 
 Escuta da interface e decisão de licença. Nenhum outro pacote foi iniciado.
+
+## Handoff do WP-06
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2).** Branch `feat/demo-world-redesign`, a partir de `203bd28` (árvore limpa). Editor aberto: testes em cópia isolada; **recarregar o projeto antes de jogar** (sem salvar cenas ou configurações abertas por cima). Física, dirigibilidade, terreno, van, câmera, partículas, áudio de condução, regras da missão e pontuação não foram alterados.
+
+**Ninguém jogou nem aprovou esta interface.** Aparência, legibilidade em movimento, sons da contagem e controle físico dependem do playtest.
+
+### Direção artística
+
+Cores da LG-01 (creme, âmbar, vinho e grafite quente), Shrikhand nos letreiros e números, Barlow no restante, sem painéis: sombreados em degradê garantem o contraste. Assinaturas: a faixa inclinada da pintura e o losango arredondado (foco, progresso, destino e nota). Referências como princípios: art of rally (menu tipográfico sobre o cenário), over the hill (HUD discreto), Firewatch (espaço negativo e hierarquia), Forza Horizon (combo e recompensa). Origem das fontes e imagens em [`game/assets/ui/README.md`](../game/assets/ui/README.md).
+
+### O que mudou
+
+| Tela | Antes → depois |
+|---|---|
+| Menu | ilustração da van antiga e sete blocos → foto da LG-01 num mirante da Serra (renderizada na Godot, sem carregar o mundo), Jogar, Controles, Áudio, Créditos e Sair; logo do estúdio |
+| Preparo | "PREPARANDO TERRENO..." e o chamado → fundo quase preto, uma frase por vez (3 de 32) e a roda girando |
+| HUD | mostrador circular com rótulos fixos → número, "km/h" e faixa de turbo; botão do turbo só no começo |
+| Objetivo | caixa com título e instruções → "01 / 03", três losangos e uma linha; confirmação breve |
+| Destino | caixa com nome e distância → losango pulsante; na borda, com ponta, quando fora da tela |
+| Interação | caixa com frase longa → tecla ou botão num anel com o andamento real |
+| Mensagens | caixas centrais e dica de caminho → removidas |
+| Façanhas | texto centralizado em caixa alta → coluna à esquerda, pontos, multiplicador e losangos |
+| Resultados | relatório estático → apresentação animada, cartões só do que aconteceu, melhor sequência e até dois comentários |
+| Pausa | caixa central → lista à esquerda sobre o cenário, sem o HUD: Continuar, Reiniciar, Controles, Áudio, Menu principal |
+
+### Decisões
+
+- **Preparo:** as frases avançam em etapas reais (1: cena e primeiro desenho do mundo; 2: malhas e materiais; 3: metade dos emissores pronta). O `visual_warmup.gd` só ganhou o sinal `stage_changed` e passou a usar a tela nova; etapas, prazos e restauração são os mesmos. Nenhuma espera foi acrescentada. A cena é carregada em linha separada (a roda gira nesse trecho); montagem e primeiro desenho ocupam a thread principal, e **a roda para por cerca de 9 s** nesta máquina.
+- **Sons da missão:** removidos chamado de rádio, contagem, diagnóstico, confirmação, embarque do módulo (tinha um bipe), interrupção, conclusão e fanfarra. Ficam a catraca enquanto se segura a instalação e a bomba voltando a girar. Parar para pegar o módulo ficou mudo.
+- **Resultados:** sons reaproveitados (`ui/results` na chegada, `ui/slider` na contagem, `stunt/star` nos impactos, `stunt/finish_mid` ou `finish_big` no fecho). Qualquer tecla ou botão pula; os botões só ligam depois de soltar.
+- **Estatísticas** (`session_stats.gd`, zeradas a cada partida). Já existiam: tempo, distância, pontos de façanhas, saltos, maior salto e tempo no ar, capotamentos, mortais, giros, maior combo, pousos brutais e capotados, árvores derrubadas e objetos atingidos. Novas: melhor sequência, velocidade máxima, entradas e tempo na água, tempo na lama e no turbo, resgates (R e recuperações automáticas). Reposicionamento não conta distância, velocidade nem água. A missão não tem observador de objetos, então "objetos atingidos" não aparece nela.
+- A tela de resultados antiga (`session_results.*`) ficou só para o protótipo de serviços.
+- `project.godot`: abertura da engine escura e sem o logo da Godot (`boot_splash`).
+
+### Testes (automação, na Godot)
+
+- Importação sem erros nem avisos.
+- `smoke_test` 117/0 (menu público, Jogar, três frases, preparo, pausa, reinício, retorno), `plantao_test` 69/0, `audio_test` 240/0, `stunt_sequence_test` 41/0 e o novo `ui_test` 59/0 (contadores, teleporte, duplicatas, reinício, resultados com nenhuma, algumas e muitas façanhas, contagem, pular por teclado e controle, marcador atrás e de lado, menu → missão → pausa → resultados → menu com controle simulado e teclado).
+- **Um aviso** nos logs do `smoke_test` e do `ui_test`: `ObjectDB instances were leaked at exit`. Vem do carregamento em linha separada da engine (some com `load` comum, conferido) e só é emitido ao fechar.
+- Direção real curta com janela: 4 árvores derrubadas, 1 travessia de 6 s e 1 reposicionamento chegaram ao resultado; máxima de 78 km/h.
+- Capturas em 1280×720, 1920×1080 e 2560×1440 sem texto cortado nem sobreposição nas telas conferidas.
+
+### Desempenho (1920 × 1080, VSync desligado, duas rodadas alternadas antes e depois)
+
+Sem diferença mensurável: parada P50 1,57 → 1,58 ms; acelerando com turbo 1,72 → 1,70 ms; acelerando 1,87 → 1,86 ms. Primeira aparição de façanha, pausa e resultados: nenhum quadro acima de 5 ms. Tempo até liberar a van: cerca de 15,5 → 15,9 s, quase tudo no preparo gráfico.
+
+### Limitações
+
+- Aparência, diversão, controle Xbox físico, mouse real, sons da contagem e legibilidade em movimento não foram validados por pessoas.
+- Só proporção 16:9 conferida; em 16:10 devem aparecer faixas pretas, como antes (`stretch` não mudou).
+- Em 720p, créditos, rótulos dos resultados e "km/h" ficam pequenos.
+- Os resultados das capturas usam dados de teste.
+- No preparo, a primeira frase fica a maior parte do tempo; as outras, poucos segundos.
+- Resultados de uma partida sem façanhas deixam área vazia abaixo dos números.
+- O protótipo de serviços mantém o painel de reparo e o relatório antigos.
+- Exportação não testada; máquina modesta não medida.
+
+### Pendência de licença (registrada, não tratada neste pacote)
+
+O `203bd28` publicou o conteúdo derivado do Pixabay: os 3 sons de turbo e os 8 loops de motor novos, além do que já estava no histórico (`tools/audio/source_recordings/ford-mustang-engine-1985.mp3` e `game/audio/sfx/v8_idle_loop.wav`). Detalhes em [`game/audio/CREDITS.md`](../game/audio/CREDITS.md). Nenhuma fonte de áudio nova entrou no WP-06.
+
+### Roteiro de playtest (curto)
+
+1. Recarregar o projeto, F5. Menu com teclado, mouse e controle; Controles, Áudio, Créditos e voltar.
+2. Jogar: frases, roda e a entrada na partida. Há travada ao liberar?
+3. Dirigir com turbo sobre céu, terra, água e sombra: velocidade, turbo, objetivo e losango são legíveis sem atrapalhar?
+4. Olhar para trás e para os lados do destino: o losango orienta?
+5. Pátio (parar) e captação (segurar, soltar no meio, segurar de novo), com E e com X.
+6. Saltar e capotar: a coluna de façanhas cobre algo importante? Some a tempo?
+7. Pausar, mudar volumes, reiniciar.
+8. Concluir: assistir aos resultados uma vez e pular na outra. Os sons da contagem agradam? Jogar novamente e voltar ao menu só no controle.
+
+### Commits sugeridos
+
+1. `feat(ui): add the Van 4x4 visual identity and shared components` — `game/assets/ui/` (fontes, logo, foto, README e `.import`), `game/scripts/arcade_ui.gd`, `game/scripts/ui/{input_device,menu_item,key_chip,livery}.gd` e `.uid`, `tools/art/build_{brand_logo,menu_backdrop}.gd`
+2. `feat(ui): redesign menu, pause, secondary screens and loading` — `game/scripts/{main_menu,pause_menu,audio_settings,visual_warmup,session_controller,serra_exploration}.gd`, `game/scripts/ui/{menu_page,loading_screen,loading_view,ui_prewarm,wheel_icon}.gd` e `.uid`, `game/scripts/menu_backdrop.gd` e `.uid` (removidos), `game/scenes/session_countdown.tscn`, `game/audio/ui_audio.gd`, `game/project.godot`
+3. `feat(ui): redesign driving HUD, objective, marker, interaction and stunts` — `game/scripts/{arcade_speedometer,driving_hud,plantao_hud,plantao_mission,stunt_reward_ui,stunt_reward_art}.gd`, `game/scripts/ui/{objective_marker,interaction_prompt}.gd` e `.uid`, `game/scenes/{driving_hud,stunt_rewards}.tscn`, `game/audio/plantao_audio.gd`
+4. `feat(ui): celebrate the run in an animated results screen` — `game/scripts/{plantao_results,session_stats}.gd`, `game/scenes/serra_plantao.tscn`
+5. `test(ui): cover the new interface and counters` — `game/tests/`
+6. `docs: record WP-06` — `docs/`, `game/audio/README.md`
+
+Os commits 1 a 4 dependem uns dos outros: publicar juntos.
+
+### Próximo passo
+
+Playtest e aprovação artística. Nenhum outro pacote foi iniciado.

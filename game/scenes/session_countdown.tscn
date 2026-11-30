@@ -1,13 +1,8 @@
 [gd_scene format=3]
 
-[sub_resource type="StyleBoxFlat" id="CountdownStyle"]
-bg_color = Color(0.05, 0.075, 0.09, 0.9)
-border_width_left = 4
-border_color = Color(1, 0.55, 0.16, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[ext_resource type="FontFile" path="res://assets/ui/fonts/Shrikhand-Regular.ttf" id="1_display"]
+
+[sub_resource type="StyleBoxEmpty" id="CountdownStyle"]
 
 [node name="SessionUI" type="CanvasLayer"]
 layer = 3
@@ -37,10 +32,12 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Message" type="Label" parent="Center/Panel/Margin"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.05, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 48
-text = "PREPARE-SE!"
+theme_override_colors/font_color = Color(0.964706, 0.917647, 0.823529, 1)
+theme_override_colors/font_shadow_color = Color(0.263, 0.078, 0.102, 1)
+theme_override_constants/shadow_offset_x = 5
+theme_override_constants/shadow_offset_y = 5
+theme_override_fonts/font = ExtResource("1_display")
+theme_override_font_sizes/font_size = 64
+text = "Prepare-se"
 horizontal_alignment = 1
 vertical_alignment = 1

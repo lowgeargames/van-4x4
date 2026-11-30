@@ -247,19 +247,20 @@ func _check_game() -> void:
 	# Mouse varrendo os botões num instante: um som só; depois do intervalo, volta a soar.
 	await _wait(0.2)
 	ui.played.clear()
-	for i in [2, 3, 4, 5, 6, 2, 3]:
+	for i in [2, 3, 4, 2, 3, 4, 2]:
 		(buttons[i] as Button).mouse_entered.emit()
 	_check(ui.played.size() == 1, "varredura rápida do mouse não repete (%d)" % ui.played.size())
 	await _wait(0.2)
-	(buttons[4] as Button).mouse_entered.emit()
+	(buttons[3] as Button).mouse_entered.emit()
 	await _wait(0.2)
-	(buttons[4] as Button).mouse_entered.emit()
+	(buttons[3] as Button).mouse_entered.emit()
 	_check(ui.played.size() == 2, "mesmo botão não soa duas vezes seguidas (%d)" % ui.played.size())
-	(buttons[1] as Button).mouse_entered.emit()
+	(buttons[3] as Button).mouse_entered.emit()
 	_check(ui.played.size() == 2, "mouse sobre o botão já focado fica mudo")
 	await _wait(0.2)
-	(buttons[5] as Button).grab_focus()
+	(buttons[4] as Button).grab_focus()
 	_check(ui.played.size() == 3, "teclado e controle seguem o mesmo caminho")
+	_check((buttons[4] as Button).has_focus() and not (buttons[3] as Button).has_focus(), "um só destaque para mouse e teclado")
 	_check(ui.get_child(0).max_polyphony == 1, "navegação não se empilha")
 	# Foco dado por um clique do mouse não soa: quem fala é a confirmação.
 	await _wait(0.2)
@@ -277,12 +278,12 @@ func _check_game() -> void:
 	click.pressed = false
 	Input.parse_input_event(click)
 	await _wait(0.1)
-	var audio_button: Button = buttons.filter(func(b: Button) -> bool: return b.text == "ÁUDIO")[0]
+	var audio_button: Button = buttons.filter(func(b: Button) -> bool: return b.text == "Áudio")[0]
 	audio_button.pressed.emit()
 	await _wait(0.3)
 	_check("confirm" in ui.played, "som de confirmação")
 	_check(current_scene.find_children("*", "HSlider", true, false).size() == 4, "quatro volumes no painel")
-	var back: Array = current_scene.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "VOLTAR")
+	var back: Array = current_scene.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Voltar" and b.is_visible_in_tree())
 	(back[0] as Button).pressed.emit()
 	_check(ui.played[-1] == "back", "som de voltar")
 	await _wait(0.2)
@@ -352,8 +353,7 @@ func _check_game() -> void:
 		plantao.points[id]._complete_repair()
 		await _wait(0.4)
 	await _wait(2.4)
-	for key: String in ["scan", "confirm", "load", "complete", "pump_start", "shift_end"]:
-		_check(mission.played.has(key), "som do plantão: " + key)
+	_check(mission.played == ["pump_start"], "chegada e troca de etapa mudas; só a bomba soa (%s)" % str(mission.played))
 	_check(ambience.get_place_sound("Captacao") == "intake_ok.wav", "bomba volta a funcionar")
 	_check(not audio.engine_enabled, "som da van desliga no encerramento")
 	await _wait(2.5)

@@ -1,44 +1,48 @@
 extends CanvasLayer
 
 const StuntMonitor = preload("res://scripts/stunt_monitor.gd")
+const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 
 const MESSAGES: Dictionary = {
 	# Intensidade definida apenas pelas estrelas já calculadas pelo monitor.
 	1: [
-		"ISSO ERA PRA SER UM SALTO?", "ATÉ QUE SAIU DO CHÃO!",
-		"O CHÃO JÁ SENTIU SAUDADE!", "TÁ PEGANDO O JEITO!",
-		"QUASE UM VOO!", "FOI UM BOM COMEÇO!",
-		"A VAN DEU UM PULINHO!", "TENTATIVA HONESTA!",
-		"FOI QUASE BONITO!", "AINDA TÁ INTEIRA!",
-		"ERA PRA SER ASSIM?", "POUSO TECNICAMENTE REALIZADO!",
+		"Isso era pra ser um salto?", "Até que saiu do chão!",
+		"O chão já sentiu saudade!", "Tá pegando o jeito!",
+		"Quase um voo!", "Foi um bom começo!",
+		"A van deu um pulinho!", "Tentativa honesta!",
+		"Foi quase bonito!", "Ainda tá inteira!",
+		"Era pra ser assim?", "Pouso tecnicamente realizado!",
 	],
 	2: [
-		"AGORA SIM, UM SALTO!", "ENTREGA EXPRESSA!",
-		"A SUSPENSÃO VAI RECLAMAR!", "NADA MAL PRA UMA VAN!",
-		"O CAMINHO FICOU PRA TRÁS!", "ESSE POUSO VAI PRA CONTA!",
-		"ISSO MERECE UM REPLAY!", "QUEM PRECISA DE ESTRADA?",
-		"VOOU LONGE!", "ISSO NÃO TAVA NO MANUAL!",
-		"TÁ TUDO SOB CONTROLE...", "COMO SE NADA TIVESSE ACONTECIDO!",
-		"POUSO DE PROFISSIONAL!", "NEM ARRANHOU A PINTURA!",
-		"TUDO CALCULADO!", "A SUSPENSÃO AGRADECE!",
-		"O CHÃO VEIO MUITO RÁPIDO!", "O SEGURO NÃO COBRE!",
-		"O MECÂNICO VAI CHORAR!", "A OFICINA VAI TER TRABALHO!",
+		"Agora sim, um salto!", "Entrega expressa!",
+		"A suspensão vai reclamar!", "Nada mal pra uma van!",
+		"O caminho ficou pra trás!", "Esse pouso vai pra conta!",
+		"Isso merece um replay!", "Quem precisa de estrada?",
+		"Voou longe!", "Isso não tava no manual!",
+		"Tá tudo sob controle…", "Como se nada tivesse acontecido!",
+		"Pouso de profissional!", "Nem arranhou a pintura!",
+		"Tudo calculado!", "A suspensão agradece!",
+		"O chão veio muito rápido!", "O seguro não cobre!",
+		"O mecânico vai chorar!", "A oficina vai ter trabalho!",
 	],
 	3: [
-		"NEWTON NÃO APROVOU!", "A VAN TEM ASAS?!",
-		"A FÍSICA PEDIU DEMISSÃO!", "ESQUECERAM DE AVISAR A GRAVIDADE!",
-		"ISSO NÃO É UMA PISTA DE POUSO!", "ESSA VAN NÃO CONHECE LIMITES!",
-		"ALGUÉM AVISA O CONTROLE AÉREO!", "O CLIENTE VAI RECEBER VIA AÉREA!",
-		"DESTINO: ÓRBITA!", "DECOLAGEM NÃO AUTORIZADA!",
-		"360° DE PURA COMPETÊNCIA!", "PIRUETA DE DUAS TONELADAS!",
-		"ATERRISSAGEM CINEMATOGRÁFICA!", "CADÊ O LADO DE CIMA?!",
+		"Newton não aprovou!", "A van tem asas?!",
+		"A física pediu demissão!", "Esqueceram de avisar a gravidade!",
+		"Isso não é uma pista de pouso!", "Essa van não conhece limites!",
+		"Alguém avisa o controle aéreo!", "O cliente vai receber por via aérea!",
+		"Destino: órbita!", "Decolagem não autorizada!",
+		"360° de pura competência!", "Pirueta de duas toneladas!",
+		"Aterrissagem cinematográfica!", "Cadê o lado de cima?!",
 	],
 }
-const LANDING_TYPE_LABELS: Array[String] = ["POUSO SUAVE", "POUSO FIRME", "POUSO BRUTAL", "CAPOTOU"]
+const LANDING_TYPE_LABELS: Array[String] = ["Pouso suave", "Pouso firme", "Pouso brutal", "Capotou"]
 # Chamada da façanha recém-concluída durante a sequência.
-const FEAT_TITLES: Dictionary = {&"jump": "SALTO!", &"roll": "CAPOTAMENTO!", &"pitch": "MORTAL!", &"spin": "GIRO COMPLETO!"}
+const FEAT_TITLES: Dictionary = {&"jump": "Salto!", &"roll": "Capotamento!", &"pitch": "Mortal!", &"spin": "Giro completo!"}
+const BIG_JUMP_TITLE := "Salto insano!"
 ## A partir desta distância o salto ganha a chamada maior, em metros.
 const BIG_JUMP: float = 30.0
+## Margem esquerda, alinhada ao objetivo.
+const COLUMN_X: float = 52.0
 
 @export_range(1.0, 5.0, 0.1) var result_duration: float = 2.8
 @export var show_session_total: bool = true
@@ -60,7 +64,8 @@ var _star_pool: Array[Control] = []
 @onready var _monitor: StuntMonitor = $StuntMonitor
 @onready var _panel: PanelContainer = $Reward
 @onready var _title: Label = $Reward/Margin/Content/Title
-@onready var _distance: Label = $Reward/Margin/Content/Distance
+@onready var _points: Label = $Reward/Margin/Content/Score/Points
+@onready var _combo: Label = $Reward/Margin/Content/Score/Combo
 @onready var _stars: HBoxContainer = $Reward/Margin/Content/Stars
 @onready var _total: Label = $Reward/Margin/Content/Total
 @onready var _stats: Label = $Reward/Margin/Content/Stats
@@ -70,6 +75,7 @@ var _star_pool: Array[Control] = []
 
 func _ready() -> void:
 	_rng.randomize()
+	_add_shade()
 	for path in [mission_panel_path, objective_marker_path, driving_hud_panel_path, NodePath("../SessionUI/Center/Panel")]:
 		var control := get_node_or_null(path) as Control
 		if control != null:
@@ -80,6 +86,26 @@ func _ready() -> void:
 	_panel.resized.connect(_update_pivot)
 	get_viewport().size_changed.connect(_viewport_changed)
 	set_process(false)
+
+
+# Um degradê atrás das letras, para ler contra o céu claro sem virar painel. Sobra além do bloco,
+# numa moldura própria (o contêiner redimensionaria o degradê e deixaria a borda à vista).
+func _add_shade() -> void:
+	var frame := Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shade := ArcadeUi.make_shade(Vector2(0.5, 0.5), Vector2(1.0, 0.5),
+		PackedColorArray([Color(ArcadeUi.GRAPHITE, 0.46), Color(ArcadeUi.GRAPHITE, 0.24), Color(ArcadeUi.GRAPHITE, 0.0)]),
+		PackedFloat32Array([0.0, 0.55, 1.0]), true)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.offset_left = -260.0
+	shade.offset_top = -110.0
+	shade.offset_right = 140.0
+	shade.offset_bottom = 110.0
+	frame.add_child(shade)
+	_panel.add_child(frame)
+	_panel.move_child(frame, 0)
+	# A explosão passa por trás das letras.
+	_panel.move_child(_burst, 1)
 
 
 func _blocked(rect: Rect2) -> bool:
@@ -105,7 +131,7 @@ func _viewport_changed() -> void:
 
 
 func _update_pivot() -> void:
-	_panel.pivot_offset = Vector2.ZERO if _mode == "result" else _panel.size * 0.5
+	_panel.pivot_offset = Vector2.ZERO
 
 
 func _layout_presentation(generation: int) -> void:
@@ -113,33 +139,30 @@ func _layout_presentation(generation: int) -> void:
 		return
 	_panel.reset_size()
 	_update_pivot()
-	# Compacta apenas o resultado; o HUD aéreo mantém a proporção aprovada.
-	_panel.scale = Vector2.ONE * (0.9 if _mode == "result" else 1.0)
-	_distance.pivot_offset = _distance.size * 0.5
-	_stats.pivot_offset = _stats.size * 0.5
+	_points.pivot_offset = _points.size * Vector2(0.1, 0.5)
+	_combo.pivot_offset = _combo.size * 0.5
 	for star in _star_pool:
 		star.pivot_offset = star.size * 0.5
-	_burst.origin = (_stars.get_global_rect().get_center() - _panel.global_position) / _panel.scale
+	_burst.origin = _stars.get_global_rect().position + Vector2(_stars.get_child_count() * 24.0, 26.0) - _panel.global_position
 	_burst.pivot_offset = _burst.origin
 	if _placed:
 		return
 	var screen := get_viewport().get_visible_rect().size
-	var visual_size: Vector2 = _panel.size * _panel.scale
-	var below_mission: float = 24.0
+	var below_mission: float = 40.0
 	var mission := get_node_or_null(mission_panel_path) as Control
 	if is_instance_valid(mission) and mission.is_visible_in_tree():
-		below_mission = mission.get_global_rect().end.y + 32.0
+		below_mission = mission.get_global_rect().end.y + 40.0
 	# Voo e resultado compartilham a coluna esquerda; o mesmo painel é reutilizado.
 	# Se houver outro controle nessa faixa, empilha abaixo dele sem ir ao centro.
-	var candidate := Vector2(24, below_mission)
+	var candidate := Vector2(COLUMN_X, below_mission)
 	for attempt in _protected_controls.size() + 1:
 		for control in _protected_controls:
 			if is_instance_valid(control) and control.is_visible_in_tree():
-				if Rect2(candidate, visual_size).grow(20.0).intersects(control.get_global_rect()):
+				if Rect2(candidate, _panel.size).grow(20.0).intersects(control.get_global_rect()):
 					candidate.y = maxf(candidate.y, control.get_global_rect().end.y + 32.0)
-		if candidate.y + visual_size.y > screen.y - 24.0:
+		if candidate.y + _panel.size.y > screen.y - 24.0:
 			break
-		if not _blocked(Rect2(candidate, visual_size)):
+		if not _blocked(Rect2(candidate, _panel.size)):
 			_panel.position = candidate
 			_placed = true
 			_panel.show()
@@ -155,16 +178,15 @@ func _stop_animation() -> void:
 			animation.kill()
 	_panel.scale = Vector2.ONE
 	_panel.modulate = Color.WHITE
-	_distance.scale = Vector2.ONE
-	_title.scale = Vector2.ONE
-	_stats.scale = Vector2.ONE
+	_points.scale = Vector2.ONE
+	_combo.scale = Vector2.ONE
+	_title.modulate = Color.WHITE
 	_burst.hide()
 	_burst.scale = Vector2.ONE
 	_burst.modulate = Color.WHITE
 	for star in _star_pool:
 		star.hide()
 		star.scale = Vector2.ONE
-		star.rotation = 0.0
 		star.modulate = Color.WHITE
 
 
@@ -184,32 +206,34 @@ func _show_sequence(preview: Dictionary) -> void:
 		_shown_serial = -1
 		_stars.hide()
 		_total.hide()
-		_distance.add_theme_font_size_override("font_size", 60)
+		_title.add_theme_font_size_override("font_size", 34)
+		_points.add_theme_font_size_override("font_size", 64)
 	var changed: bool = preview.feat_serial != _shown_serial
 	_shown_serial = preview.feat_serial
 	_set_display_points(preview.points)
 	var jumping: bool = preview.airborne and preview.current_distance >= BIG_JUMP
 	if jumping:
-		_title.text = "SALTO INSANO!"
+		_title.text = BIG_JUMP_TITLE
 	elif changed or entering:
-		_title.text = FEAT_TITLES.get(preview.last_feat, "SALTO!")
+		_title.text = FEAT_TITLES.get(preview.last_feat, "Salto!")
 		if preview.last_feat == &"jump" and preview.longest_jump >= BIG_JUMP:
-			_title.text = "SALTO INSANO!"
+			_title.text = BIG_JUMP_TITLE
 	_stats.text = _describe(preview)
-	_stats.modulate = Color("fff3d6")
+	_combo.visible = preview.feats >= 2
+	_combo.text = _multiplier_text(preview)
 	_landing.visible = preview.feats >= 2
-	_landing.text = _combo_text(preview)
-	_landing.modulate = Color("65d6be")
+	_landing.text = "%d façanhas seguidas" % preview.feats
+	_landing.modulate = Color.WHITE
 	if changed and not entering:
 		if _spin_tween != null and _spin_tween.is_valid():
 			_spin_tween.kill()
-		_distance.pivot_offset = _distance.size * 0.5
-		_distance.scale = Vector2.ONE * 1.18
-		_title.pivot_offset = _title.size * 0.5
-		_title.scale = Vector2.ONE * 1.15
+		_points.scale = Vector2.ONE * 1.18
+		_combo.scale = Vector2.ONE * 1.35
+		_title.modulate = Color(1.0, 0.82, 0.45)
 		_spin_tween = create_tween().set_parallel(true)
-		_spin_tween.tween_property(_distance, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_spin_tween.tween_property(_title, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_spin_tween.tween_property(_points, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_spin_tween.tween_property(_combo, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_spin_tween.tween_property(_title, "modulate", Color.WHITE, 0.35)
 	if entering or changed:
 		_layout_presentation.call_deferred(_generation)
 
@@ -222,9 +246,9 @@ func _describe(data: Dictionary) -> String:
 		distance = data.current_distance
 	var parts := PackedStringArray()
 	if distance > 0.0:
-		parts.append(("%.1f m" % distance).replace(".", ","))
+		parts.append(ArcadeUi.format_decimal(distance) + " m")
 	if air > 0.0:
-		parts.append(("%.1f s" % air).replace(".", ","))
+		parts.append(ArcadeUi.format_decimal(air) + " s no ar")
 	if data.jumps >= 2:
 		parts.append("%d saltos" % data.jumps)
 	if data.rotations > 0:
@@ -232,61 +256,60 @@ func _describe(data: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-func _combo_text(data: Dictionary) -> String:
-	var multiplier: String = ("%.1f" % data.multiplier).trim_suffix(".0").replace(".", ",")
-	return "COMBO x%s · %d FAÇANHAS" % [multiplier, data.feats]
+func _multiplier_text(data: Dictionary) -> String:
+	return "x" + ("%.1f" % data.multiplier).trim_suffix(".0").replace(".", ",")
 
 
 func _set_display_points(value: float) -> void:
-	_distance.text = "+%s PTS" % _format_points(roundi(value))
+	_points.text = "+" + ArcadeUi.format_thousands(roundi(value))
 
 
 func _show_result(result: Dictionary) -> void:
 	_begin_presentation("result")
 	_title.text = _choose_message(result.stars)
-	_stats.modulate = Color("fff3d6")
+	_title.add_theme_font_size_override("font_size", 32)
+	_points.add_theme_font_size_override("font_size", 76)
 	_stats.text = _describe(result)
+	_combo.visible = result.feats >= 2
+	_combo.text = _multiplier_text(result)
 	var ending := PackedStringArray()
 	if result.feats >= 2:
-		ending.append(_combo_text(result))
+		ending.append("Combo de %d" % result.feats)
 	if result.recovery_bonus > 0:
-		ending.append("AINDA DE PÉ! +%d" % result.recovery_bonus)
+		ending.append("Ainda de pé! +%d" % result.recovery_bonus)
 	else:
 		ending.append(LANDING_TYPE_LABELS[result.landing_type])
-	_landing.text = "\n".join(ending)
-	_landing.modulate = Color("65d6be") if result.recovery_bonus > 0 else Color("fff3d6")
+	_landing.text = " · ".join(ending)
+	_landing.modulate = Color(1.0, 0.86, 0.55) if result.recovery_bonus > 0 else Color.WHITE
 	_landing.show()
-	_distance.add_theme_font_size_override("font_size", 72)
 	_set_display_points(0)
 	_stars.show()
 	while _star_pool.size() < result.stars:
 		var star := Control.new()
 		star.set_script(RewardArt)
-		star.kind = 1
-		star.custom_minimum_size = Vector2(64, 62)
+		star.kind = 0
+		star.custom_minimum_size = Vector2(46, 50)
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_stars.add_child(star)
 		_star_pool.append(star)
-	_total.text = "SESSÃO: %s PTS · %d ★" % [_format_points(result.session_points), result.session_stars]
+	_total.text = "Total: %s pontos" % ArcadeUi.format_thousands(result.session_points)
 	_total.visible = show_session_total
 	_tween = create_tween().set_parallel(true)
 	# Só anima uma cópia visual do valor final recebido; não escreve no resultado.
 	_tween.tween_method(_set_display_points, 0.0, float(result.points), 0.4).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(_distance, "scale", Vector2.ONE * 1.08, 0.08).set_delay(0.4)
-	_tween.tween_property(_distance, "scale", Vector2.ONE, 0.14).set_delay(0.48)
+	_tween.tween_property(_points, "scale", Vector2.ONE * 1.12, 0.08).set_delay(0.4)
+	_tween.tween_property(_points, "scale", Vector2.ONE, 0.16).set_delay(0.48)
 	for i in result.stars:
 		var star: Control = _star_pool[i]
 		# Modulate permite reservar o espaço no HBox antes do carimbo aparecer.
 		star.show()
 		star.modulate.a = 0.0
-		var impact: float = 1.2 + 0.06 * i + (0.18 if result.stars == 3 and i == 2 else 0.0)
+		var impact: float = 1.5 + 0.1 * i + (0.25 if result.stars == 3 and i == 2 else 0.0)
 		star.scale = Vector2.ONE * impact
-		star.rotation = deg_to_rad(-12.0 if i % 2 == 0 else 12.0)
 		var delay: float = 0.08 + i * 0.14
 		_tween.tween_property(star, "modulate:a", 1.0, 0.07).set_delay(delay)
-		_tween.tween_property(star, "scale", Vector2.ONE * 0.92, 0.17).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(star, "scale", Vector2.ONE * 0.9, 0.17).set_delay(delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(star, "scale", Vector2.ONE, 0.13).set_delay(delay + 0.17).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(star, "rotation", 0.0, 0.3).set_delay(delay)
 	if result.stars == 3:
 		_burst.show()
 		_burst.modulate.a = 0.0
@@ -294,9 +317,9 @@ func _show_result(result: Dictionary) -> void:
 		_tween.tween_property(_burst, "modulate:a", 1.0, 0.05).set_delay(0.4)
 		_tween.tween_property(_burst, "scale", Vector2.ONE * 1.45, 0.4).set_delay(0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(_burst, "modulate:a", 0.0, 0.35).set_delay(0.45)
-	# Combos grandes ficam um pouco mais, para dar tempo de saborear.
+	# Combos grandes ficam um pouco mais, para dar tempo de saborear; no fim o resultado se dissolve.
 	var hold: float = maxf(result_duration, 1.2) + minf(result.feats * 0.2, 1.2)
-	_tween.tween_property(_panel, "modulate:a", 0.0, 0.3).set_delay(hold - 0.3)
+	_tween.tween_property(_panel, "modulate:a", 0.0, 0.45).set_delay(hold - 0.45)
 	_tween.chain().tween_callback(_hide_panel)
 	_layout_presentation.call_deferred(_generation)
 
@@ -309,15 +332,6 @@ func _choose_message(stars: int) -> String:
 		index = (previous + 1 + _rng.randi_range(0, options.size() - 2)) % options.size()
 	_last_messages[stars] = index
 	return options[index]
-
-
-func _format_points(points: int) -> String:
-	var text: String = str(points)
-	var index: int = text.length() - 3
-	while index > 0:
-		text = text.insert(index, ".")
-		index -= 3
-	return text
 
 
 func _hide_panel() -> void:

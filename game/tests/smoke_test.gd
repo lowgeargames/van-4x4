@@ -13,6 +13,9 @@ const REQUIRED_ACTIONS: Array[String] = [
 ]
 const REQUIRED_BUSES: Array[String] = ["Vehicle", "SFX", "UI", "Ambient", "Surfaces"]
 const AudioSettings = preload("res://scripts/audio_settings.gd")
+const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
+const LoadingView = preload("res://scripts/ui/loading_view.gd")
+const PUBLIC_ITEMS: Array[String] = ["Jogar", "Controles", "Áudio", "Créditos", "Sair"]
 const MAX_WAIT_FRAMES: int = 1200
 const SERVICE_NAMES: Array[String] = ["Antenna", "WaterPump", "Generator", "Station"]
 const EXPECTED_PROPS: int = 39
@@ -55,6 +58,7 @@ func _run() -> void:
 	await _check_service_progression()
 	await _check_session()
 	await _check_return_to_menu()
+	await _check_play_button()
 	await _check_exploration()
 	# O mixer libera os playbacks em outro ciclo, inclusive no driver Dummy.
 	preload("res://audio/ui_audio.gd").silence_all(self)
@@ -120,10 +124,12 @@ func _check_session() -> void:
 	pause_menu.open()
 	pause_menu.restart_session()
 	_check(not paused, "reiniciar libera a árvore antes de recarregar")
-	await _wait_frames(5)
+	_check(LoadingScreen.is_active(), "reiniciar passa pela tela de preparo")
+	await _wait_for(func() -> bool: return current_scene != null and current_scene.get_instance_id() != old_session_id, "GameSession recarregar")
+	await _wait_frames(3)
 	var reloaded: Node = current_scene
 	_check(reloaded != null and reloaded.name == "GameSession" and reloaded.get_instance_id() != old_session_id, "GameSession recarregada")
-	_check(not paused, "sem pausa após reiniciar")
+	_check(not paused and not LoadingScreen.is_active(), "sem pausa nem tela de preparo após reiniciar")
 
 
 func _check_world(session: Node, controller: Node) -> void:
@@ -252,19 +258,40 @@ func _menu_button(text: String) -> Button:
 	return null
 
 
-# Serra pelo caminho do menu. Sem janela não há colisão confiável da mata nem preparo gráfico:
+# O menu público: só cinco opções, e Jogar abre a missão passando pela tela de preparo.
+func _check_play_button() -> void:
+	var visible: Array = current_scene.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree()).map(func(b: Button) -> String: return b.text)
+	_check(visible == PUBLIC_ITEMS, "menu público: %s" % str(visible))
+	var play: Button = _menu_button("Jogar")
+	if play == null:
+		return
+	_check(play.has_focus(), "foco inicial em Jogar")
+	play.pressed.emit()
+	_check(LoadingScreen.is_active(), "Jogar abre a tela de preparo")
+	var view: Node = root.get_node("LoadingScreen").get_child(0)
+	var phrases: Array = view.phrases
+	_check(phrases.size() == 3 and phrases[0] != phrases[1] and phrases[1] != phrases[2] and phrases[0] != phrases[2], "três frases distintas")
+	_check(LoadingView.PHRASES.size() >= 24, "repertório de %d frases" % LoadingView.PHRASES.size())
+	if not await _wait_for(func() -> bool: return current_scene != null and current_scene.name == "SerraPlantao", "Jogar abrir a missão"):
+		return
+	var controller: Node = current_scene.get_node("SessionController")
+	await _wait_for_state(controller, 2, 10.0)
+	await _wait_frames(30)
+	_check(not LoadingScreen.is_active() and current_scene.get_node("VanPrototype").player_input_enabled, "van liberada ao fim do preparo")
+	var pause_menu: Node = current_scene.get_node("PauseMenu")
+	_check(pause_menu.open(), "pausa abre na missão")
+	var items: Array = pause_menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree()).map(func(b: Button) -> String: return b.text)
+	_check(items == ["Continuar", "Reiniciar", "Controles", "Áudio", "Menu principal"], "opções da pausa: %s" % str(items))
+	pause_menu.return_to_menu()
+	await _wait_frames(8)
+	_check(current_scene.name == "MainMenu" and not paused, "missão volta ao menu principal")
+
+
+# Exploração, fora do menu público. Sem janela não há colisão confiável da mata nem preparo gráfico:
 # aqui valem navegação, pausa e montagem dos nós.
 func _check_exploration() -> void:
-	var shift: Button = _menu_button("PLANTÃO DA SERRA")
-	_check(shift != null and shift.theme_type_variation == &"PrimaryButton", "menu abre com o Plantão da Serra como entrada principal")
-	_check(ResourceLoader.exists("res://scenes/serra_plantao.tscn"), "recurso existe: res://scenes/serra_plantao.tscn")
-	_check(_menu_button("EXPLORAR A SERRA") != null, "menu oferece Explorar a Serra")
-	_check(_menu_button("PROTÓTIPO DE SERVIÇOS") != null, "menu oferece o protótipo de serviços")
-	var button: Button = _menu_button("EXPLORAR A SERRA")
-	if button == null:
-		return
-	button.pressed.emit()
-	if not await _wait_for(func() -> bool: return current_scene != null and current_scene.name == "SerraExploration", "botão abrir a Serra"):
+	change_scene_to_file(EXPLORATION_SCENE)
+	if not await _wait_for(func() -> bool: return current_scene != null and current_scene.name == "SerraExploration", "abrir a exploração"):
 		return
 	await _wait_frames(5)
 	var scene: Node = current_scene
@@ -288,7 +315,8 @@ func _check_exploration() -> void:
 	var old_id: int = scene.get_instance_id()
 	pause_menu.open()
 	pause_menu.restart_session()
-	await _wait_frames(8)
+	await _wait_for(func() -> bool: return current_scene != null and current_scene.get_instance_id() != old_id, "Serra recarregar")
+	await _wait_frames(5)
 	_check(current_scene != null and current_scene.name == "SerraExploration" and current_scene.get_instance_id() != old_id and not paused, "Serra reinicia pela pausa")
 	if current_scene == null or current_scene.name != "SerraExploration":
 		return

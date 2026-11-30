@@ -171,7 +171,20 @@ Sons de interface mais graves, suaves e curtos; navegação sem repetição exce
 
 **Estado:** implementado e testado na Godot; **aguarda escuta e a decisão de licença**. [Handoff](DEMO_STATUS.md#handoff-do-wp-051).
 
-### WP-06 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
+### WP-06 — Redesign da interface e experiência do jogador · P0 · 30/11
+
+Pedido do responsável após o playtest: a interface ainda parecia protótipo. Substitui a apresentação de todas as telas, sem tocar em física, dirigibilidade, mundo, van, câmera, partículas, áudio de condução, regras da missão ou pontuação.
+
+- **Entregue:** identidade própria (cores da LG-01, Shrikhand e Barlow, faixa e losango); menu com foto da van na Serra e só Jogar, Controles, Áudio, Créditos e Sair; tela de preparo com três frases e a roda girando; velocímetro compacto; objetivo curto, losango de destino e ação contextual; fim das caixas centrais e dos sons de chegada; façanhas redesenhadas; resultados animados com as estatísticas reais da partida; pausa e telas secundárias; teste focal da interface.
+- **Mudanças de comportamento:** o menu não oferece mais a exploração nem o protótipo (as cenas continuam no projeto); a pausa não tem mais "Sair"; o HUD some durante a pausa; reiniciar passa pela tela de preparo.
+- **Fora do pacote:** minimapa, GPS, novas missões ou modos, medalhas, recordes, limpeza de legados, exportação e licenças de áudio.
+
+**Estado:** implementado e testado por automação e capturas na Godot; **aguarda playtest e aprovação artística**. [Handoff](DEMO_STATUS.md#handoff-do-wp-06).
+
+### WP-07 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
+
+Era o WP-06 do plano original (as regras que citam "WP-06" para GDD/TDD se referem a este pacote).
+
 Export final e testes em outras máquinas; rota padrão de profiling; opções mínimas (se houver tempo); créditos completos (Quaternius CC0, Barlow OFL, áudio); README e quadro de estado do GDD/TDD; regressão completa.
 
 ## Calendário original anterior ao redesign
@@ -188,8 +201,8 @@ WP-01 → WP-03 → WP-06 (WP-02 logo depois do WP-01: maior ganho por hora).
 
 ## Pendências de decisão
 
-- Licença das fontes do Pixabay (antes de commitar o WP-05).
-- Sons das missões (quando a dinâmica das missões for refinada); música (identidade a decidir).
+- **Licença das fontes do Pixabay, ainda aberta:** o WP-05 foi commitado (`203bd28`) com o conteúdo do Pixabay; ver o [handoff do WP-06](DEMO_STATUS.md#handoff-do-wp-06).
+- Sons novos para as missões (quando a dinâmica for refinada; o WP-06 removeu os de chegada); música (identidade a decidir).
 - Origem do loop de marcha lenta (cópia do Pixabay × WAV CC0 do Freesound).
 - Calibração de metas de tempo e medalhas (após WP-03).
 - Plataformas exportadas além do Windows.
