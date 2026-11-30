@@ -254,6 +254,9 @@ func _menu_button(text: String) -> Button:
 # Serra pelo caminho do menu. Sem janela não há colisão confiável da mata nem preparo gráfico:
 # aqui valem navegação, pausa e montagem dos nós.
 func _check_exploration() -> void:
+	var shift: Button = _menu_button("PLANTÃO DA SERRA")
+	_check(shift != null and shift.theme_type_variation == &"PrimaryButton", "menu abre com o Plantão da Serra como entrada principal")
+	_check(ResourceLoader.exists("res://scenes/serra_plantao.tscn"), "recurso existe: res://scenes/serra_plantao.tscn")
 	_check(_menu_button("EXPLORAR A SERRA") != null, "menu oferece Explorar a Serra")
 	_check(_menu_button("PROTÓTIPO DE SERVIÇOS") != null, "menu oferece o protótipo de serviços")
 	var button: Button = _menu_button("EXPLORAR A SERRA")
