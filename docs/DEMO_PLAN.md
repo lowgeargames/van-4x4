@@ -125,6 +125,15 @@ Melhorar o prazer de dirigir, com ou sem missão: parar de verdade em encostas (
 
 **Estado:** implementado e testado por automação na Godot; **aguarda playtest**. [Handoff](DEMO_STATUS.md#handoff-do-wp-04a).
 
+### Redesign visual da van LG-01 · 30/11
+
+Pedido do responsável, com referências de vans Chevrolet/GMC antigas: a van deve ler como uma van clássica de serviço low-poly, não como jipe. Carroceria mais comprida e baixa, capô e grade característicos, pneus gordos, rack discreto, pintura vinho e creme com desgaste leve, emblema de engrenagem na grade e plaqueta `Van LG-01` na traseira.
+
+- **Alterado:** só o desenho. Malhas próprias geradas por `tools/art/build_van_meshes.gd`, um shader (`assets/vehicles/lg_van/`) e `van_prototype.tscn`. Sem asset externo.
+- **Fora do pacote:** física, colisão, posições das rodas, áudio, missão, HUD e menu (a ilustração do menu ainda mostra a van antiga e o texto 24/7).
+
+**Estado:** implementado e conferido por capturas na Godot; **aguarda aprovação artística**. [Handoff](DEMO_STATUS.md#handoff-do-redesign-da-van).
+
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
 **Aceite:** recorde persiste; arquivo corrompido não quebra o jogo; medalha aparece no relatório.

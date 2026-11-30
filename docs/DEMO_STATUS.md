@@ -14,6 +14,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **29/11/2026 · WP-03D commitado pelo responsável** (`9d21a5e`).
 - **29/11/2026 · Claude Code local · WP-03E (Plantão da Serra) implementado e testado com a Godot 4.7.2. Aguarda playtest humano; sem commit.** F5 → `Plantão da Serra`. [Handoff do WP-03E](#handoff-do-wp-03e)
 - **30/11/2026 · Claude Code local · WP-04A (dirigibilidade arcade) implementado e testado com a Godot 4.7.2, sobre o WP-03E ainda sem commit. Aguarda playtest humano.** Estacionamento em rampa, velocidade sem teto artificial, árvores que não zeram o embalo. [Handoff do WP-04A](#handoff-do-wp-04a)
+- **30/11/2026 · Responsável:** WP-03E e WP-04A commitados.
+- **30/11/2026 · Claude Code local · Redesign visual da van LG-01 implementado e conferido por capturas na Godot 4.7.2. Aguarda aprovação artística; sem commit.** [Handoff](#handoff-do-redesign-da-van)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -30,6 +32,7 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-03D instalações | Commitado (`9d21a5e`). Captação, repetidor e pátio industrial, com pontos de serviço marcados. |
 | WP-03E plantão | **Implementado e testado por automação na Godot; playtest humano pendente.** Plantão completo de três etapas, entrada principal do menu. |
 | WP-04A dirigibilidade | **Implementado e testado por automação na Godot; sensação de condução pendente do playtest.** Física da van e quebra de árvores. |
+| Visual da van | **Implementado e conferido por capturas; aprovação artística pendente.** Carroceria, rodas, rack, emblema e plaqueta novos. |
 
 ## WP-02: o que existe
 
@@ -778,3 +781,98 @@ Teste novo, na raiz: `godot --headless --path game --script res://tests/driving_
 ### Próximo passo
 
 Playtest humano do roteiro acima e um ajuste de calibração. Nenhum outro pacote foi iniciado.
+
+## Handoff do redesign da van
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2, Compatibility, RX 9070 XT).** Branch `feat/demo-world-redesign`, a partir de `7f47823` (árvore limpa). Editor aberto: geração, importação e testes em cópias isoladas; **recarregar o projeto antes de jogar**. Referências enviadas pelo responsável usadas só como inspiração; nenhum asset externo.
+
+### Por que a van lia como jipe
+
+Rodas grandes e saltadas para fora; assoalho a 0,64 m do chão; carroceria curta (4,1 m) e alta; laterais lisas, sem janelas; rack preto grosso 22 cm acima do teto; capô quadrado sem grade característica; letreiro “24/7 REPAIRS” grande nas laterais.
+
+### O que mudou
+
+| Item | Antes | Depois |
+|---|---|---|
+| Comprimento desenhado | ~4,14 m | ~4,50 m |
+| Silhueta | caixas separadas de cabine, baú e capô | casca única com capô baixo, para-brisa inclinado, teto abaulado e quinas chanfradas |
+| Altura | assoalho a ~0,64 m, rack a ~2,2 m do chão | assoalho a ~0,50 m, saia dianteira e estribos mais baixos, rack a ~2,0 m |
+| Rodas | cilindro com cubo e tacos retos, face externa a 1,20 m do eixo | pneu com flanco cheio, ombro, duas fileiras de garras, roda de aço creme e calota; recolhida 17 cm |
+| Rack | moldura e escada grossas | dois trilhos finos e quatro travessas rentes ao teto |
+| Pintura | creme e azul com filete laranja | vinho e creme em duas cores, frisos cromados, ferrugem leve nos arcos, soleira e calha, poeira embaixo |
+| Janelas | vidros só na cabine | cabine com quebra-vento, duas laterais traseiras e duas nas portas de trás |
+| Frente | grade escura simples | grade cromada, quatro faróis retangulares empilhados, para-choque com garras e engrenagem amarela no centro |
+| Traseira | duas lanternas e plaqueta | portas duplas com dobradiças, lanternas em pé, plaqueta `Van LG-01` no canto inferior direito e escapamento aparente |
+| Textos | “24/7 REPAIRS” e LG-01 nas laterais | laterais sem texto |
+
+**Técnica:** `tools/art/build_van_meshes.gd` gera `van_body.res` (5.782 triângulos) e `van_wheel.res` (1.320, compartilhada pelas quatro rodas), com cor por vértice. Um só shader (`van_paint.gdshader`, sem especular, como o das instalações) faz ferrugem, desbotamento e poeira por posição; os ajustes ficam em `van_paint.tres`. Sem textura nova: o texto da plaqueta é geometria feita com a Barlow Condensed do projeto. Em `van_prototype.tscn` saíram os cerca de 35 nós de detalhe, MultiMeshes, Label3D e malhas embutidas; entraram a carroceria e um nó `Tire` sob cada `WheelVisual`.
+
+**Preservado:** colisor, massa, centro de massa, posições e alcance dos quatro raios, raio físico das rodas (0,45 m), nomes `WheelVisual` e `BodyMesh`, partículas e todos os scripts.
+
+### Verificações (automação, na Godot)
+
+- `smoke_test` 107/0, `serra_terrain_test` 0 falhas, `plantao_test` 54/0, `driving_feel_test` 13/0, sem `ERROR` nem `WARNING`.
+- **Bancada de direção determinística** (repouso, frenagem, aceleração, derrapagem, rampas, voo e capotamento): arquivo de resultados idêntico, byte a byte, antes e depois.
+- **Plantão pelo vau, piloto automático com janela:** três repetições seguidas (van nova, antiga e nova) concluíram 3/3 com os mesmos 213 s e 2.356 m. A rodada anterior a elas falhou: o piloto parou a 25 m da vaga do pátio; a causa não foi identificada e não se repetiu. O contorno não foi repetido.
+- Capturas em ângulos fixos: frente, duas laterais, traseira, 3/4, alto, detalhes dos emblemas e do pneu, três pontos pela câmera do jogo, e rodas no batente, soltas e esterçadas.
+
+### Desempenho (1920 × 1080, VSync desligado, três passagens, medianas; rodadas alternadas antes e depois)
+
+| Trecho | P95 rodada 1 | P95 rodada 2 | P99 rodada 2 | Chamadas de desenho |
+|---|---|---|---|---|
+| Estrada | 2,42 → 3,29 ms | 2,40 → 2,33 ms | 2,61 → 2,53 ms | 505 → 410 |
+| Mata | 2,56 → 3,56 ms | 2,54 → 2,51 ms | 2,90 → 2,85 ms | 469 → 374 |
+| Instalação | 1,38 → 2,68 ms | 1,37 → 1,33 ms | 1,52 → 1,49 ms | 434 → 339 |
+| Travessia | 2,94 → 2,00 ms | 1,49 → 1,47 ms | 1,66 → 1,61 ms | 431 → 333 |
+
+A primeira rodada oscilou nos dois sentidos (a travessia antiga marcou 2,94 e depois 1,49 ms); a segunda e a medição só da travessia (16 passagens de cada, P95 1,47–1,50 contra 1,50–1,56 ms) mostram empate. Carga: 19,7 e 18,6 s antes, 18,7 e 18,2 s depois.
+
+**Picos:** nas passagens completas, a van nova teve um quadro de 62 ms na travessia em cada rodada (antiga: até 34 ms). Na medição só da travessia, nenhum quadro passou de 50 ms em nenhuma das duas (nova até 31 ms, antiga até 20 ms). Os picos caem em pontos diferentes; causa não identificada.
+
+### Capturas (esquerda antes, direita depois)
+
+![3/4 de frente](van-lg01/01-tres-quartos.jpg)
+![Frente e traseira](van-lg01/02-frente-traseira.jpg)
+![Laterais](van-lg01/03-lateral.jpg)
+![Pela câmera do jogo](van-lg01/04-jogo.jpg)
+![Detalhes](van-lg01/05-detalhes.jpg)
+
+### Ajuste fino da traseira · 30/11
+
+Pedido do responsável após conferir a van no editor. Só o gerador e `van_body.res` mudaram; roda, material, shader, cena e colisor ficaram iguais.
+
+- Removida a placa branca vazia à esquerda; a plaqueta `Van LG-01` continua no canto inferior direito.
+- Escapamento refeito: cano simples em ferro gasto que sai sob o assoalho, desce um pouco e passa 10 cm do para-choque, com boca reforçada e interior escuro. Antes ficava escondido sob o para-choque.
+- **Para efeitos futuros:** a boca está em `(0,52; -0,088; 2,37)` no espaço da van (constante `EXHAUST_MOUTH` do gerador), voltada para `+Z` e cerca de 4° para baixo. Fumaça e fogo do turbo ainda não existem; nenhum nó foi criado.
+- Conferido: `smoke_test` 107/0, terreno 0, `plantao_test` 54/0, `driving_feel_test` 13/0, sem `ERROR` nem `WARNING`; capturas no jogo. As cinco comparações acima foram refeitas com a traseira nova. Trajeto e desempenho não foram repetidos (92 triângulos a mais, mesma contagem de malhas).
+
+![Traseira, antes e depois do ajuste](van-lg01/06-traseira.jpg)
+
+### Limitações e pendências
+
+- O desenho passa do colisor, que não mudou: cerca de 0,20 m à frente e 0,27 m atrás no para-choque, 0,37 m na ponta do escapamento (antes ~0,07 m). Encostando devagar num tronco ou parede, eles podem entrar um pouco.
+- Em pouso forte, com a suspensão no batente, o pneu atravessa a borda do arco por um instante.
+- As rodas ficaram 17 cm mais para dentro só no desenho; os pontos de apoio físico continuam onde estavam.
+- A ilustração do menu ainda desenha a van antiga com “24/7 REPAIRS”, e o subtítulo do menu cita “SERVIÇO 24/7”: o menu estava fora do escopo.
+- Protótipo e cenas legadas usam a mesma van e passam a mostrar a nova.
+- Aprovação artística, leitura em movimento e máquina modesta não validadas. Exportação não refeita.
+
+### Roteiro de conferência
+
+1. Recarregar o projeto, F5 → `Explorar a Serra`.
+2. Dirigir olhando a van pela câmera: proporção, cores sobre terra e pasto, leitura de longe.
+3. Fazer curvas, saltos e a travessia com lama: rodas, arcos e partículas.
+4. Parar de frente e de traseira junto a uma árvore e conferir o quanto o para-choque entra.
+5. Julgar: parece uma van antiga de serviço? O desgaste está no ponto? Janelas demais para uma van de serviço?
+
+### Commits sugeridos
+
+1. `art(van): add the classic LG-01 body and chunky wheel meshes` — `tools/art/build_van_meshes.gd` e `game/assets/vehicles/lg_van/`
+2. `art(van): use the new meshes in the van scene` — `game/scenes/van_prototype.tscn` (depois do 1)
+3. `docs: record the van visual redesign` — `docs/`
+
+Regerar as malhas, na raiz: `godot --headless --path game --script "$PWD/tools/art/build_van_meshes.gd"`, seguido de `godot --headless --path game --import`.
+
+### Próximo passo
+
+Aprovação artística do responsável e eventuais ajustes de forma ou cor. Nenhum outro pacote foi iniciado.

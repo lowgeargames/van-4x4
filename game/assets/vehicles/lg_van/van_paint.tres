@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://bhsgogay6tl5n" path="res://assets/vehicles/lg_van/van_paint.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
