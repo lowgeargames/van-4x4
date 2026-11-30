@@ -8,8 +8,8 @@ const EMITTER_TIMEOUT_MS: int = 6000
 
 @export var van_path: NodePath = NodePath("../VanPrototype")
 @export var particle_paths: Array[NodePath] = []
-## Malhas com material próprio que só entrariam na tela durante a condução (ex.: o espelho da
-## represa). São desenhadas uma vez, reduzidas, atrás do painel de preparo.
+## Malhas e textos com material próprio que só entrariam na tela durante a condução (ex.: o
+## espelho da represa e as instalações). São desenhados uma vez, reduzidos, atrás do painel de preparo.
 @export var preview_paths: Array[NodePath] = []
 ## Caminhos opcionais para compatibilidade com as cenas de missão e ensaio.
 @export var repair_path: NodePath = NodePath("../RepairAntenna")
@@ -37,7 +37,7 @@ var _tree_preview: Node3D
 var _deadline_ms: int
 var _emitters: Array[GPUParticles3D] = []
 var _tree_meshes: Array[Mesh] = []
-var _preview_sources: Array[MeshInstance3D] = []
+var _preview_sources: Array[GeometryInstance3D] = []
 var _originals: Dictionary = {}
 var _pending: Dictionary = {}
 
@@ -112,8 +112,8 @@ func _collect_emitters() -> void:
 					if mesh != null and not _tree_meshes.has(mesh):
 						_tree_meshes.append(mesh)
 	for path in preview_paths:
-		var source := get_node_or_null(path) as MeshInstance3D
-		if source != null and source.mesh != null:
+		var source := get_node_or_null(path) as GeometryInstance3D
+		if source is Label3D or (source is MeshInstance3D and (source as MeshInstance3D).mesh != null):
 			_preview_sources.append(source)
 
 
@@ -201,20 +201,31 @@ func _draw_tree_meshes(camera: Camera3D) -> void:
 		var offset: float = (i - (_tree_meshes.size() - 1) * 0.5) * 1.5
 		preview.global_position = origin + camera.global_basis.x * offset - preview.mesh.get_aabb().get_center()
 	for source in _preview_sources:
-		var preview := MeshInstance3D.new()
-		preview.mesh = source.mesh
+		var preview: GeometryInstance3D
+		if source is Label3D:
+			preview = source.duplicate() as Label3D
+		else:
+			var copy := MeshInstance3D.new()
+			copy.mesh = (source as MeshInstance3D).mesh
+			preview = copy
 		preview.material_override = source.material_override
 		preview.cast_shadow = source.cast_shadow
+		preview.visibility_range_begin = 0.0
+		preview.visibility_range_end = 0.0
 		_tree_preview.add_child(preview)
-		# Cabe inteira diante da câmera, qualquer que seja o tamanho original.
-		var shrink: float = 1.0 / maxf(source.mesh.get_aabb().get_longest_axis_size(), 1.0)
-		preview.scale = Vector3.ONE * shrink
-		preview.global_position = origin - source.mesh.get_aabb().get_center() * shrink
+		# Cabe inteiro diante da câmera, qualquer que seja o tamanho original.
+		var box: AABB = source.get_aabb()
+		var shrink: float = 1.0 / maxf(box.get_longest_axis_size(), 1.0)
+		# O texto só desenha de frente; as malhas mantêm a orientação de sempre.
+		var turn: Basis = camera.global_basis if source is Label3D else Basis.IDENTITY
+		preview.global_transform = Transform3D(turn.scaled(Vector3.ONE * shrink), origin - turn * box.get_center() * shrink)
 	RenderingServer.frame_post_draw.connect(_on_tree_meshes_drawn, CONNECT_ONE_SHOT)
 
 
 func _on_tree_meshes_drawn() -> void:
 	_remove_tree_preview()
+	# Desenhar as prévias compila programas gráficos: o prazo dos emissores conta a partir daqui.
+	_deadline_ms = Time.get_ticks_msec() + EMITTER_TIMEOUT_MS
 	_pass_done()
 
 

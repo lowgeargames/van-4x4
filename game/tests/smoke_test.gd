@@ -269,6 +269,13 @@ func _check_exploration() -> void:
 	_check(scene.get_node("VanPrototype/VanEngineAudio").engine_enabled, "motor ligado na exploração")
 	for board in scene.get_node("World/Sites").find_children("Gabarito", "Label3D", true, false):
 		_check(not (board as Node3D).visible, "gabarito oculto: " + str(board.get_parent().name))
+	for site in ["Captacao", "Repetidor", "PatioIndustrial"]:
+		var place: Node = scene.get_node_or_null("ArtLayer/Instalacoes/" + site)
+		_check(place != null and place.get_node_or_null("Colisoes") != null, "instalação presente: " + site)
+		var spot: Node = place.get_node_or_null("PontoServico") if place != null else null
+		var marked: bool = spot != null and spot.is_in_group(&"serra_service_point")
+		_check(marked and place.get_node_or_null("Colisoes/Col_" + str(spot.get_meta("equipamento", ""))) != null, "ponto de serviço com equipamento: " + site)
+	_check(get_nodes_in_group(&"serra_service_point").size() == 3, "três pontos de serviço")
 	var pause_menu: Node = scene.get_node("PauseMenu")
 	_check(pause_menu.can_pause() and pause_menu.open(), "pausa abre na exploração")
 	_check(paused, "árvore pausada na exploração")

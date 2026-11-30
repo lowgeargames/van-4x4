@@ -1,0 +1,808 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/environment/serra/shaders/serra_installation.gdshader" id="1_snyfb"]
+[ext_resource type="Texture2D" path="res://assets/environment/serra/workshop/city/Textures/colormap.png" id="2_m6pp2"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_carga.res" id="3_ene54"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_city.res" id="4_8gaou"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_city_menor.res" id="5_0xlk1"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_estrutura.res" id="6_ftm1w"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_estrutura_menor.res" id="7_nvd50"]
+[ext_resource type="Texture2D" path="res://assets/environment/serra/workshop/factory/Textures/colormap.png" id="8_w6bfu"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_factory.res" id="9_3fee3"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_factory_menor.res" id="10_5txot"]
+[ext_resource type="ArrayMesh" path="res://assets/environment/serra/installations/patio_industrial_serra_servico_menor.res" id="11_51uo5"]
+[ext_resource type="PackedScene" path="res://scenes/physics_cone.tscn" id="12_w6j48"]
+[ext_resource type="PackedScene" path="res://scenes/physics_barrel.tscn" id="13_yxiwk"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/BarlowCondensed-Bold.ttf" id="14_texxw"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5m3hy"]
+render_priority = 0
+shader = ExtResource("1_snyfb")
+shader_parameter/tex = ExtResource("2_m6pp2")
+shader_parameter/use_texture = true
+shader_parameter/plaster = Color(0.66, 0.6, 0.49, 1)
+shader_parameter/roof = Color(0.24, 0.37, 0.43, 1)
+shader_parameter/dust = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5leg0"]
+render_priority = 0
+shader = ExtResource("1_snyfb")
+shader_parameter/tex = ExtResource("2_m6pp2")
+shader_parameter/use_texture = true
+shader_parameter/plaster = Color(0.62, 0.56, 0.45, 1)
+shader_parameter/roof = Color(0.37, 0.28, 0.24, 1)
+shader_parameter/dust = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8q3tq"]
+render_priority = 0
+shader = ExtResource("1_snyfb")
+shader_parameter/use_texture = false
+shader_parameter/plaster = null
+shader_parameter/roof = null
+shader_parameter/dust = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_us8ny"]
+render_priority = 0
+shader = ExtResource("1_snyfb")
+shader_parameter/tex = ExtResource("8_w6bfu")
+shader_parameter/use_texture = true
+shader_parameter/plaster = Color(0.62, 0.56, 0.45, 1)
+shader_parameter/roof = Color(0.37, 0.28, 0.24, 1)
+shader_parameter/dust = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rflph"]
+render_priority = 0
+shader = ExtResource("1_snyfb")
+shader_parameter/tex = ExtResource("8_w6bfu")
+shader_parameter/use_texture = true
+shader_parameter/plaster = Color(0.8, 0.72, 0.52, 1)
+shader_parameter/roof = Color(0.8, 0.56, 0.13, 1)
+shader_parameter/dust = null
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4kwq1"]
+size = Vector3(9.8720665, 11.3925495, 12.75)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1ybq7"]
+size = Vector3(14.840001, 5.8575373, 6.4139276)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kd7u1"]
+size = Vector3(3.7799997, 16.169998, 3.7799997)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tgjj3"]
+size = Vector3(3.6, 8.210748, 3.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_idowl"]
+size = Vector3(4.256, 2.6, 1.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_j013k"]
+size = Vector3(6.2, 0.6960931, 7.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kconj"]
+size = Vector3(5.1286144, 3.552915, 5.6046143)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ac8rn"]
+size = Vector3(1.98, 2.8875, 2.475)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7swpo"]
+size = Vector3(2.544001, 1.245887, 1.545887)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_apymb"]
+size = Vector3(1.8700001, 1.0604715, 1.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_74mms"]
+size = Vector3(1.8700001, 1.1885741, 0.85)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jt5yt"]
+size = Vector3(1.0115001, 0.93500006, 0.85)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lscj8"]
+size = Vector3(2.757241, 2.9753976, 6.0872407)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_i7sd3"]
+size = Vector3(2.608201, 2.43656, 5.7582006)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ncnb2"]
+size = Vector3(2.757241, 3.2718625, 6.0872407)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_523b1"]
+size = Vector3(2.4, 3.2, 2.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vm54x"]
+size = Vector3(3.3920016, 1.9490758, 2.0611827)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_p5yot"]
+size = Vector3(3.3920016, 1.9426168, 2.0611827)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ciewe"]
+size = Vector3(0.71999997, 2.3226433, 0.71999997)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_n32c7"]
+size = Vector3(0.71999997, 2.3226433, 0.71999997)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tidaw"]
+size = Vector3(0.71999997, 2.3226433, 0.71999997)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0cbta"]
+size = Vector3(0.26, 1.19564, 0.26)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2i7qx"]
+size = Vector3(0.26, 3.5731087, 0.26)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_v2ulh"]
+size = Vector3(0.26, 5.948009, 0.26)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8kbs4"]
+size = Vector3(0.24, 3.1952598, 0.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_h4nab"]
+size = Vector3(0.24, 2.4227066, 0.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_l74id"]
+size = Vector3(0.56, 2.2483826, 2.4999995)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_85502"]
+size = Vector3(0.24, 1.1728002, 0.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hqueu"]
+size = Vector3(0.32, 1.7, 2.2999997)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tyltt"]
+size = Vector3(0.32, 1.7, 2.2999997)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cm5av"]
+size = Vector3(0.18, 2.1133316, 2.6828575)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qepxg"]
+size = Vector3(0.18, 2.2526686, 2.6828573)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sumj6"]
+size = Vector3(0.18, 2.3556564, 2.6828573)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_q0p8j"]
+size = Vector3(0.18, 2.4051063, 2.6828582)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4clay"]
+size = Vector3(0.18, 2.2210147, 2.6828573)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fs16y"]
+size = Vector3(0.18, 1.9601003, 2.6828573)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3oqbe"]
+size = Vector3(0.18, 1.9166102, 2.6828563)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_avh2s"]
+size = Vector3(0.18, 2.3036866, 2.5900009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uo2hx"]
+size = Vector3(0.18, 2.185492, 2.589999)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5vvq2"]
+size = Vector3(0.18, 2.0040984, 2.5900009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c1vnu"]
+size = Vector3(0.18, 1.9045328, 2.59)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e8g8o"]
+size = Vector3(0.18, 1.9007214, 2.59)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ug1vv"]
+size = Vector3(0.18, 1.9007697, 2.5900009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y3r5n"]
+size = Vector3(0.18, 1.9006121, 2.589999)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6qkkt"]
+size = Vector3(0.18, 1.90038, 2.5900009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oftkx"]
+size = Vector3(0.18, 2.1156394, 2.5685718)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y2qwi"]
+size = Vector3(0.18, 1.9932122, 2.5685718)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xi50l"]
+size = Vector3(0.18, 1.9375201, 2.5685718)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_q5154"]
+size = Vector3(0.18, 1.9456044, 2.56857)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oh8rt"]
+size = Vector3(0.18, 1.9505671, 2.5685737)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sbi17"]
+size = Vector3(0.18, 2.1830072, 2.56857)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crcnd"]
+size = Vector3(0.18, 2.4735708, 2.5685718)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ysqo2"]
+size = Vector3(0.18, 1.9020237, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a8ikk"]
+size = Vector3(0.18, 1.9029053, 2.652499)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fgkvq"]
+size = Vector3(0.18, 1.9082853, 2.6525)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ra515"]
+size = Vector3(0.18, 1.9133571, 2.6525)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ao62w"]
+size = Vector3(0.18, 1.9155447, 2.6525)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s30q7"]
+size = Vector3(0.18, 1.9174645, 2.6525)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oqlfx"]
+size = Vector3(0.18, 1.9198979, 2.652499)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6g0oo"]
+size = Vector3(0.18, 1.9220171, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0f8ep"]
+size = Vector3(0.18, 1.923212, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6x85j"]
+size = Vector3(0.18, 1.92481, 2.652499)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8p0y0"]
+size = Vector3(0.18, 1.9271737, 2.652499)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7wu72"]
+size = Vector3(0.18, 1.9284106, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rxpvg"]
+size = Vector3(0.18, 1.9290143, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_42jf3"]
+size = Vector3(0.18, 1.9299939, 2.652497)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2aqx1"]
+size = Vector3(0.18, 1.9319905, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doy6q"]
+size = Vector3(0.18, 1.9319477, 2.6525009)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xe0ld"]
+size = Vector3(0.18, 2.336245, 2.6899993)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kls6r"]
+size = Vector3(0.18, 2.2317836, 2.6900012)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g5ph6"]
+size = Vector3(0.18, 2.0321631, 2.6899993)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a8kt5"]
+size = Vector3(0.18, 1.9728827, 2.6899993)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sf304"]
+size = Vector3(0.18, 2.2226632, 2.6900012)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pwhsd"]
+size = Vector3(0.18, 2.422188, 2.6899993)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uowkh"]
+size = Vector3(0.18, 2.387836, 2.6900012)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eyd5t"]
+size = Vector3(0.18, 2.2996683, 2.6899993)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_m5xip"]
+size = Vector3(0.2, 1.35, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c2y72"]
+size = Vector3(0.2, 1.35, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mwj6a"]
+size = Vector3(0.2, 3.8, 0.2)
+
+[sub_resource type="PhysicsMaterial" id="Physics"]
+friction = 0.55
+bounce = 0.12
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ca70w"]
+friction = 0.5
+bounce = 0.08
+
+[node name="PatioIndustrialSerra" type="Node3D" unique_id=728968499]
+metadata/keep_out = Array[Rect2]([Rect2(9.724999, -12.636033, 14.15, 11.272067), Rect2(11.893037, 1.4799998, 7.813927, 16.24), Rect2(22.41, -19.19, 5.179999, 5.179999), Rect2(16.710884, -19.489117, 4.978232, 4.978232), Rect2(16.600002, -19.599998, 5.1999984, 5.1999993), Rect2(8.999999, -18.55, 5.8560004, 3.1), Rect2(20.300001, 2.3, 6.7999997, 7.7999997), Rect2(20.53569, 2.6976926, 6.5286164, 7.0046144), Rect2(20.4, 5.2, 2, 2), Rect2(20.1, 5.2, 2, 2), Rect2(19.8, 5.2, 2, 2), Rect2(19.5, 5.2, 2, 2), Rect2(19.2, 5.2, 2, 2), Rect2(18.9, 5.2, 2, 2), Rect2(18.6, 5.2, 2, 2), Rect2(18.3, 5.2, 2, 2), Rect2(18, 5.2, 2, 2), Rect2(7.1, -2.5, 3.6, 7), Rect2(7.0625, -2.2900002, 3.8750005, 3.38), Rect2(7.028, 1.3270564, 3.9440007, 2.945887), Rect2(9.155802, 11.728145, 3.4883962, 3.3437104), Rect2(9.607568, 11.873609, 2.5848641, 3.0527825), Rect2(9.449009, 14.014951, 2.5019822, 3.3700986), Rect2(9.849507, 2.8790638, 2.7009854, 2.641872), Rect2(-17.278622, -16.14362, 4.1572413, 7.4872403), Rect2(-17.387575, -15.932374, 4.575148, 7.6647477), Rect2(-17.204102, -8.4791, 4.008202, 7.1582007), Rect2(-12.34362, -19.07862, 7.4872403, 4.1572404), Rect2(-12.563056, -19.10176, 7.326113, 4.40352), Rect2(-11.584407, -14.984406, 4.768814, 4.7688127), Rect2(-11.900001, -9.7, 2.6000009, 2.6000004), Rect2(-7.7, -9.7, 2.6, 2.6000004), Rect2(-11.900001, -4.5, 2.6000009, 2.6000004), Rect2(-7.7, -4.5, 2.6, 2.6000004), Rect2(-12.3, -10.5, 1.4, 1.4), Rect2(-10.099999, -6.5, 1.4, 1.4), Rect2(-6.2999997, -10.9, 1.4, 1.4), Rect2(-12.5, -2.6, 1.4, 1.4), Rect2(-12.7, -18.6, 1.4, 1.4), Rect2(-17.900002, -9.099999, 1.4, 1.4), Rect2(-17, -9.599999, 1.4, 1.4), Rect2(-17.7, -10.2, 1.4, 1.4), Rect2(10.3, 5.7000003, 1.4, 1.4), Rect2(9.7, 6.6000004, 1.4, 1.4), Rect2(10.7, 7.1000004, 1.4, 1.4), Rect2(-16.730593, 13.403999, 3.461184, 4.7920012), Rect2(-12.330592, 13.603999, 3.461184, 4.792002), Rect2(-16, 17.9, 2, 2), Rect2(-15.45, 17.9, 2, 2), Rect2(-14.9, 17.9, 2, 2), Rect2(-14.35, 17.9, 2, 2), Rect2(-13.8, 17.9, 2, 2), Rect2(-13.25, 17.9, 2, 2), Rect2(-12.700001, 17.9, 2, 2), Rect2(-12.150001, 17.9, 2, 2), Rect2(-11.6, 17.9, 2, 2), Rect2(-2.5, -21.1, 1.4, 1.4), Rect2(-3.1357143, -21.1, 1.4, 1.4), Rect2(-3.7714288, -21.1, 1.4, 1.4), Rect2(-4.407143, -21.1, 1.4, 1.4), Rect2(-5.042857, -21.1, 1.4, 1.4), Rect2(-5.6785717, -21.1, 1.4, 1.4), Rect2(-6.3142858, -21.1, 1.4, 1.4), Rect2(-6.95, -21.1, 1.4, 1.4), Rect2(-7.5857143, -21.1, 1.4, 1.4), Rect2(-8.221429, -21.1, 1.4, 1.4), Rect2(-8.857142, -21.1, 1.4, 1.4), Rect2(-9.492857, -21.1, 1.4, 1.4), Rect2(-10.1285715, -21.1, 1.4, 1.4), Rect2(-10.764286, -21.1, 1.4, 1.4), Rect2(-11.400001, -21.1, 1.4, 1.4), Rect2(-12.035715, -21.1, 1.4, 1.4), Rect2(-12.67143, -21.1, 1.4, 1.4), Rect2(-13.307144, -21.1, 1.4, 1.4), Rect2(-13.942859, -21.1, 1.4, 1.4), Rect2(-14.578572, -21.1, 1.4, 1.4), Rect2(-15.214287, -21.1, 1.4, 1.4), Rect2(-15.850001, -21.1, 1.4, 1.4), Rect2(-16.485716, -21.1, 1.4, 1.4), Rect2(-17.121431, -21.1, 1.4, 1.4), Rect2(-17.757145, -21.1, 1.4, 1.4), Rect2(-18.392859, -21.1, 1.4, 1.4), Rect2(-19.028572, -21.1, 1.4, 1.4), Rect2(-19.664288, -21.1, 1.4, 1.4), Rect2(-20.300001, -21.1, 1.4, 1.4), Rect2(-20.300001, -20.4875, 1.4, 1.4), Rect2(-20.300001, -19.875, 1.4, 1.4), Rect2(-20.300001, -19.2625, 1.4, 1.4), Rect2(-20.300001, -18.65, 1.4, 1.4), Rect2(-20.300001, -18.0375, 1.4, 1.4), Rect2(-20.300001, -17.425, 1.4, 1.4), Rect2(-20.300001, -16.8125, 1.4, 1.4), Rect2(-20.300001, -16.2, 1.4, 1.4), Rect2(-20.300001, -15.5875, 1.4, 1.4), Rect2(-20.300001, -14.974999, 1.4, 1.4), Rect2(-20.300001, -14.362499, 1.4, 1.4), Rect2(-20.300001, -13.749999, 1.4, 1.4), Rect2(-20.300001, -13.137499, 1.4, 1.4), Rect2(-20.300001, -12.524999, 1.4, 1.4), Rect2(-20.300001, -11.912499, 1.4, 1.4), Rect2(-20.300001, -11.299999, 1.4, 1.4), Rect2(-20.300001, -10.687499, 1.4, 1.4), Rect2(-20.300001, -10.075, 1.4, 1.4), Rect2(-20.300001, -9.4625, 1.4, 1.4), Rect2(-20.300001, -8.849999, 1.4, 1.4), Rect2(-20.300001, -8.237499, 1.4, 1.4), Rect2(-20.300001, -7.624999, 1.4, 1.4), Rect2(-20.300001, -7.012499, 1.4, 1.4), Rect2(-20.300001, -6.3999987, 1.4, 1.4), Rect2(-20.300001, -5.787499, 1.4, 1.4), Rect2(-20.300001, -5.174999, 1.4, 1.4), Rect2(-20.300001, -4.5624995, 1.4, 1.4), Rect2(-20.300001, -3.95, 1.4, 1.4), Rect2(-20.300001, -3.3374999, 1.4, 1.4), Rect2(-20.300001, -2.7249997, 1.4, 1.4), Rect2(-20.300001, -2.1124995, 1.4, 1.4), Rect2(10.7, -21.5, 1.4, 1.4), Rect2(11.307143, -21.5, 1.4, 1.4), Rect2(11.914286, -21.5, 1.4, 1.4), Rect2(12.521428, -21.5, 1.4, 1.4), Rect2(13.1285715, -21.5, 1.4, 1.4), Rect2(13.735715, -21.5, 1.4, 1.4), Rect2(14.342857, -21.5, 1.4, 1.4), Rect2(14.95, -21.5, 1.4, 1.4), Rect2(15.557143, -21.5, 1.4, 1.4), Rect2(16.164286, -21.5, 1.4, 1.4), Rect2(16.771427, -21.5, 1.4, 1.4), Rect2(17.37857, -21.5, 1.4, 1.4), Rect2(17.985714, -21.5, 1.4, 1.4), Rect2(18.592857, -21.5, 1.4, 1.4), Rect2(19.199999, -21.5, 1.4, 1.4), Rect2(19.80714, -21.5, 1.4, 1.4), Rect2(20.414284, -21.5, 1.4, 1.4), Rect2(21.021427, -21.5, 1.4, 1.4), Rect2(21.62857, -21.5, 1.4, 1.4), Rect2(22.235714, -21.5, 1.4, 1.4), Rect2(22.842857, -21.5, 1.4, 1.4), Rect2(23.45, -21.5, 1.4, 1.4), Rect2(24.057142, -21.5, 1.4, 1.4), Rect2(24.664284, -21.5, 1.4, 1.4), Rect2(25.271427, -21.5, 1.4, 1.4), Rect2(25.87857, -21.5, 1.4, 1.4), Rect2(26.485714, -21.5, 1.4, 1.4), Rect2(27.092855, -21.5, 1.4, 1.4), Rect2(27.699999, -21.5, 1.4, 1.4), Rect2(27.699999, -20.871876, 1.4, 1.4), Rect2(27.699999, -20.24375, 1.4, 1.4), Rect2(27.699999, -19.615623, 1.4, 1.4), Rect2(27.699999, -18.9875, 1.4, 1.4), Rect2(27.699999, -18.359375, 1.4, 1.4), Rect2(27.699999, -17.73125, 1.4, 1.4), Rect2(27.699999, -17.103125, 1.4, 1.4), Rect2(27.699999, -16.475, 1.4, 1.4), Rect2(27.699999, -15.846874, 1.4, 1.4), Rect2(27.699999, -15.218749, 1.4, 1.4), Rect2(27.699999, -14.590625, 1.4, 1.4), Rect2(27.699999, -13.9625, 1.4, 1.4), Rect2(27.699999, -13.334374, 1.4, 1.4), Rect2(27.699999, -12.70625, 1.4, 1.4), Rect2(27.699999, -12.078125, 1.4, 1.4), Rect2(27.699999, -11.45, 1.4, 1.4), Rect2(27.699999, -10.821875, 1.4, 1.4), Rect2(27.699999, -10.193749, 1.4, 1.4), Rect2(27.699999, -9.565625, 1.4, 1.4), Rect2(27.699999, -8.9375, 1.4, 1.4), Rect2(27.699999, -8.309375, 1.4, 1.4), Rect2(27.699999, -7.68125, 1.4, 1.4), Rect2(27.699999, -7.0531254, 1.4, 1.4), Rect2(27.699999, -6.425, 1.4, 1.4), Rect2(27.699999, -5.7968755, 1.4, 1.4), Rect2(27.699999, -5.168751, 1.4, 1.4), Rect2(27.699999, -4.540626, 1.4, 1.4), Rect2(27.699999, -3.9125016, 1.4, 1.4), Rect2(27.699999, -3.2843764, 1.4, 1.4), Rect2(27.699999, -2.6562512, 1.4, 1.4), Rect2(27.699999, -2.028126, 1.4, 1.4), Rect2(27.699999, -1.4000008, 1.4, 1.4), Rect2(27.699999, -0.77187556, 1.4, 1.4), Rect2(27.699999, -0.14375037, 1.4, 1.4), Rect2(27.699999, 0.48437482, 1.4, 1.4), Rect2(27.699999, 1.1125, 1.4, 1.4), Rect2(27.699999, 1.7406247, 1.4, 1.4), Rect2(27.699999, 2.3687494, 1.4, 1.4), Rect2(27.699999, 2.996874, 1.4, 1.4), Rect2(27.699999, 3.6249988, 1.4, 1.4), Rect2(27.699999, 4.2531238, 1.4, 1.4), Rect2(27.699999, 4.8812485, 1.4, 1.4), Rect2(27.699999, 5.509373, 1.4, 1.4), Rect2(27.699999, 6.137498, 1.4, 1.4), Rect2(27.699999, 6.765623, 1.4, 1.4), Rect2(27.699999, 7.3937483, 1.4, 1.4), Rect2(27.699999, 8.021873, 1.4, 1.4), Rect2(27.699999, 8.649999, 1.4, 1.4), Rect2(27.699999, 9.278124, 1.4, 1.4), Rect2(27.699999, 9.906249, 1.4, 1.4), Rect2(27.699999, 10.534374, 1.4, 1.4), Rect2(27.699999, 11.162499, 1.4, 1.4), Rect2(27.699999, 11.790624, 1.4, 1.4), Rect2(27.699999, 12.418748, 1.4, 1.4), Rect2(27.699999, 13.046872, 1.4, 1.4), Rect2(27.699999, 13.674996, 1.4, 1.4), Rect2(27.699999, 14.303122, 1.4, 1.4), Rect2(27.699999, 14.931247, 1.4, 1.4), Rect2(27.699999, 15.559373, 1.4, 1.4), Rect2(27.699999, 16.187496, 1.4, 1.4), Rect2(27.699999, 16.81562, 1.4, 1.4), Rect2(27.699999, 17.443747, 1.4, 1.4), Rect2(27.699999, 18.071873, 1.4, 1.4), Rect2(27.699999, 18.699999, 1.4, 1.4), Rect2(27.0625, 18.699999, 1.4, 1.4), Rect2(26.425, 18.699999, 1.4, 1.4), Rect2(25.787498, 18.699999, 1.4, 1.4), Rect2(25.15, 18.699999, 1.4, 1.4), Rect2(24.512499, 18.699999, 1.4, 1.4), Rect2(23.875, 18.699999, 1.4, 1.4), Rect2(23.2375, 18.699999, 1.4, 1.4), Rect2(22.599998, 18.699999, 1.4, 1.4), Rect2(21.962498, 18.699999, 1.4, 1.4), Rect2(21.324999, 18.699999, 1.4, 1.4), Rect2(20.6875, 18.699999, 1.4, 1.4), Rect2(20.05, 18.699999, 1.4, 1.4), Rect2(19.412498, 18.699999, 1.4, 1.4), Rect2(18.775, 18.699999, 1.4, 1.4), Rect2(18.1375, 18.699999, 1.4, 1.4), Rect2(17.5, 18.699999, 1.4, 1.4), Rect2(16.8625, 18.699999, 1.4, 1.4), Rect2(16.224998, 18.699999, 1.4, 1.4), Rect2(15.587501, 18.699999, 1.4, 1.4), Rect2(14.95, 18.699999, 1.4, 1.4), Rect2(14.3125, 18.699999, 1.4, 1.4), Rect2(13.675, 18.699999, 1.4, 1.4), Rect2(13.0375, 18.699999, 1.4, 1.4), Rect2(12.400001, 18.699999, 1.4, 1.4), Rect2(11.7625, 18.699999, 1.4, 1.4), Rect2(11.125, 18.699999, 1.4, 1.4), Rect2(10.4875, 18.699999, 1.4, 1.4), Rect2(9.849999, 18.699999, 1.4, 1.4), Rect2(9.2125, 18.699999, 1.4, 1.4), Rect2(8.575, 18.699999, 1.4, 1.4), Rect2(7.9375, 18.699999, 1.4, 1.4), Rect2(-2.46, -21.460001, 2.12, 2.1200013), Rect2(9.940001, -21.86, 2.1199994, 2.1200013), Rect2(6.54, 18.339998, 2.1200004, 2.1200013), Rect2(1.1431837, -27.25943, 1.6, 1.6), Rect2(0.29545587, -27.43962, 1.6, 1.6), Rect2(-0.5522721, -27.61981, 1.6, 1.6), Rect2(-1.4000001, -27.8, 1.6, 1.6), Rect2(-2.2477279, -27.980188, 1.6, 1.6), Rect2(-3.095456, -28.16038, 1.6, 1.6), Rect2(-3.9431837, -28.340569, 1.6, 1.6), Rect2(3.45, -2.15, 3.1, 3.1), Rect2(7, -20.6, 21.2, 39.6), Rect2(-19.2, -20, 15, 19), Rect2(-17.4, 13, 9.2, 6.6)])
+
+[node name="Visual" type="Node3D" parent="." unique_id=308477839]
+
+[node name="Carga" type="MeshInstance3D" parent="Visual" unique_id=731863287]
+material_override = SubResource("ShaderMaterial_5m3hy")
+visibility_range_end = 700.0
+mesh = ExtResource("3_ene54")
+
+[node name="City" type="MeshInstance3D" parent="Visual" unique_id=1848278480]
+material_override = SubResource("ShaderMaterial_5leg0")
+visibility_range_end = 700.0
+mesh = ExtResource("4_8gaou")
+
+[node name="CityMenor" type="MeshInstance3D" parent="Visual" unique_id=1715260708]
+material_override = SubResource("ShaderMaterial_5leg0")
+cast_shadow = 0
+visibility_range_end = 220.0
+visibility_range_end_margin = 15.0
+mesh = ExtResource("5_0xlk1")
+
+[node name="Estrutura" type="MeshInstance3D" parent="Visual" unique_id=1151815037]
+material_override = SubResource("ShaderMaterial_8q3tq")
+visibility_range_end = 700.0
+mesh = ExtResource("6_ftm1w")
+
+[node name="EstruturaMenor" type="MeshInstance3D" parent="Visual" unique_id=1428026712]
+material_override = SubResource("ShaderMaterial_8q3tq")
+cast_shadow = 0
+visibility_range_end = 220.0
+visibility_range_end_margin = 15.0
+mesh = ExtResource("7_nvd50")
+
+[node name="Factory" type="MeshInstance3D" parent="Visual" unique_id=339201111]
+material_override = SubResource("ShaderMaterial_us8ny")
+visibility_range_end = 700.0
+mesh = ExtResource("9_3fee3")
+
+[node name="FactoryMenor" type="MeshInstance3D" parent="Visual" unique_id=1780906211]
+material_override = SubResource("ShaderMaterial_us8ny")
+cast_shadow = 0
+visibility_range_end = 220.0
+visibility_range_end_margin = 15.0
+mesh = ExtResource("10_5txot")
+
+[node name="ServicoMenor" type="MeshInstance3D" parent="Visual" unique_id=987084528]
+material_override = SubResource("ShaderMaterial_rflph")
+cast_shadow = 0
+visibility_range_end = 220.0
+visibility_range_end_margin = 15.0
+mesh = ExtResource("11_51uo5")
+
+[node name="Colisoes" type="StaticBody3D" parent="." unique_id=1882311488]
+
+[node name="Col_Usina" type="CollisionShape3D" parent="Colisoes" unique_id=1169580964]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16.8, 5.6962748, -7)
+shape = SubResource("BoxShape3D_4kwq1")
+
+[node name="Col_Galpao" type="CollisionShape3D" parent="Colisoes" unique_id=1974883270]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 15.8, 2.9287686, 9.6)
+shape = SubResource("BoxShape3D_1ybq7")
+
+[node name="Col_Chamine" type="CollisionShape3D" parent="Colisoes" unique_id=769554384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 9.184999, -16.6)
+shape = SubResource("BoxShape3D_kd7u1")
+
+[node name="Col_Silo" type="CollisionShape3D" parent="Colisoes" unique_id=1133610283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.2, 4.3669076, -17)
+shape = SubResource("BoxShape3D_tgjj3")
+
+[node name="Col_Correia" type="CollisionShape3D" parent="Colisoes" unique_id=384579321]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.9279995, 1.2, -17)
+shape = SubResource("BoxShape3D_idowl")
+
+[node name="Col_Base5" type="CollisionShape3D" parent="Colisoes" unique_id=1226315534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.7, 0.7519535, 6.2)
+shape = SubResource("BoxShape3D_j013k")
+
+[node name="Col_TanqueProcesso" type="CollisionShape3D" parent="Colisoes" unique_id=1694173489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.8, 2.4930031, 6.2)
+shape = SubResource("BoxShape3D_kconj")
+
+[node name="Col_GeradorPatio" type="CollisionShape3D" parent="Colisoes" unique_id=1142494448]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 9, 1.44375, -0.6)
+shape = SubResource("BoxShape3D_ac8rn")
+
+[node name="Col_TanqueGerador" type="CollisionShape3D" parent="Colisoes" unique_id=1302360266]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.6229435, 2.8)
+shape = SubResource("BoxShape3D_7swpo")
+
+[node name="Col_CargaA" type="CollisionShape3D" parent="Colisoes" unique_id=211166423]
+transform = Transform3D(0.99026805, 0, 0.1391731, 0, 1, 0, -0.1391731, 0, 0.99026805, 10.9, 0.4047643, 13.4)
+shape = SubResource("BoxShape3D_apymb")
+
+[node name="Col_CargaC" type="CollisionShape3D" parent="Colisoes" unique_id=309876424]
+transform = Transform3D(0.1391731, 0, 0.99026805, 0, 1, 0, -0.99026805, 0, 0.1391731, 10.7, 0.34071302, 15.7)
+shape = SubResource("BoxShape3D_74mms")
+
+[node name="Col_CargaD" type="CollisionShape3D" parent="Colisoes" unique_id=625707049]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 11.2, 0.46750003, 4.2)
+shape = SubResource("BoxShape3D_jt5yt")
+
+[node name="Col_ContainerA" type="CollisionShape3D" parent="Colisoes" unique_id=1533281373]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, 1.088093, -12.4)
+shape = SubResource("BoxShape3D_lscj8")
+
+[node name="Col_ContainerC" type="CollisionShape3D" parent="Colisoes" unique_id=507517466]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, 1.21828, -4.9)
+shape = SubResource("BoxShape3D_i7sd3")
+
+[node name="Col_ContainerD" type="CollisionShape3D" parent="Colisoes" unique_id=990914241]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -8.6, 0.93986046, -17)
+shape = SubResource("BoxShape3D_ncnb2")
+
+[node name="Col_Guindaste" type="CollisionShape3D" parent="Colisoes" unique_id=1962674099]
+transform = Transform3D(0.7880108, 0, 0.6156615, 0, 1, 0, -0.6156615, 0, 0.7880108, -9.2, 1.6, -12.6)
+shape = SubResource("BoxShape3D_523b1")
+
+[node name="Col_TanqueSulA" type="CollisionShape3D" parent="Colisoes" unique_id=1352147530]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, 0.22487767, 15.8)
+shape = SubResource("BoxShape3D_vm54x")
+
+[node name="Col_TanqueSulB" type="CollisionShape3D" parent="Colisoes" unique_id=1474362033]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10.6, 0.20025371, 16)
+shape = SubResource("BoxShape3D_p5yot")
+
+[node name="Col_Sinaleiro-1_-20" type="CollisionShape3D" parent="Colisoes" unique_id=444500186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.87675, -20.4)
+shape = SubResource("BoxShape3D_ciewe")
+
+[node name="Col_Sinaleiro11_-20" type="CollisionShape3D" parent="Colisoes" unique_id=538846314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 2.1021821, -20.8)
+shape = SubResource("BoxShape3D_n32c7")
+
+[node name="Col_Sinaleiro7_19" type="CollisionShape3D" parent="Colisoes" unique_id=524227246]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0.34796354, 19.4)
+shape = SubResource("BoxShape3D_tidaw")
+
+[node name="Cercas" type="StaticBody3D" parent="." unique_id=1491677022 groups=["camera_ignore"]]
+
+[node name="Col_Poste0" type="CollisionShape3D" parent="Cercas" unique_id=949060520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.133333, 1.0438466, -17)
+shape = SubResource("BoxShape3D_0cbta")
+
+[node name="Col_Poste1" type="CollisionShape3D" parent="Cercas" unique_id=163118438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.4, 2.2384458, -17)
+shape = SubResource("BoxShape3D_2i7qx")
+
+[node name="Col_Poste2" type="CollisionShape3D" parent="Cercas" unique_id=134205735]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.666666, 3.4343288, -17)
+shape = SubResource("BoxShape3D_v2ulh")
+
+[node name="Col_Poste3" type="CollisionShape3D" parent="Cercas" unique_id=1840188677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.6, 1.5623702, -12.7)
+shape = SubResource("BoxShape3D_8kbs4")
+
+[node name="Col_Poste4" type="CollisionShape3D" parent="Cercas" unique_id=1937355132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 1.3126467, -0.45000005)
+shape = SubResource("BoxShape3D_h4nab")
+
+[node name="Col_Tubo5" type="CollisionShape3D" parent="Cercas" unique_id=1583528416]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 20.2, 1.3558086, 6.2)
+shape = SubResource("BoxShape3D_l74id")
+
+[node name="Col_Poste6" type="CollisionShape3D" parent="Cercas" unique_id=1076479035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.8, -0.6900939, 18.9)
+shape = SubResource("BoxShape3D_85502")
+
+[node name="Col_Tubo7" type="CollisionShape3D" parent="Cercas" unique_id=1170127062]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -13.9, -0.23755012, 18.9)
+shape = SubResource("BoxShape3D_hqueu")
+
+[node name="Col_Tubo8" type="CollisionShape3D" parent="Cercas" unique_id=56657236]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -11.700001, -0.22649395, 18.9)
+shape = SubResource("BoxShape3D_tyltt")
+
+[node name="Col_Cerca9" type="CollisionShape3D" parent="Cercas" unique_id=1748680041]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -3.0714288, 1.440729, -20.4)
+shape = SubResource("BoxShape3D_cm5av")
+
+[node name="Col_Cerca10" type="CollisionShape3D" parent="Cercas" unique_id=99973706]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -5.614286, 1.1577289, -20.4)
+shape = SubResource("BoxShape3D_qepxg")
+
+[node name="Col_Cerca11" type="CollisionShape3D" parent="Cercas" unique_id=986851573]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -8.157143, 0.7535664, -20.4)
+shape = SubResource("BoxShape3D_sumj6")
+
+[node name="Col_Cerca12" type="CollisionShape3D" parent="Cercas" unique_id=1587339847]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -10.700001, 0.273185, -20.4)
+shape = SubResource("BoxShape3D_q0p8j")
+
+[node name="Col_Cerca13" type="CollisionShape3D" parent="Cercas" unique_id=186546461]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -13.242859, -0.13987559, -20.4)
+shape = SubResource("BoxShape3D_4clay")
+
+[node name="Col_Cerca14" type="CollisionShape3D" parent="Cercas" unique_id=985644641]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -15.785715, -0.33043313, -20.4)
+shape = SubResource("BoxShape3D_fs16y")
+
+[node name="Col_Cerca15" type="CollisionShape3D" parent="Cercas" unique_id=190275723]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -18.328571, -0.3687884, -20.4)
+shape = SubResource("BoxShape3D_3oqbe")
+
+[node name="Col_Cerca16" type="CollisionShape3D" parent="Cercas" unique_id=1643861459]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, -0.17525017, -19.175)
+shape = SubResource("BoxShape3D_avh2s")
+
+[node name="Col_Cerca17" type="CollisionShape3D" parent="Cercas" unique_id=7382937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.16933918, -16.724998)
+shape = SubResource("BoxShape3D_uo2hx")
+
+[node name="Col_Cerca18" type="CollisionShape3D" parent="Cercas" unique_id=434236238]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.3641344, -14.275)
+shape = SubResource("BoxShape3D_5vvq2")
+
+[node name="Col_Cerca19" type="CollisionShape3D" parent="Cercas" unique_id=1318288690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.41845, -11.824999)
+shape = SubResource("BoxShape3D_c1vnu")
+
+[node name="Col_Cerca20" type="CollisionShape3D" parent="Cercas" unique_id=2100887854]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.42107707, -9.375)
+shape = SubResource("BoxShape3D_e8g8o")
+
+[node name="Col_Cerca21" type="CollisionShape3D" parent="Cercas" unique_id=1351341123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.42182267, -6.924999)
+shape = SubResource("BoxShape3D_ug1vv")
+
+[node name="Col_Cerca22" type="CollisionShape3D" parent="Cercas" unique_id=793547842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.42251357, -4.4749994)
+shape = SubResource("BoxShape3D_y3r5n")
+
+[node name="Col_Cerca23" type="CollisionShape3D" parent="Cercas" unique_id=490511259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.4230097, -2.0249996)
+shape = SubResource("BoxShape3D_6qkkt")
+
+[node name="Col_Cerca24" type="CollisionShape3D" parent="Cercas" unique_id=1663837355]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 12.614285, 1.9182942, -20.8)
+shape = SubResource("BoxShape3D_oftkx")
+
+[node name="Col_Cerca25" type="CollisionShape3D" parent="Cercas" unique_id=646340567]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 15.042857, 2.07272, -20.8)
+shape = SubResource("BoxShape3D_y2qwi")
+
+[node name="Col_Cerca26" type="CollisionShape3D" parent="Cercas" unique_id=1167253087]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 17.471428, 2.138086, -20.8)
+shape = SubResource("BoxShape3D_xi50l")
+
+[node name="Col_Cerca27" type="CollisionShape3D" parent="Cercas" unique_id=446892092]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 19.9, 2.1796484, -20.8)
+shape = SubResource("BoxShape3D_q5154")
+
+[node name="Col_Cerca28" type="CollisionShape3D" parent="Cercas" unique_id=1235218306]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 22.328571, 2.2277343, -20.8)
+shape = SubResource("BoxShape3D_oh8rt")
+
+[node name="Col_Cerca29" type="CollisionShape3D" parent="Cercas" unique_id=741033900]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 24.757143, 2.3945215, -20.8)
+shape = SubResource("BoxShape3D_sbi17")
+
+[node name="Col_Cerca30" type="CollisionShape3D" parent="Cercas" unique_id=581589977]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27.185715, 2.8228104, -20.8)
+shape = SubResource("BoxShape3D_crcnd")
+
+[node name="Col_Cerca31" type="CollisionShape3D" parent="Cercas" unique_id=203500615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.1106076, -19.543749)
+shape = SubResource("BoxShape3D_ysqo2")
+
+[node name="Col_Cerca32" type="CollisionShape3D" parent="Cercas" unique_id=514498001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.1101668, -17.03125)
+shape = SubResource("BoxShape3D_a8ikk")
+
+[node name="Col_Cerca33" type="CollisionShape3D" parent="Cercas" unique_id=1981972056]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.1045713, -14.518749)
+shape = SubResource("BoxShape3D_fgkvq")
+
+[node name="Col_Cerca34" type="CollisionShape3D" parent="Cercas" unique_id=1233721004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.0937502, -12.00625)
+shape = SubResource("BoxShape3D_ra515")
+
+[node name="Col_Cerca35" type="CollisionShape3D" parent="Cercas" unique_id=662817780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.0792992, -9.49375)
+shape = SubResource("BoxShape3D_ao62w")
+
+[node name="Col_Cerca36" type="CollisionShape3D" parent="Cercas" unique_id=708647872]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.0627947, -6.9812503)
+shape = SubResource("BoxShape3D_s30q7")
+
+[node name="Col_Cerca37" type="CollisionShape3D" parent="Cercas" unique_id=2006930706]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.0441134, -4.468751)
+shape = SubResource("BoxShape3D_oqlfx")
+
+[node name="Col_Cerca38" type="CollisionShape3D" parent="Cercas" unique_id=1932288167]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.023156, -1.9562511)
+shape = SubResource("BoxShape3D_6g0oo")
+
+[node name="Col_Cerca39" type="CollisionShape3D" parent="Cercas" unique_id=242460090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 3.0005414, 0.5562496)
+shape = SubResource("BoxShape3D_0f8ep")
+
+[node name="Col_Cerca40" type="CollisionShape3D" parent="Cercas" unique_id=1347495644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.9765303, 3.0687494)
+shape = SubResource("BoxShape3D_6x85j")
+
+[node name="Col_Cerca41" type="CollisionShape3D" parent="Cercas" unique_id=1093813329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.9505384, 5.5812483)
+shape = SubResource("BoxShape3D_8p0y0")
+
+[node name="Col_Cerca42" type="CollisionShape3D" parent="Cercas" unique_id=1982959059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.9227462, 8.093748)
+shape = SubResource("BoxShape3D_7wu72")
+
+[node name="Col_Cerca43" type="CollisionShape3D" parent="Cercas" unique_id=150319700]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.8940337, 10.606249)
+shape = SubResource("BoxShape3D_rxpvg")
+
+[node name="Col_Cerca44" type="CollisionShape3D" parent="Cercas" unique_id=1540577539]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.8645296, 13.118748)
+shape = SubResource("BoxShape3D_42jf3")
+
+[node name="Col_Cerca45" type="CollisionShape3D" parent="Cercas" unique_id=275033759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.8335373, 15.631247)
+shape = SubResource("BoxShape3D_2aqx1")
+
+[node name="Col_Cerca46" type="CollisionShape3D" parent="Cercas" unique_id=603865676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.4, 2.8015683, 18.143747)
+shape = SubResource("BoxShape3D_doy6q")
+
+[node name="Col_Cerca47" type="CollisionShape3D" parent="Cercas" unique_id=776738675]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 27.125, 2.5674717, 19.4)
+shape = SubResource("BoxShape3D_xe0ld")
+
+[node name="Col_Cerca48" type="CollisionShape3D" parent="Cercas" unique_id=743532869]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24.575, 2.1834574, 19.4)
+shape = SubResource("BoxShape3D_kls6r")
+
+[node name="Col_Cerca49" type="CollisionShape3D" parent="Cercas" unique_id=1379465949]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 22.025, 1.951484, 19.4)
+shape = SubResource("BoxShape3D_g5ph6")
+
+[node name="Col_Cerca50" type="CollisionShape3D" parent="Cercas" unique_id=612568031]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 19.475, 1.848961, 19.4)
+shape = SubResource("BoxShape3D_a8kt5")
+
+[node name="Col_Cerca51" type="CollisionShape3D" parent="Cercas" unique_id=89242837]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.925, 1.651188, 19.4)
+shape = SubResource("BoxShape3D_sf304")
+
+[node name="Col_Cerca52" type="CollisionShape3D" parent="Cercas" unique_id=1668773844]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14.375, 1.2287625, 19.4)
+shape = SubResource("BoxShape3D_pwhsd")
+
+[node name="Col_Cerca53" type="CollisionShape3D" parent="Cercas" unique_id=1375263857]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 11.825, 0.7237504, 19.4)
+shape = SubResource("BoxShape3D_uowkh")
+
+[node name="Col_Cerca54" type="CollisionShape3D" parent="Cercas" unique_id=349368472]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9.275, 0.27999827, 19.4)
+shape = SubResource("BoxShape3D_eyd5t")
+
+[node name="Col_Placa55" type="CollisionShape3D" parent="Cercas" unique_id=255667125]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0018725, 1.5500267, -26.446955)
+shape = SubResource("BoxShape3D_m5xip")
+
+[node name="Col_Placa56" type="CollisionShape3D" parent="Cercas" unique_id=553660344]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2018728, 1.5500267, -27.553045)
+shape = SubResource("BoxShape3D_c2y72")
+
+[node name="Col_Poste57" type="CollisionShape3D" parent="Cercas" unique_id=1424066417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.9, 1.8, -1.9)
+shape = SubResource("BoxShape3D_mwj6a")
+
+[node name="AreaObstaculos" type="Marker3D" parent="." unique_id=1586006500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -6)
+metadata/tamanho = Vector2(8, 10)
+
+[node name="Cone4" type="RigidBody3D" parent="." unique_id=1411632290 instance=ExtResource("12_w6j48")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.6, 0.46, -9.8)
+mass = 2.5
+physics_material_override = SubResource("Physics")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.12
+angular_damp = 0.2
+
+[node name="Cone5" type="RigidBody3D" parent="." unique_id=1835990366 instance=ExtResource("12_w6j48")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 0.46, -5.8)
+mass = 2.5
+physics_material_override = SubResource("Physics")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.12
+angular_damp = 0.2
+
+[node name="Cone6" type="RigidBody3D" parent="." unique_id=424481342 instance=ExtResource("12_w6j48")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.46, -10.2)
+mass = 2.5
+physics_material_override = SubResource("Physics")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.12
+angular_damp = 0.2
+
+[node name="Cone7" type="RigidBody3D" parent="." unique_id=1232232755 instance=ExtResource("12_w6j48")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8, 0.46, -1.9)
+mass = 2.5
+physics_material_override = SubResource("Physics")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.12
+angular_damp = 0.2
+
+[node name="Barril8" type="RigidBody3D" parent="." unique_id=2064310071 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -0.11444526, -17.9)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Barril9" type="RigidBody3D" parent="." unique_id=1758771511 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.2, 0.5129211, -8.4)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Barril10" type="RigidBody3D" parent="." unique_id=829560258 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3, 0.5857294, -8.9)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Barril11" type="RigidBody3D" parent="." unique_id=1728622390 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.52908075, -9.5)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Barril12" type="RigidBody3D" parent="." unique_id=825144045 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.61, 6.4)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Barril13" type="RigidBody3D" parent="." unique_id=1971953498 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 0.61, 7.3)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Barril14" type="RigidBody3D" parent="." unique_id=1406630754 instance=ExtResource("13_yxiwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0.61, 7.8)
+mass = 18.0
+physics_material_override = SubResource("PhysicsMaterial_ca70w")
+sleeping = true
+continuous_cd = true
+linear_damp = 0.15
+angular_damp = 0.18
+
+[node name="Letreiro15" type="Label3D" parent="." unique_id=182490620]
+transform = Transform3D(-0.9781476, 0, 0.20791161, 0, 1, 0, -0.20791161, 0, -0.9781476, -0.58648574, 2.2250266, -27.06358)
+visibility_range_end = 160.0
+pixel_size = 0.0077669905
+double_sided = false
+modulate = Color(0.93, 0.86, 0.66, 1)
+text = "PÁTIO INDUSTRIAL"
+font = ExtResource("14_texxw")
+font_size = 96
+outline_size = 0
+
+[node name="Letreiro16" type="Label3D" parent="." unique_id=1976796193]
+transform = Transform3D(0.9781476, 0, -0.20791152, 0, 1, 0, 0.20791152, 0, 0.9781476, -0.61351424, 2.2250266, -26.93642)
+visibility_range_end = 160.0
+pixel_size = 0.0077669905
+double_sided = false
+modulate = Color(0.93, 0.86, 0.66, 1)
+text = "PÁTIO INDUSTRIAL"
+font = ExtResource("14_texxw")
+font_size = 96
+outline_size = 0
+
+[node name="PontoServico" type="Marker3D" parent="." unique_id=786710988 groups=["serra_service_point"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 5, 0, -0.6)
+metadata/servico = "patio"
+metadata/equipamento = "GeradorPatio"

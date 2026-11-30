@@ -16,6 +16,14 @@ const QUATERNIUS := "res://assets/environment/quaternius_nature/"
 @export var vegetation_materials: bool = true
 @export var tree_variety: bool = true
 @export var roadside_dressing: bool = true
+@export var installations: bool = true
+
+# Instalações geradas por tools/art/build_serra_installations.gd, cada uma sobre o seu pátio.
+const SITES := {
+	"Captacao": "res://scenes/world/captacao_serra.tscn",
+	"Repetidor": "res://scenes/world/repetidor_serra.tscn",
+	"PatioIndustrial": "res://scenes/world/patio_industrial_serra.tscn",
+}
 
 # Parâmetros do serra_foliage.gdshader por tipo de folhagem. Cores em sRGB, como no Inspetor.
 const FOLIAGE := {
@@ -42,6 +50,10 @@ const FOLIAGE := {
 }
 
 var world: Node3D
+## Um nó de cada material novo das instalações, para o preparo gráfico desenhar antes de liberar a van.
+var warmup_nodes: Array[GeometryInstance3D] = []
+## Áreas (X/Z do mundo) ocupadas pelas instalações; a vegetação criada em execução não nasce nelas.
+var keep_out: Array[Rect2] = []
 var _raw: Dictionary = {}
 var _styled: Dictionary = {}
 var _foliage_shader: Shader
@@ -78,7 +90,10 @@ func _ready() -> void:
 		_style_water()
 	if vegetation_materials:
 		_style_existing_vegetation()
+	if installations:
+		_place_installations()
 	var dressing := Dressing.new()
+	dressing.keep_out = keep_out
 	if tree_variety:
 		dressing.replace_trees(self, world)
 	if roadside_dressing:
@@ -236,6 +251,42 @@ func _material_for(source: Material, box: AABB) -> Material:
 	for key: String in values:
 		leaf.set_shader_parameter(key, values[key])
 	return leaf
+
+
+func _place_installations() -> void:
+	# Filho deste nó (sem transformação própria): as posições abaixo já são globais.
+	var holder := Node3D.new()
+	holder.name = "Instalacoes"
+	add_child(holder)
+	var seen: Dictionary = {}
+	for site: String in SITES:
+		var marker := world.get_node_or_null("Sites/" + site) as Marker3D
+		var packed := load(SITES[site]) as PackedScene
+		if marker == null or packed == null:
+			push_warning("SerraArt: instalação não colocada: " + site)
+			continue
+		var place := packed.instantiate() as Node3D
+		place.name = site
+		place.position = marker.global_position
+		holder.add_child(place)
+		for area: Rect2 in place.get_meta("keep_out", []):
+			keep_out.append(Rect2(area.position + Vector2(marker.global_position.x, marker.global_position.z), area.size))
+		_collect_warmup(place, seen)
+
+
+# Um representante por programa gráfico: material próprio (com e sem sombra) e o texto das placas.
+func _collect_warmup(place: Node3D, seen: Dictionary) -> void:
+	for node: Node in place.find_children("*", "GeometryInstance3D", true, false):
+		var visual := node as GeometryInstance3D
+		var key: Array = ["texto"]
+		var mesh_node := visual as MeshInstance3D
+		if mesh_node != null:
+			var material: Material = mesh_node.material_override
+			var shared: Variant = (material as ShaderMaterial).shader if material is ShaderMaterial else material
+			key = [shared, mesh_node.cast_shadow]
+		if not seen.has(key):
+			seen[key] = true
+			warmup_nodes.append(visual)
 
 
 ## A oficina é uma composição separada; aqui ela é posta sobre o gabarito do pátio, que deixa de ser exibido.

@@ -27,6 +27,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	preload("res://scripts/audio_settings.gd").load_and_apply()
+	# As instalações já existem; o preparo, adiado, ainda não leu a lista.
+	for node: GeometryInstance3D in $ArtLayer.warmup_nodes:
+		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
 	_add_limits()
 	_add_pause_menu()
 	var engine: Node = $VanPrototype/VanEngineAudio

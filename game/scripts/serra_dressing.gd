@@ -89,6 +89,9 @@ const GROVES := [
 
 var art
 var world: Node3D
+## Áreas das instalações (X/Z do mundo). O filtro age só na hora de gravar cada peça, depois de
+## consumir os sorteios: o resto da composição fica exatamente como antes.
+var keep_out: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
 var heights := PackedFloat32Array()
 var road_cells: Dictionary = {}
@@ -230,9 +233,17 @@ func _cell_of(p: Vector2, size: float) -> Vector2i:
 	return Vector2i(floori((p.x + HALF) / size), floori((p.y + HALF) / size))
 
 
+# "margin" é o espaço que a própria planta ou rocha ocupa em volta do ponto.
+func _blocked(p: Vector2, margin: float = 0.0) -> bool:
+	for area: Rect2 in keep_out:
+		if area.grow(margin).has_point(p):
+			return true
+	return false
+
+
 func _push(model: String, p: Vector2, height: float, sink: float, yaw: float) -> void:
 	var mesh: Mesh = art.styled_mesh(model)
-	if mesh == null:
+	if mesh == null or _blocked(p):
 		return
 	var box: AABB = mesh.get_aabb()
 	var s: float = height / maxf(box.size.y, 0.001)
@@ -415,6 +426,8 @@ func _push_rock(p: Vector2, height: float) -> void:
 	var s: float = height / maxf(box.size.y, 0.001)
 	var y: float = ground(p) - box.position.y * s - height * 0.38
 	var transform := Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * s), Vector3(p.x, y, p.y))
+	if _blocked(p, height * 0.8):
+		return
 	var cell: Vector2i = _cell_of(p, CELL)
 	if not rock_batches.has(cell):
 		rock_batches[cell] = {}
@@ -439,6 +452,8 @@ func _hide(multi: MultiMeshInstance3D, index: int, swapped_out: Dictionary) -> v
 
 
 func _add_tree(tree_batches: Dictionary, model: String, transform: Transform3D) -> void:
+	if _blocked(Vector2(transform.origin.x, transform.origin.z), 2.0):
+		return
 	var key: Vector2i = _cell_of(Vector2(transform.origin.x, transform.origin.z), TREE_CELL)
 	if not tree_batches.has(key):
 		tree_batches[key] = {}

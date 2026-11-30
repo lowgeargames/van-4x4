@@ -23,6 +23,24 @@ Materiais Poly Haven usados (mapa difuso 1K): `grass_ground_1k`, `forest_floor_1
 - City: `building-s`, `building-i`, `building-p`, `detail-tank-large`, `detail-tank`, `shipping-container-a/b`, `water-tower` (8).
 - Factory: `box-large/long/small/wide`, `machine`, `pipe-large-long/bend/valve`, `hopper-round`, `cone`, `warning-orange/traffic`, `structure-yellow-short/medium`, `indicator-special-lines/area` (16). Nem todos estão na cena atual; ficam disponíveis para ampliar a oficina.
 
+## Instalações (WP-03D)
+
+Dez modelos a mais, dos mesmos pacotes CC0, copiados sem alteração e usando o `colormap.png` já recolorido de cada pasta:
+
+- City Kit Industrial 2.0: `building-k`, `building-m`, `chimney-medium`, `shipping-container-c`.
+- Factory Kit 3.0: `machine-window`, `machine-connection-pipe`, `machine-fortified`, `screen-panel-wide`, `hopper-high-round`, `crane`.
+
+Reaproveitados: `building-p`, `building-s`, `water-tower`, `detail-tank`, `detail-tank-large`, `shipping-container-a/b`, `machine`, `pipe-large-valve`, `structure-yellow-medium`, `warning-orange`, `box-large/long/small/wide`, `indicator-special-area/lines`, além dos barris e cones do próprio projeto (`physics_barrel.tscn`, `physics_cone.tscn`) e da fonte Barlow das placas.
+
+Feito por código, sem arquivo externo: torre treliçada, antenas e parabólicas, tubulações, cercas, painéis solares, passarela, correia, pernas do silo, bases de concreto e placas.
+
+`tools/art/build_serra_installations.gd` gera `scenes/world/{captacao,repetidor,patio_industrial}_serra.tscn` e as malhas fundidas em `installations/*.res` (por local: um grupo por kit, um das estruturas e os grupos `_menor`, sem sombra e visíveis até 220 m). O material é o `shaders/serra_installation.gdshader`, com a paleta de cada local. Edite as composições no gerador, não as cenas; ele confere distância às estradas, relevo, sobreposições, árvores do mundo e o acesso aos pontos de serviço, e sai com código 1 se algo falhar.
+
+```powershell
+godot --headless --path game --script "$PWD\tools\art\build_serra_installations.gd"
+godot --headless --path game --import
+```
+
 ## Seleção Quaternius adicionais
 
 `CommonTree_2`, `CommonTree_4`, `Pine_2`, `Pine_4`, `Pine_5`, `Plant_1`, `Plant_1_Big`, `Plant_7`, `Flower_3_Group`, `Flower_4_Group`, `Clover_1`, `Clover_2`, `Grass_Common_Tall`, `Grass_Wispy_Short`, `Grass_Wispy_Tall`, `Mushroom_Common`, `Mushroom_Laetiporus`.

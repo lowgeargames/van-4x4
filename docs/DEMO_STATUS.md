@@ -9,6 +9,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **28/11/2026 · WP-03C (fundação artística) implementado sem Godot, publicado e testado pelo responsável.** Escala aprovada; playtest apontou luz estourada, grama fluorescente, manchas nas montanhas, câmera entrando no relevo, árvores atravessáveis, oficina com cara de miniatura e warning de UID. [Handoff do WP-03C](#handoff-do-wp-03c)
 - **28/11/2026 · Claude Code local (Windows) · WP-03C.1 implementado e testado com a Godot 4.7.2.** O playtest do responsável aprovou a evolução artística como fundação e a escala de 1 km², e apontou travadas na troca de superfície, queda fora do mapa, câmera alta nas subidas, uma vala artificial, manchas nas montanhas, letreiro desalinhado, áreas vazias e gabaritos visíveis. [Handoff do WP-03C.1](#handoff-do-wp-03c1)
 - **29/11/2026 · WP-03C.2 implementado e testado com a Godot 4.7.2. Aguarda reteste manual.** Alterações dos dois pacotes ainda sem commit. F5 abre o menu com a Serra e o protótipo. [Handoff do WP-03C.2](#handoff-do-wp-03c2)
+- **29/11/2026 · Responsável:** WP-03C.1 e WP-03C.2 commitados e publicados. No playtest, as travadas recorrentes nas trocas de partículas estavam resolvidas; evolução visual e técnica aprovada para continuar, com polimentos pendentes.
+- **29/11/2026 · WP-03D implementado e testado com a Godot 4.7.2. Aguarda playtest; sem commit.** Captação, repetidor e pátio industrial nos locais reservados. [Handoff do WP-03D](#handoff-do-wp-03d)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -21,7 +23,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-03A / WP-03B | Investigação aprovada, estratégia B implementada. Mundo independente de 1 km², circuito de 2,615 km e quatro ramais. Aguarda aceite humano. |
 | WP-03C arte da Serra | Publicado. Terreno, vegetação, atmosfera, água e primeira oficina em camada de execução (`ArtLayer`). Defeitos do primeiro playtest tratados no WP-03C.1. |
 | WP-03C.1 refinamento | Fundação artística aprovada no playtest; defeitos tratados no WP-03C.2. Câmera em descidas aprovada. |
-| WP-03C.2 estabilização | **Implementado e testado por automação na Godot; reteste manual pendente.** Travadas, limites do mapa, câmera em subidas, relevo, montanhas, composição, letreiro e Serra no menu. |
+| WP-03C.2 estabilização | Playtest de 29/11: travadas de troca de superfície resolvidas e evolução aprovada para continuar; polimentos pendentes. |
+| WP-03D instalações | **Implementado e testado por automação na Godot; playtest pendente.** Captação, repetidor e pátio industrial, com pontos de serviço marcados. |
 
 ## WP-02: o que existe
 
@@ -438,3 +441,96 @@ Os arquivos dos dois pacotes se sobrepõem; os grupos são por assunto (49 arqui
 ### Próximos passos para o WP-03D
 
 Após o reteste: captação, repetidor e pátio industrial nos locais reservados (posições mantidas, gabaritos no editor), um por vez, com o gerador verificado e o material da oficina; começar pela captação, junto ao vau. Depois, levar os quatro serviços para a Serra reutilizando o `SessionController`, já que o protótipo é temporário. WP-03D e WP-04 não foram iniciados.
+
+## Handoff do WP-03D
+
+**29/11/2026 · Claude Code local · Windows 11 · Godot 4.7.2 · RX 9070 XT.** `feat/demo-world-redesign`, partindo de `d8fb4d1` com a árvore limpa. Sem operações de escrita no Git. Terreno, `serra_world.scn`, estradas, física, câmera, áudio, partículas, limites, menu e `project.godot` não mudaram, e nenhuma cena existente foi editada. O editor da Godot ficou aberto: importação e testes rodaram numa cópia do projeto. **Recarregue o projeto antes do playtest.**
+
+### O que foi construído
+
+| Local | Composição | Equipamento do futuro serviço |
+|---|---|---|
+| Captação | Casa de bombas, caixa elevada, reservatório, conjunto de bombeamento, adutora de uns 40 m até uma passarela com válvula na represa, cercado, contêiner de manutenção, tubos de reposição | `BombaPrincipal` |
+| Repetidor | Torre treliçada de 34 m em faixas, com antenas, parabólicas, escada e luz; abrigo técnico, eletrocalha, gerador com tanque, painéis solares, compound cercado com portão largo | `QuadroTransmissao` |
+| Pátio industrial | Usina de três chaminés, chaminé alta, silo com correia, galpão de carga, tanques e tubulações, gerador, depósito de contêineres com guindaste, área demarcada para obstáculos, cones e barris soltos, perímetro aberto nas estradas | `GeradorPatio` |
+
+Cada local tem `PontoServico` (grupo `serra_service_point`, metadados `servico` e `equipamento`), vaga pintada, equipamento em amarelo e um poste de luz âmbar visível por cima da van. O pátio tem também o marcador `AreaObstaculos`. Não há interação nem missão ligada a eles.
+
+### Ajuste das placas (29/11, após o playtest do responsável)
+
+O playtest apontou duas placas no pátio e a placa confusa do vau. Agora há **uma placa baixa por local**, à beira da chegada principal: pátio antes do portão norte, captação na estrada do Vale e repetidor na chegada pelo oeste, sem encobrir construções. Saíram `VAU - ÁGUA` e a segunda placa do pátio. Mudou só a posição, a altura e a quantidade das placas (gerador, três cenas e três malhas `_estrutura`). Testado por automação: gerador com saída 0, capturas pela câmera de jogo nas chegadas, `smoke_test.gd` com 105 verificações e 0 falhas, e a validação física das instalações com 0 falhas. **Aguarda conferência visual.** As capturas em `wp03d/` são anteriores a este ajuste.
+
+### Como funciona
+
+- `tools/art/build_serra_installations.gd` gera as três cenas de `scenes/world/` a partir de peças Kenney e de estruturas feitas por código. Cada local vira de 5 a 8 malhas fundidas (cerca de 33 mil triângulos nos três), com um só shader (`serra_installation.gdshader`) e paleta própria: azul-esverdeado na captação, branco e vermelho no repetidor, ferrugem com contêineres azulados no pátio.
+- Colisões em caixas (223 nos três). Cercas, postes, guarda-corpo e tubos baixos ficam num corpo do grupo `camera_ignore`. Os tubos baixos têm caixa alta para a van parar neles em vez de subir.
+- O gerador falha se uma peça ficar a menos de 1 m da borda de uma estrada (0,6 m para props), encravada em mais de 1,9 m, sobreposta, sobre árvore ou rocha do mundo, ou no acesso a um ponto de serviço.
+- `serra_art.gd` coloca as cenas sobre os marcadores `Sites/*` na carga (`installations` desliga). A vegetação criada em execução não nasce nas áreas ocupadas; o filtro age depois dos sorteios, então o resto da composição é idêntico (119 plantas e rochas retiradas, todas a menos de 60 m dos locais, nenhuma nova). No editor, as instalações aparecem ao abrir as cenas delas, não na `serra_exploration`.
+- O preparo gráfico desenha uma vez os materiais novos e o texto das placas (`warmup_nodes`).
+
+### Problemas achados na validação e corrigidos
+
+- Com os materiais novos, a primeira entrada passava do prazo de 6 s do preparo, que liberava a van com compilações pendentes. O prazo agora recomeça depois do desenho das prévias (`visual_warmup.gd`).
+- A van subia na adutora e atravessava o guarda-corpo e postes finos: ganharam colisão.
+- A van encostava no equipamento ao parar nas vagas e no portão do repetidor: vagas afastadas e portão alargado.
+
+### Testes executados (automação, na Godot)
+
+- Cópia limpa sem cache: importação sem erros, avisos ou arquivos reescritos; gerador com saída 0; `smoke_test.gd` com 105 verificações e 0 falhas (agora confere instalações e pontos de serviço); `serra_terrain_test.gd` com 0 falhas.
+- **Física com a van real:** os 14 props ficam dormindo e parados; nenhum colisor sem apoio; 6 chegadas aos pontos de serviço (duas por local) param a menos de 0,8 m da vaga e saem de ré sem encostar em nada; 22 batidas em turbo em cercas e construções param no obstáculo, sem a van passar sob o piso nem ficar presa; barril atingido se desloca sem comportamento anômalo.
+- **Piloto automático** (circuito, Vale, Vau, Contorno, CortaSerra nos dois sentidos), no estado final: tudo concluído sem travar e sem resgates, pior quadro 35 ms, nenhum acima de 50 ms. Em rodadas repetidas do circuito surgiram quadros isolados de até 56 ms (antes do pacote, até 50 ms), em lugares diferentes a cada vez e sem relação com as instalações.
+- Preparo gráfico concluído com sucesso na primeira entrada e no reinício; pior quadro nos 120 seguintes à liberação: 6,6 ms.
+
+### Desempenho (1920 × 1080, VSync desligado, mediana de três rodadas, antes → depois)
+
+Câmera de jogo com a van parada.
+
+| Ponto | P95 (ms) | P99 (ms) | Desenhos |
+|---|---:|---:|---:|
+| Captação, chegada | 1,46 → 1,48 | 1,60 → 1,66 | 419 → 482 |
+| Captação, perto | 1,68 → 1,67 | 1,83 → 1,86 | 466 → 528 |
+| Captação, do vau | 1,92 → 1,91 | 2,10 → 2,04 | 469 → 497 |
+| Repetidor, chegada | 1,60 → 1,52 | 1,74 → 1,75 | 454 → 503 |
+| Repetidor, perto | 1,61 → 1,56 | 1,78 → 1,72 | 435 → 437 |
+| Torre a partir do vale | 2,39 → 2,36 | 2,54 → 2,52 | 522 → 524 |
+| Pátio, chegada | 1,26 → 1,22 | 1,39 → 1,36 | 353 → 434 |
+| Pátio, perto | 1,12 → 1,05 | 1,22 → 1,22 | 341 → 393 |
+| Pátio, do vau | 1,29 → 1,24 | 1,41 → 1,39 | 389 → 469 |
+| Represa | 1,45 → 1,50 | 1,64 → 1,64 | 420 → 483 |
+| Serra | 1,55 → 1,58 | 1,73 → 1,75 | 443 → 496 |
+| Oficina | 1,92 → 1,91 | 2,06 → 2,06 | 474 → 474 |
+
+Estrada, mata e descida variaram até 0,04 ms. Memória estática 135,8 → 137,6 MB; VRAM 82,2 → 84,6 MB. Preparo gráfico 16,8 → 17,3 s na primeira entrada e 8,7 → 9,2 s no reinício. Uma rodada final, após o destaque dos pontos de serviço, ficou igual (até 3 desenhos a mais). O editor estava aberto durante as medições. Máquina modesta não medida.
+
+### Capturas reais (chegada à esquerda, perto à direita)
+
+[Captação](wp03d/01-captacao.jpg) · [Repetidor](wp03d/02-repetidor.jpg) · [Pátio industrial](wp03d/03-patio-industrial.jpg) · [Pontos de serviço](wp03d/04-pontos-de-servico.jpg) · [À distância](wp03d/05-a-distancia.jpg) · [Vistas aéreas](wp03d/06-vistas-aereas.jpg)
+
+### Limitações e pendências
+
+- Aprovação visual, escala percebida em movimento, sensação das manobras, controle físico e áudio dependem do playtest.
+- A adutora fecha a passagem fora de estrada entre o pátio da captação e a margem nordeste.
+- A passarela da tomada é cercada em três lados; o quarto, por onde entra o tubo, fica aberto.
+- Usina, galpão, chaminé e tanque do pátio entram até 1,1 m na encosta; caixa elevada e um contêiner têm base de concreto de 0,7 m.
+- Cercas e construções não quebram; barris e cones voltam ao lugar só no reinício.
+- A borda reta da represa perto da tomada já existia e não foi alterada.
+
+### Roteiro de playtest
+
+1. Recarregar o projeto no editor, sem salvar cenas antigas abertas. F5 → `Explorar a Serra`; observar a carga.
+2. Subir ao repetidor pela estrada e voltar pelo corta-serra, olhando a torre de longe. Entrar de frente na vaga e sair de ré.
+3. Descer ao pátio, parar ao lado do gerador, passar por cones e barris e olhar a câmera junto aos prédios e sob o braço do guindaste.
+4. Ir à captação pelo vau e voltar pelo contorno; parar nas bombas e seguir o tubo até a represa.
+5. Bater com turbo em cercas e construções; usar R se preciso.
+6. Julgar escala, cores e identidade de cada local e anotar qualquer travada, com o lugar.
+
+### Commits sugeridos (61 arquivos)
+
+1. `assets(serra): add CC0 industrial models for the installations` — dez modelos novos e seus `.import` em `game/assets/environment/serra/workshop/{city,factory}/` (20)
+2. `art(serra): generate intake, repeater and industrial yard scenes` — `tools/art/build_serra_installations.gd`, `game/assets/environment/serra/shaders/serra_installation.gdshader` e `.uid`, `game/assets/environment/serra/installations/`, `game/scenes/world/{captacao,repetidor,patio_industrial}_serra.tscn` (27)
+3. `feat(serra): place installations and prewarm their materials` — `game/scripts/{serra_art,serra_dressing,serra_exploration,visual_warmup}.gd`, `game/tests/smoke_test.gd` (5)
+4. `docs: record WP-03D installations` — `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/wp03d/`, `game/assets/environment/serra/ART_ASSETS.md` (9)
+
+### Próximo passo
+
+Playtest do responsável. Com ele, decidir os serviços na Serra (usando os três pontos marcados e o `SessionController` existente) e os polimentos. Nenhum pacote seguinte foi iniciado.

@@ -95,7 +95,15 @@ Sem mudar mapa, física da van nem renderer: câmera protegida contra o relevo; 
 
 Travadas na troca de superfície, limites e recuperação, câmera em subidas, paredes artificiais no relevo (gerador corrigido e mundo regerado), materiais das montanhas, composição das áreas vazias, letreiro e acesso pelo menu (`Explorar a Serra` e `Protótipo de serviços`, este temporário). Os quatro serviços continuam só no protótipo.
 
-**Estado:** implementado e testado por automação na Godot; **aguarda reteste manual**. Resultados, roteiro e commits em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c2). O WP-03D (instalações definitivas) não foi iniciado.
+**Estado:** playtest feito em 29/11; travadas nas trocas de partículas resolvidas e evolução visual e técnica aprovada para continuar, com polimentos pendentes. Resultados e commits em [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03c2).
+
+### WP-03D — Instalações da Serra · 29/11
+
+Captação de água junto à represa, repetidor da serra e pátio industrial nos três locais reservados, sem mudar terreno, estradas, física, câmera, áudio, partículas, limites ou menu. Cenas geradas por `tools/art/build_serra_installations.gd` e colocadas pelo `serra_art.gd` sobre os marcadores `Sites/*`. Cada uma tem um `PontoServico` (grupo `serra_service_point`, com `servico` e `equipamento`) para o futuro reparo; o pátio tem ainda `AreaObstaculos`. Fora do escopo: missões, minijogos de reparo, economia, clima, menu, áudio e expansão do mapa.
+
+**Estado:** implementado e testado por automação na Godot; **aguarda playtest**. [Handoff](DEMO_STATUS.md#handoff-do-wp-03d). As decisões sobre serviços na Serra vêm depois do playtest; o próximo pacote não foi iniciado.
+
+- **Comandos** (a partir da raiz): `godot --headless --path game --script "$PWD\tools\art\build_serra_installations.gd"` seguido de `godot --headless --path game --import`.
 
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
