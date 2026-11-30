@@ -6,6 +6,8 @@ const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const MenuBackdrop = preload("res://scripts/menu_backdrop.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
 
+## Entrada principal: o plantão de abastecimento na Serra.
+const SHIFT_SCENE := "res://scenes/serra_plantao.tscn"
 const EXPLORATION_SCENE := "res://scenes/serra_exploration.tscn"
 ## Circuito de quatro serviços, mantido como referência até os serviços chegarem à Serra.
 const GAME_SESSION_SCENE := "res://scenes/game_session.tscn"
@@ -97,8 +99,8 @@ func _build_menu() -> void:
 	_menu_root = margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 120)
-	margin.add_theme_constant_override("margin_top", 90)
-	margin.add_theme_constant_override("margin_bottom", 90)
+	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_bottom", 40)
 	add_child(margin)
 	_menu_column = VBoxContainer.new()
 	# Os botões ficam na largura pedida e deixam a ilustração visível à direita.
@@ -110,12 +112,15 @@ func _build_menu() -> void:
 	_menu_column.add_child(ArcadeUi.make_label("VAN 4x4", 160, ArcadeUi.IVORY))
 	_menu_column.add_child(ArcadeUi.make_label("OFICINA ARCADE · SERVIÇO 24/7", 34, ArcadeUi.MUTED))
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0.0, 36.0)
+	spacer.custom_minimum_size = Vector2(0.0, 20.0)
 	_menu_column.add_child(spacer)
 
-	_play_button = ArcadeUi.make_button("EXPLORAR A SERRA", true, 520.0)
-	_play_button.pressed.connect(_start.bind(EXPLORATION_SCENE))
+	_play_button = ArcadeUi.make_button("PLANTÃO DA SERRA", true, 520.0)
+	_play_button.pressed.connect(_start.bind(SHIFT_SCENE))
 	_menu_column.add_child(_play_button)
+	var explore_button := ArcadeUi.make_button("EXPLORAR A SERRA", false, 520.0)
+	explore_button.pressed.connect(_start.bind(EXPLORATION_SCENE))
+	_menu_column.add_child(explore_button)
 	var prototype_button := ArcadeUi.make_button("PROTÓTIPO DE SERVIÇOS", false, 520.0)
 	prototype_button.pressed.connect(_start.bind(GAME_SESSION_SCENE))
 	_menu_column.add_child(prototype_button)

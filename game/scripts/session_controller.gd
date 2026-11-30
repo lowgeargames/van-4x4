@@ -16,6 +16,13 @@ enum State { PREPARATION, COUNTDOWN, RUNNING, FINISHED, RESULTS }
 ## O vínculo não é serializado na cena: a referência `vehicle` do componente não foi
 ## resolvida no teste real do WP-02.
 @export var engine_audio_path: NodePath
+## Reposicionamento no último serviço concluído (protótipo). Na Serra quem manda na recuperação é
+## o MapLimits, e o plantão desliga isto.
+@export var manage_recovery: bool = true
+## Contagem regressiva em segundos; 0 libera a van direto, só com o "VAI!".
+@export_range(0, 5) var countdown_seconds: int = 3
+## Espera entre o último serviço e o relatório, para o efeito no mundo ser visto.
+@export_range(0.0, 10.0) var results_delay: float = 0.0
 
 var state: State = State.PREPARATION:
 	set(value):
@@ -101,12 +108,13 @@ func _ready() -> void:
 		await warmup.prepared
 	_countdown.show()
 	state = State.COUNTDOWN
-	_show_countdown("PREPARE-SE!", 48)
 	_countdown_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_countdown_tween.tween_interval(1.0)
-	for number in ["3", "2", "1"]:
-		_countdown_tween.tween_callback(_show_countdown.bind(number, 84))
+	if countdown_seconds > 0:
+		_show_countdown("PREPARE-SE!", 48)
 		_countdown_tween.tween_interval(1.0)
+		for number in range(countdown_seconds, 0, -1):
+			_countdown_tween.tween_callback(_show_countdown.bind(str(number), 84))
+			_countdown_tween.tween_interval(1.0)
 	_countdown_tween.tween_callback(_start_session)
 	_countdown_tween.tween_interval(0.55)
 	_countdown_tween.tween_property(_panel, "modulate:a", 0.0, 0.2)
@@ -160,7 +168,8 @@ func _on_repair_completed(objective: RepairEquipment) -> void:
 	if _completed_services == _repair_objectives.size():
 		_finish_session()
 	else:
-		_set_recovery_point_here()
+		if manage_recovery:
+			_set_recovery_point_here()
 		_activate_current_objective()
 
 
@@ -210,6 +219,11 @@ func _finish_session() -> void:
 	if _countdown_tween != null and _countdown_tween.is_valid():
 		_countdown_tween.kill()
 	_countdown.hide()
+	if results_delay > 0.0:
+		# O relógio já parou e a van não recebe comandos: só se assiste ao efeito.
+		await get_tree().create_timer(results_delay, false, true).timeout
+		if not is_inside_tree():
+			return
 	# Encerra as apresentações de gameplay antes de abrir o relatório.
 	get_node("../StuntRewards")._hide_panel()
 	for path in ["../StuntRewards", "../DrivingHUD", "../ObjectiveUI"]:

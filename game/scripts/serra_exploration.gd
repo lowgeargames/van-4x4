@@ -3,9 +3,13 @@ extends Node3D
 
 const Limits = preload("res://scripts/serra_limits.gd")
 const PauseMenu = preload("res://scripts/pause_menu.gd")
+const Surfaces = preload("res://scripts/serra_surfaces.gd")
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
 @export var show_site_boards: bool = false
+## Vazio = exploração livre. Com um SessionController (plantão), é ele quem comanda entrada, estado
+## e motor, e a pausa passa a segui-lo.
+@export var session_controller_path: NodePath
 
 
 func _enter_tree() -> void:
@@ -32,6 +36,10 @@ func _ready() -> void:
 		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
 	_add_limits()
 	_add_pause_menu()
+	# Pasto e rocha mudam a resistência e a aderência fora da estrada.
+	$VanPrototype.surface_source = Surfaces.new($World)
+	if not session_controller_path.is_empty():
+		return
 	var engine: Node = $VanPrototype/VanEngineAudio
 	engine.set_vehicle($VanPrototype)
 	if not $VisualWarmup.is_prepared:
@@ -46,10 +54,14 @@ func _add_limits() -> void:
 	add_child(limits)
 
 
-# A mesma pausa da sessão de serviços, sem controlador: Continuar, Reiniciar, Áudio, Menu e Sair.
+# A mesma pausa da sessão de serviços: Continuar, Reiniciar, Áudio, Menu e Sair.
 func _add_pause_menu() -> void:
 	var pause := PauseMenu.new()
 	pause.name = "PauseMenu"
-	pause.session_controller_path = NodePath("")
-	pause.subtitle = "PASSEIO EM ESPERA"
+	if session_controller_path.is_empty():
+		pause.session_controller_path = NodePath("")
+		pause.subtitle = "PASSEIO EM ESPERA"
+	else:
+		pause.session_controller_path = NodePath("../" + String(session_controller_path))
+		pause.subtitle = "PLANTÃO EM ESPERA"
 	add_child(pause)

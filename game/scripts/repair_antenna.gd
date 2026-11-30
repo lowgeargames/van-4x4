@@ -11,8 +11,9 @@ var repaired: bool = false
 var _repair_elapsed: float = 0.0
 
 @onready var _van: RigidBody3D = get_node_or_null(van_path) as RigidBody3D
-@onready var _area: Area3D = $InteractionArea
-@onready var _indicator_material: StandardMaterial3D = $Indicator.material_override
+# Opcionais: os pontos do plantão (plantao_point.gd) não têm malha nem área próprias.
+@onready var _area: Area3D = get_node_or_null("InteractionArea") as Area3D
+@onready var _indicator: MeshInstance3D = get_node_or_null("Indicator") as MeshInstance3D
 
 
 func _ready() -> void:
@@ -54,7 +55,9 @@ func _physics_process(delta: float) -> void:
 func _complete_repair() -> void:
 	repaired = true
 	active = false
-	_indicator_material.albedo_color = Color(0.1, 0.9, 0.25)
-	_indicator_material.emission = Color(0.1, 0.9, 0.25)
+	if _indicator != null:
+		var material := _indicator.material_override as StandardMaterial3D
+		material.albedo_color = Color(0.1, 0.9, 0.25)
+		material.emission = Color(0.1, 0.9, 0.25)
 	set_physics_process(false)
 	repair_completed.emit()

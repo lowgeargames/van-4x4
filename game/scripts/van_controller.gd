@@ -3,15 +3,22 @@ extends RigidBody3D
 
 @export_category("Drive")
 ## Aceleração e frenagem em m/s²; velocidades em m/s.
-@export_range(1.0, 20.0) var acceleration: float = 9.0
-@export_range(5.0, 40.0) var max_speed: float = 24.0
+## Empurrão do motor na saída; cai conforme a velocidade sobe.
+@export_range(1.0, 20.0) var acceleration: float = 10.5
+## Onde o motor empata com a resistência na terra plana. Não é um teto: descidas e embalo passam.
+@export_range(5.0, 40.0) var max_speed: float = 26.4
 @export_range(1.0, 15.0) var reverse_speed: float = 8.0
 @export_range(1.0, 25.0) var braking: float = 12.0
+## Resistência ao rolamento na terra, em m/s².
+@export_range(0.0, 3.0, 0.05) var rolling_resistance: float = 0.6
+## Resistência do ar: desaceleração por velocidade ao quadrado.
+@export_range(0.0, 0.01, 0.0001) var air_drag: float = 0.0022
 
 @export_category("Turbo")
-@export_range(1.0, 4.0) var turbo_multiplier: float = 2.0
-## Limite em m/s, aplicado somente ao acelerar para frente com Shift.
-@export_range(5.0, 60.0) var turbo_max_speed: float = 36.0
+## Empurrão do turbo na saída, em múltiplos da aceleração normal.
+@export_range(1.0, 4.0) var turbo_multiplier: float = 1.5
+## Onde o motor com turbo empata com a resistência, somente à frente.
+@export_range(5.0, 60.0) var turbo_max_speed: float = 38.0
 
 @export_category("Turbo Energy")
 ## Desativado por padrão para preservar o turbo ilimitado das cenas antigas.
@@ -42,6 +49,12 @@ var _turbo_released_after_empty: bool = false
 ## Distância virtual abaixo do centro de massa, em metros; maior = mais roll nas curvas.
 @export_range(0.0, 3.0, 0.05) var roll_leverage: float = 0.7
 
+@export_category("Parking")
+## Atrito que segura a van parada sem comando: 0,55 segura rampas de até uns 28 graus.
+@export_range(0.0, 1.5, 0.05) var park_friction: float = 0.55
+## Atrito com o freio de mão: 0,75 segura até uns 36 graus. Lama e água reduzem os dois.
+@export_range(0.0, 1.5, 0.05) var handbrake_friction: float = 0.75
+
 @export_category("Manual Roll")
 ## Aceleração angular em rad/s²; torque calculado a partir da inércia do corpo.
 @export_range(0.0, 20.0) var air_roll_strength: float = 8.0
@@ -70,7 +83,46 @@ const WATER_ACCELERATION_MULTIPLIER: float = 0.6
 const WATER_MAX_SPEED: float = 8.0
 const WATER_TURBO_MAX_SPEED: float = 10.0
 const WATER_STEERING_MULTIPLIER: float = 0.75
+# Potência aprovada em lama e água, a mesma de antes da nova curva do motor.
+const WET_ACCELERATION: float = 9.0
+const WET_TURBO_MULTIPLIER: float = 2.0
+const MUD_POWER: float = 0.78
+const MUD_DRAG: float = 0.42
+const WATER_SURFACE_DRAG: float = 0.12
 
+# Acima da velocidade nominal o motor perde o empurrão ao longo desta fração.
+const OVERRUN: float = 0.12
+# Subida e descida do turbo, em 1/s: sem degraus ao ligar e ao acabar.
+const TURBO_RISE: float = 4.0
+const TURBO_FALL: float = 2.0
+# Trava de segurança para situações extremas; a condução normal fica bem abaixo.
+const SPEED_LIMIT: float = 55.0
+
+# Derrapagem: entra depressa, devolve a aderência aos poucos e só vale em movimento.
+const DRIFT_RISE: float = 10.0
+const DRIFT_FALL: float = 2.2
+const DRIFT_MIN_SPEED: float = 2.0
+const DRIFT_FULL_SPEED: float = 7.0
+# Teto da força lateral e da parcela dela que inclina a carroceria, em m/s².
+const MAX_LATERAL: float = 26.0
+const ROLL_LATERAL: float = 13.0
+
+# Abaixo da primeira velocidade a van estaciona; só volta a rolar acima da segunda.
+const PARK_SPEEDS := Vector2(2.5, 4.0)
+const HANDBRAKE_PARK_SPEEDS := Vector2(3.5, 5.0)
+
+# Pisos secos fora da estrada (informados por surface_source). "PACE" escala a velocidade em que
+# o motor empata: pasto segura um pouco e escorrega mais; rocha segura e agarra.
+enum Surface { DIRT, GRASS, ROCK }
+const GRASS_PACE: float = 0.91
+const GRASS_ROLLING: float = 0.45
+const GRASS_GRIP: float = 0.78
+const ROCK_PACE: float = 0.87
+const ROCK_ROLLING: float = 0.25
+const ROCK_GRIP: float = 1.15
+
+## Opcional: objeto com surface_at(posição) -> Surface. Sem ele, tudo é terra.
+var surface_source: RefCounted
 var in_mud: bool = false
 var in_water: bool = false
 var ground_contacts: int = 0
@@ -78,6 +130,14 @@ var player_input_enabled: bool = true
 var _ground_normal: Vector3 = Vector3.UP
 var _steering: float = 0.0
 var _mud_weight: float = 0.0
+var _grass_weight: float = 0.0
+var _rock_weight: float = 0.0
+var _turbo_weight: float = 0.0
+var _drift_weight: float = 0.0
+var _parked: bool = false
+var _hold_weight: float = 0.0
+# Soma das forças de suspensão do passo, para o estacionamento compensá-las.
+var _support_force: Vector3 = Vector3.ZERO
 var _wheel_spin: float = 0.0
 var _reset_requested: bool = false
 var _force_recovery: bool = false
@@ -133,6 +193,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		return
 
 	var delta: float = state.step
+	if state.linear_velocity.length_squared() > SPEED_LIMIT * SPEED_LIMIT:
+		state.linear_velocity = state.linear_velocity.limit_length(SPEED_LIMIT)
 	_steering = move_toward(
 		_steering, Input.get_axis("steer_right", "steer_left") if player_input_enabled else 0.0, steering_response * delta
 	)
@@ -150,8 +212,20 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		and state.linear_velocity.dot(forward) * throttle >= -0.15
 	)
 	_prepare_turbo(can_propulse)
+	_turbo_weight = move_toward(
+		_turbo_weight, 1.0 if turbo_active else 0.0, (TURBO_RISE if turbo_active else TURBO_FALL) * delta
+	)
+	var handbrake: bool = player_input_enabled and Input.is_action_pressed("handbrake")
+	_drift_weight = move_toward(
+		_drift_weight, 1.0 if handbrake else 0.0, (DRIFT_RISE if handbrake else DRIFT_FALL) * delta
+	)
 	if supported:
+		_read_surface(delta)
 		_apply_handling(state)
+	else:
+		# No ar, capotada ou sem apoio nada segura a van.
+		_parked = false
+		_hold_weight = 0.0
 	_update_turbo_energy(delta)
 	_apply_manual_roll(state)
 	if in_water:
@@ -197,6 +271,7 @@ func _update_turbo_energy(delta: float) -> void:
 
 func _update_suspension(state: PhysicsDirectBodyState3D) -> bool:
 	ground_contacts = 0
+	_support_force = Vector3.ZERO
 	var normal_sum: Vector3 = Vector3.ZERO
 	var wheel_mass: float = mass / 4.0
 	var spring: float = wheel_mass * suspension_strength
@@ -223,7 +298,9 @@ func _update_suspension(state: PhysicsDirectBodyState3D) -> bool:
 				)
 				var force: float = spring * (SUSPENSION_LENGTH - length)
 				force -= damper * point_velocity.dot(normal)
-				state.apply_force(normal * clampf(force, 0.0, max_force), offset)
+				var push: Vector3 = normal * clampf(force, 0.0, max_force)
+				state.apply_force(push, offset)
+				_support_force += push
 				ground_contacts += 1
 				normal_sum += normal
 
@@ -251,52 +328,55 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 	var side_speed: float = state.linear_velocity.dot(right)
 	var throttle: float = Input.get_axis("reverse", "accelerate") if player_input_enabled else 0.0
 	var handbrake: bool = player_input_enabled and Input.is_action_pressed("handbrake")
-	var power: float = lerpf(1.0, 0.78, _mud_weight)
-	if in_water:
-		power *= WATER_ACCELERATION_MULTIPLIER
-	var drag: float = lerpf(0.12, 0.42, _mud_weight)
+	var ground_speed: float = state.linear_velocity.slide(_ground_normal).length()
 	var next_speed: float = speed
 
 	if handbrake:
-		next_speed = move_toward(speed, 0.0, braking * 0.3 * state.step)
-	elif not is_zero_approx(throttle):
-		if speed * throttle < -0.15:
-			# W/S primeiro param o movimento contrário, sem ultrapassar o zero.
-			next_speed = move_toward(speed, 0.0, braking * state.step)
-		else:
-			var target: float = max_speed if throttle > 0.0 else -reverse_speed
-			var drive_acceleration: float = acceleration * power
-			if turbo_active:
-				drive_acceleration *= turbo_multiplier
-				target = maxf(max_speed, turbo_max_speed)
-			if throttle < 0.0:
-				drive_acceleration *= 0.7
-			if in_water:
-				var water_limit: float = WATER_TURBO_MAX_SPEED if turbo_active else WATER_MAX_SPEED
-				target = clampf(target, -reverse_speed * 0.5, water_limit)
-			next_speed = move_toward(speed, target, drive_acceleration * state.step)
+		# Freia mais em baixa, para segurar; em movimento sobra embalo para derrapar.
+		var bite: float = lerpf(0.6, 0.3, smoothstep(4.0, 10.0, ground_speed))
+		next_speed = move_toward(speed, 0.0, braking * bite * state.step)
+	elif not is_zero_approx(throttle) and speed * throttle < -0.15:
+		# W/S primeiro param o movimento contrário, sem ultrapassar o zero.
+		next_speed = move_toward(speed, 0.0, braking * state.step)
 	else:
-		next_speed = speed * exp(-drag * state.step)
+		if not is_zero_approx(throttle):
+			next_speed += throttle * _drive_thrust(speed * signf(throttle), throttle > 0.0) * state.step
+		# A resistência da superfície atua no plano de apoio, nunca no salto.
+		next_speed = move_toward(next_speed, 0.0, _surface_resistance(absf(speed)) * state.step)
 
-	# A resistência da superfície atua no plano de apoio, nunca no salto.
-	if not handbrake and not is_zero_approx(throttle) and speed * throttle >= -0.15:
-		next_speed *= exp(-drag * state.step)
-	var lateral_grip: float = drift_grip if handbrake else grip
-	lateral_grip *= lerpf(1.0, 0.35 if not handbrake else 0.5, _mud_weight)
+	var drift: float = _drift_weight * smoothstep(DRIFT_MIN_SPEED, DRIFT_FULL_SPEED, ground_speed)
+	var lateral_grip: float = lerpf(grip, drift_grip, drift)
+	lateral_grip *= lerpf(1.0, lerpf(0.35, 0.5, drift), _mud_weight)
+	lateral_grip *= lerpf(1.0, GRASS_GRIP, _grass_weight) * lerpf(1.0, ROCK_GRIP, _rock_weight)
 	if in_water:
 		lateral_grip = maxf(lateral_grip, grip)
-	var side_acceleration: float = -side_speed * (1.0 - exp(-lateral_grip * state.step)) / state.step
-	var drive_force: Vector3 = forward * ((next_speed - speed) / state.step)
-	state.apply_central_force(drive_force * mass)
-	# A mesma aderência lateral agora inclina a carroceria; aceleração e turbo ficam centrais.
-	state.apply_force(
-		right * side_acceleration * mass,
-		state.center_of_mass - _ground_normal * roll_leverage
+	var side_acceleration: float = clampf(
+		-side_speed * (1.0 - exp(-lateral_grip * state.step)) / state.step, -MAX_LATERAL, MAX_LATERAL
 	)
+	var forward_acceleration: float = (next_speed - speed) / state.step
+
+	_update_parking(handbrake or is_zero_approx(throttle), handbrake, ground_speed, state.step)
+	if _hold_weight > 0.0:
+		# Atrito estático: anula neste passo a velocidade no plano, a gravidade e o que sobra da
+		# suspensão, até onde a aderência alcança. Além disso (rampa extrema, batida) a van desliza.
+		var needed: Vector3 = -(
+			state.linear_velocity.slide(_ground_normal) / state.step
+			+ (state.total_gravity + _support_force / mass).slide(_ground_normal)
+		)
+		var friction: float = (handbrake_friction if handbrake else park_friction) * _adhesion()
+		needed = needed.limit_length(friction * absf(state.total_gravity.dot(_ground_normal)))
+		forward_acceleration = lerpf(forward_acceleration, needed.dot(forward), _hold_weight)
+		side_acceleration = lerpf(side_acceleration, needed.dot(right), _hold_weight)
+
+	state.apply_central_force(forward * forward_acceleration * mass)
+	# A mesma aderência lateral inclina a carroceria; o excesso fica central para um
+	# tranco de aderência não capotar a van. Aceleração e turbo também são centrais.
+	var rolling: float = clampf(side_acceleration, -ROLL_LATERAL, ROLL_LATERAL)
+	state.apply_force(right * rolling * mass, state.center_of_mass - _ground_normal * roll_leverage)
+	state.apply_central_force(right * (side_acceleration - rolling) * mass)
 
 	var turn_limit: float = steering_strength / (1.0 + absf(speed) * 0.035)
-	if handbrake:
-		turn_limit *= lerpf(1.25, 1.55, _mud_weight)
+	turn_limit *= lerpf(1.0, lerpf(1.25, 1.55, _mud_weight), _drift_weight)
 	if in_water:
 		turn_limit *= WATER_STEERING_MULTIPLIER
 	var target_yaw: float = _steering * minf(absf(speed) * 0.2, turn_limit) * signf(speed)
@@ -314,6 +394,77 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 		- tilt_velocity * 2.0 * sqrt(stability)
 	) * assistance
 	state.apply_torque(state.inverse_inertia_tensor.inverse() * angular_acceleration.limit_length(12.0))
+
+
+# Empurrão disponível no sentido do comando, em m/s² ("along" = velocidade nesse sentido).
+func _drive_thrust(along: float, ahead: bool) -> float:
+	var pace: float = lerpf(1.0, GRASS_PACE, _grass_weight) * lerpf(1.0, ROCK_PACE, _rock_weight)
+	var push: float = (
+		_engine_curve(along, acceleration, max_speed * pace) if ahead
+		else _engine_curve(along, acceleration * 0.7, reverse_speed)
+	)
+	if ahead and _turbo_weight > 0.0:
+		var top: float = maxf(max_speed, turbo_max_speed) * pace
+		push = lerpf(push, _engine_curve(along, acceleration * turbo_multiplier, top), _turbo_weight)
+	# Lama e água usam o empurrão constante aprovado; quem limita ali é o arrasto delas.
+	var wet: float = WET_ACCELERATION * lerpf(1.0, WET_TURBO_MULTIPLIER, _turbo_weight) * (1.0 if ahead else 0.7)
+	push = lerpf(push, wet * MUD_POWER, _mud_weight)
+	if in_water:
+		var limit: float = (
+			lerpf(WATER_MAX_SPEED, WATER_TURBO_MAX_SPEED, _turbo_weight) if ahead else reverse_speed * 0.5
+		)
+		push = wet * WATER_ACCELERATION_MULTIPLIER * clampf((limit - along) * 2.0, 0.0, 1.0)
+	return push
+
+
+# Forte parado, decrescente com a velocidade, igual à resistência em "top" e nulo pouco depois.
+func _engine_curve(along: float, launch: float, top: float) -> float:
+	var balance: float = rolling_resistance + air_drag * top * top
+	if along >= top:
+		return balance * clampf(1.0 - (along - top) / (top * OVERRUN), 0.0, 1.0)
+	var ratio: float = maxf(along, 0.0) / top
+	return balance + (maxf(launch, balance) - balance) * (1.0 - ratio * ratio * ratio)
+
+
+# Resistência oposta ao movimento, em m/s². Lama e água mantêm o arrasto proporcional aprovado.
+func _surface_resistance(speed: float) -> float:
+	if in_water:
+		return WATER_SURFACE_DRAG * speed
+	var dry: float = (
+		rolling_resistance + GRASS_ROLLING * _grass_weight + ROCK_ROLLING * _rock_weight
+		+ air_drag * speed * speed
+	)
+	return lerpf(dry, MUD_DRAG * speed, _mud_weight)
+
+
+# Quanto do atrito de estacionamento o piso sustenta.
+func _adhesion() -> float:
+	if in_water:
+		return 0.75
+	return (
+		lerpf(1.0, 0.45, _mud_weight) * lerpf(1.0, 0.92, _grass_weight)
+		* lerpf(1.0, ROCK_GRIP, _rock_weight)
+	)
+
+
+func _update_parking(resting: bool, handbrake: bool, ground_speed: float, delta: float) -> void:
+	if not resting:
+		# Acelerar solta na hora, para a partida não esperar.
+		_parked = false
+		_hold_weight = 0.0
+		return
+	var speeds: Vector2 = HANDBRAKE_PARK_SPEEDS if handbrake else PARK_SPEEDS
+	_parked = ground_speed < (speeds.y if _parked else speeds.x)
+	_hold_weight = move_toward(_hold_weight, 1.0 if _parked else 0.0, (6.0 if _parked else 12.0) * delta)
+
+
+# Mistura os pisos secos aos poucos, para a troca não dar tranco.
+func _read_surface(delta: float) -> void:
+	var surface: int = Surface.DIRT
+	if surface_source != null:
+		surface = surface_source.surface_at(global_position)
+	_grass_weight = move_toward(_grass_weight, 1.0 if surface == Surface.GRASS else 0.0, 4.0 * delta)
+	_rock_weight = move_toward(_rock_weight, 1.0 if surface == Surface.ROCK else 0.0, 4.0 * delta)
 
 
 func _apply_manual_roll(state: PhysicsDirectBodyState3D) -> void:
@@ -392,6 +543,10 @@ func _apply_reset(state: PhysicsDirectBodyState3D) -> void:
 	state.sleeping = false
 	_steering = 0.0
 	_wheel_spin = 0.0
+	_turbo_weight = 0.0
+	_drift_weight = 0.0
+	_parked = false
+	_hold_weight = 0.0
 	_ground_normal = Vector3.UP
 	ground_contacts = 0
 	_reset_requested = false

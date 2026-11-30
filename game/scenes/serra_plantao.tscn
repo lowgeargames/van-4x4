@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://ckwx6pqir8da7" path="res://scenes/serra_exploration.tscn" id="1_serra"]
+[ext_resource type="PackedScene" path="res://scenes/session_countdown.tscn" id="2_countdown"]
+[ext_resource type="PackedScene" path="res://scenes/session_results.tscn" id="3_results"]
+[ext_resource type="Script" path="res://scripts/plantao_results.gd" id="4_report"]
+[ext_resource type="Script" path="res://scripts/plantao_mission.gd" id="5_mission"]
+[ext_resource type="Script" path="res://scripts/plantao_hud.gd" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/session_controller.gd" id="7_session"]
+
+[node name="SerraPlantao" instance=ExtResource("1_serra")]
+session_controller_path = NodePath("SessionController")
+
+[node name="StuntRewards" parent="." index="9"]
+mission_panel_path = NodePath("../ObjectiveUI/Panel")
+
+[node name="SessionUI" parent="." instance=ExtResource("2_countdown")]
+
+[node name="SessionResults" parent="." instance=ExtResource("3_results")]
+script = ExtResource("4_report")
+
+[node name="Plantao" type="Node" parent="."]
+script = ExtResource("5_mission")
+
+[node name="ObjectiveUI" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")
+
+[node name="SessionController" type="Node" parent="."]
+script = ExtResource("7_session")
+engine_audio_path = NodePath("../VanPrototype/VanEngineAudio")
+manage_recovery = false
+countdown_seconds = 0
+results_delay = 3.5
