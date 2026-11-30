@@ -40,6 +40,29 @@ extends Node3D
 @export var fov_speed_range := Vector2(9.0, 35.0)
 @export_range(0.5, 8.0) var fov_response: float = 2.2
 
+@export_category("Acrobacias")
+## Em saltos e capotamentos a câmera segue o deslocamento, se afasta e mantém a van à vista.
+@export var stunt_camera: bool = true
+## Tempo seguido fora do chão até entrar nesse enquadramento, em segundos.
+@export_range(0.1, 1.5) var wild_delay: float = 0.3
+## Afastamento extra para trás (fração do braço) e elevação extra, em metros.
+@export_range(0.0, 1.5) var wild_distance: float = 0.5
+@export_range(0.0, 6.0) var wild_height: float = 1.8
+## Giro máximo do enquadramento na acrobacia e na volta, em graus por segundo.
+@export_range(30.0, 360.0) var wild_turn_speed: float = 100.0
+## Tempo para voltar ao enquadramento normal depois de recuperado o controle.
+@export_range(0.3, 3.0) var wild_return_time: float = 1.4
+## Subida extra quando relevo ou pedra escondem a van.
+@export_range(0.0, 10.0) var reveal_lift: float = 6.0
+
+@export_category("Impacto de pouso")
+@export var landing_shake: bool = true
+## Queda (m/s) em que o pouso começa a balançar a câmera e em que o balanço é máximo.
+@export var landing_speed_range := Vector2(6.0, 18.0)
+## Mergulho máximo da câmera, em metros, e inclinação máxima, em graus.
+@export_range(0.0, 1.0) var landing_drop: float = 0.4
+@export_range(0.0, 5.0) var landing_tilt: float = 1.8
+
 # Rumo confiável só enquanto a van está de pé e com o nariz longe da vertical.
 const HEADING_MIN_UP: float = 0.2
 const HEADING_MIN_FLAT_SQUARED: float = 0.1
@@ -47,6 +70,7 @@ const HEADING_MIN_FLAT_SQUARED: float = 0.1
 const IGNORE_GROUP: StringName = &"camera_ignore"
 # Ponto da van que precisa continuar visível.
 const FOCUS_HEIGHT: float = 1.2
+const BODY_HEIGHT: float = 0.5
 const GROUND_SAMPLES: int = 8
 # Com a câmera no alto, o braço encurta um pouco para a van não ficar pequena.
 const LIFT_SHORTENING: float = 0.25
@@ -55,6 +79,19 @@ const MIN_BOOM: float = 0.35
 const CLIMB_NEAR: float = 7.0
 const CLIMB_FAR: float = 15.0
 const CLIMB_NEAR_WEIGHT: float = 0.55
+# Velocidade horizontal mínima para o deslocamento ditar o rumo na acrobacia.
+const TRAVEL_HEADING_SPEED: float = 5.0
+# Rumo oposto ao atual (quique para trás) só é aceito se persistir por este tempo.
+const REVERSAL_DELAY: float = 0.6
+# Tempo seguido de pé e apoiada para a acrobacia terminar.
+const CALM_TIME: float = 0.5
+# Balanços muito próximos saem reduzidos, para um capotamento não virar tremedeira.
+const SHAKE_COOLDOWN: float = 1.2
+
+## Quanto o enquadramento de acrobacia está aplicado, de 0 a 1.
+var wild_weight: float = 0.0
+## Força atual do balanço de pouso, de 0 a 1.
+var shake_strength: float = 0.0
 
 var _heading: float = 0.0
 var _target_transform: Transform3D = Transform3D.IDENTITY
@@ -66,6 +103,14 @@ var _climb: float = 0.0
 var _query := PhysicsRayQueryParameters3D.new()
 var _excluded: Array[RID] = []
 var _base_fov: float = 75.0
+var _wild: bool = false
+var _air_time: float = 0.0
+var _calm_time: float = 0.0
+var _fall_speed: float = 0.0
+var _reversal_time: float = 0.0
+var _reveal: float = 0.0
+var _shake_time: float = 0.0
+var _shake_cooldown: float = 0.0
 
 @onready var target: Node3D = get_node_or_null("../VanPrototype") as Node3D
 @onready var _camera: Camera3D = get_node_or_null("FollowCamera") as Camera3D
@@ -75,6 +120,7 @@ func _ready() -> void:
 	if target == null:
 		push_error("CameraFollow: o irmão VanPrototype não foi encontrado.")
 		set_process(false)
+		set_physics_process(false)
 		return
 	# A câmera é movida em _process; interpolá-la no tick de física atrasaria a imagem.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -90,15 +136,62 @@ func _ready() -> void:
 	_snap_to_target()
 
 
+# Estado da van, lido no passo da física: só leitura de valores que ela já calcula.
+func _physics_process(delta: float) -> void:
+	var body := target as RigidBody3D
+	if body == null or body.freeze or not "ground_contacts" in body:
+		return
+	var contacts: int = body.get("ground_contacts")
+	var touching: bool = contacts > 0 or body.get_contact_count() > 0
+	var up: float = body.global_basis.y.y
+	var spin: float = body.angular_velocity.length()
+	if touching:
+		if _air_time >= wild_delay * 0.8:
+			_kick(_fall_speed)
+		_air_time = 0.0
+		_fall_speed = 0.0
+	else:
+		_air_time += delta
+		_fall_speed = maxf(_fall_speed, -body.linear_velocity.y)
+	if _air_time >= wild_delay or up < 0.5 or (spin > 3.0 and up < 0.85):
+		_wild = true
+		_calm_time = 0.0
+	elif _wild:
+		_calm_time = _calm_time + delta if contacts >= 2 and up > 0.8 and spin < 2.0 else 0.0
+		_wild = _calm_time < CALM_TIME
+
+
+# Pouso: mergulho curto e amortecido, proporcional à queda.
+func _kick(fall_speed: float) -> void:
+	if not landing_shake:
+		return
+	var strength: float = smoothstep(landing_speed_range.x, landing_speed_range.y, fall_speed)
+	if _shake_cooldown > 0.0:
+		strength *= 0.35
+	if strength <= shake_strength * exp(-8.0 * _shake_time) or strength <= 0.02:
+		return
+	shake_strength = strength
+	_shake_time = 0.0
+	_shake_cooldown = SHAKE_COOLDOWN
+
+
 func _process(delta: float) -> void:
 	# Com a interpolação de física ligada, a posição desenhada da van fica entre dois
 	# ticks; seguir o valor do tick faria a câmera tremer acima de 60 Hz.
 	var previous_position: Vector3 = _target_transform.origin
 	_target_transform = target.get_global_transform_interpolated()
-	_update_heading(_target_transform.basis)
 	if previous_position.distance_to(_target_transform.origin) > snap_distance:
 		_snap_to_target()
 		return
+	var wild_now: bool = _wild and stunt_camera
+	wild_weight = move_toward(wild_weight, 1.0 if wild_now else 0.0, delta / (0.45 if wild_now else wild_return_time))
+	if wild_now:
+		_follow_travel(delta)
+	else:
+		_reversal_time = 0.0
+		_update_heading(_target_transform.basis)
+	_shake_cooldown = maxf(0.0, _shake_cooldown - delta)
+	_shake_time += delta
 	follow_target(delta)
 	follow_rotation(delta)
 	_protect_camera(delta)
@@ -120,7 +213,7 @@ func _update_fov(delta: float) -> void:
 
 
 func follow_target(delta: float) -> void:
-	var weight := 1.0 - exp(-follow_speed * delta)
+	var weight := 1.0 - exp(-follow_speed * (1.0 + wild_weight * 0.8) * delta)
 
 	global_position = global_position.lerp(
 		_target_transform.origin,
@@ -130,12 +223,12 @@ func follow_target(delta: float) -> void:
 
 func follow_rotation(delta: float) -> void:
 	var weight := 1.0 - exp(-rotation_speed * delta)
-
-	rotation.y = lerp_angle(
-		rotation.y,
-		_heading,
-		weight
-	)
+	var step: float = angle_difference(rotation.y, _heading) * weight
+	# Na acrobacia e na volta dela o enquadramento gira com teto, sem chicotadas.
+	if wild_weight > 0.0:
+		var limit: float = lerpf(TAU * 2.0, deg_to_rad(wild_turn_speed), minf(wild_weight * 2.0, 1.0)) * delta
+		step = clampf(step, -limit, limit)
+	rotation.y += step
 
 	# A câmera não deve inclinar junto quando a van
 	# sobe rampas ou capota.
@@ -152,8 +245,32 @@ func _update_heading(body_basis: Basis) -> void:
 		_heading = atan2(-flat_forward.x, -flat_forward.z)
 
 
+# Na acrobacia a carroceria não manda: o rumo é para onde a van está indo.
+func _follow_travel(delta: float) -> void:
+	var body := target as RigidBody3D
+	if body == null:
+		return
+	var travel := Vector3(body.linear_velocity.x, 0.0, body.linear_velocity.z)
+	if travel.length() < TRAVEL_HEADING_SPEED:
+		_reversal_time = 0.0
+		return
+	var wanted: float = atan2(-travel.x, -travel.z)
+	if absf(angle_difference(_heading, wanted)) > deg_to_rad(130.0):
+		_reversal_time += delta
+		if _reversal_time < REVERSAL_DELAY:
+			return
+	_reversal_time = 0.0
+	_heading = wanted
+
+
 func _snap_to_target() -> void:
 	_target_transform = target.get_global_transform_interpolated()
+	_wild = false
+	wild_weight = 0.0
+	_air_time = 0.0
+	_fall_speed = 0.0
+	shake_strength = 0.0
+	_reveal = 0.0
 	_update_heading(_target_transform.basis)
 	global_position = _target_transform.origin
 	rotation = Vector3(0.0, _heading, 0.0)
@@ -171,11 +288,14 @@ func _protect_camera(delta: float) -> void:
 		return
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var focus: Vector3 = _target_transform.origin + Vector3.UP * FOCUS_HEIGHT
+	var wide: float = smoothstep(0.0, 1.0, wild_weight)
 	var shortening: float = 1.0 - LIFT_SHORTENING * clampf(_lift / maxf(max_lift, 0.01), 0.0, 1.0)
 	var offset := Vector3(_rest_offset.x, _rest_offset.y, _rest_offset.z * shortening)
+	offset.z *= 1.0 + wild_distance * wide
+	offset.y += wild_height * wide
 	# Em aclive o braço gira para baixo atrás da van e o olhar sobe pela rampa: a lente mostra o
 	# caminho e o fim da subida em vez do teto. Sem aclive à frente, nada muda.
-	_climb = lerpf(_climb, _climb_target(space), 1.0 - exp(-climb_response * delta))
+	_climb = lerpf(_climb, _climb_target(space) * (1.0 - wide), 1.0 - exp(-climb_response * delta))
 	offset = Basis(Vector3.RIGHT, _climb) * offset
 	var desired: Vector3 = global_transform * offset
 
@@ -191,24 +311,64 @@ func _protect_camera(delta: float) -> void:
 	var speed: float = lift_rise_speed if needed > _lift else lift_fall_speed
 	_lift = lerpf(_lift, needed, 1.0 - exp(-speed * delta))
 	var position_now: Vector3 = desired + Vector3.UP * _lift
+	position_now.y += _update_reveal(space, position_now, delta)
 
 	var boom: float = 1.0
 	var hit: Dictionary = _cast(space, focus, position_now)
 	if not hit.is_empty():
 		var length: float = focus.distance_to(position_now)
 		boom = clampf((focus.distance_to(hit.position) - 0.35) / maxf(length, 0.01), MIN_BOOM, 1.0)
-	# Encurta na hora (nunca atravessa) e volta ao comprimento normal sem pressa.
-	_boom = boom if boom < _boom else lerpf(_boom, boom, 1.0 - exp(-lift_fall_speed * delta))
+	# Encurta na hora (nunca atravessa) e volta ao comprimento normal sem pressa. Na acrobacia o
+	# encurtamento é amortecido: pedras passando não dão solavancos.
+	if boom < _boom:
+		_boom = lerpf(_boom, boom, maxf(1.0 - wide, 1.0 - exp(-10.0 * delta)))
+	else:
+		_boom = lerpf(_boom, boom, 1.0 - exp(-lift_fall_speed * delta))
 	position_now = focus.lerp(position_now, _boom)
 	position_now.y = maxf(position_now.y, _ground_below(space, position_now, ceiling) + ground_clearance * 0.6)
 
 	var ahead: float = climb_look_ahead * _climb / maxf(deg_to_rad(climb_max_angle), 0.01)
 	var look: Vector3 = global_transform * (_rest_look + Vector3(0.0, ahead * tan(_climb), -ahead))
+	if wide > 0.0:
+		look = look.lerp(_stunt_look(space, ceiling), wide)
 	var flat: float = Vector2(look.x - position_now.x, look.z - position_now.z).length()
 	var pitch: float = clampf(atan2(look.y - position_now.y, maxf(flat, 0.5)), -1.25, 0.6)
+	if shake_strength > 0.0:
+		var decay: float = exp(-8.0 * _shake_time)
+		position_now.y -= landing_drop * shake_strength * decay * sin(18.0 * _shake_time + 0.6)
+		pitch -= deg_to_rad(landing_tilt) * shake_strength * decay * sin(24.0 * _shake_time)
+		if decay < 0.01:
+			shake_strength = 0.0
 	_camera.global_transform = Transform3D(
 		Basis(Vector3.UP, rotation.y) * Basis(Vector3.RIGHT, pitch), position_now
 	)
+
+
+# Na acrobacia o olhar vai um pouco à frente do deslocamento e desce na direção do pouso.
+func _stunt_look(space: PhysicsDirectSpaceState3D, ceiling: float) -> Vector3:
+	var origin: Vector3 = _target_transform.origin
+	var body := target as RigidBody3D
+	var lead := Vector3.ZERO
+	if body != null:
+		lead = (Vector3(body.linear_velocity.x, 0.0, body.linear_velocity.z) * 0.16).limit_length(4.0)
+	var floor_y: float = _ground_below(space, origin + lead, ceiling)
+	var drop: float = clampf((origin.y - floor_y) * 0.3, 0.0, 3.0) if floor_y != -INF else 0.0
+	return origin + lead + Vector3.UP * (0.6 - drop)
+
+
+# Se relevo ou pedra escondem a carroceria, sobe até enxergar (poucos raios, só quando preciso).
+func _update_reveal(space: PhysicsDirectSpaceState3D, position_now: Vector3, delta: float) -> float:
+	var wanted: float = 0.0
+	var body_point: Vector3 = _target_transform.origin + Vector3.UP * BODY_HEIGHT
+	if reveal_lift > 0.0 and not _cast(space, body_point, position_now).is_empty():
+		wanted = reveal_lift
+		for share: float in [0.35, 0.65]:
+			if _cast(space, body_point, position_now + Vector3.UP * reveal_lift * share).is_empty():
+				wanted = reveal_lift * share
+				break
+	var speed: float = 5.0 if wanted > _reveal else 1.4
+	_reveal = lerpf(_reveal, wanted, 1.0 - exp(-speed * delta))
+	return _reveal
 
 
 # Giro desejado do braço, em radianos, pelo relevo à frente. Medido no chão, e não na inclinação

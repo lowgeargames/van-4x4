@@ -3,6 +3,8 @@ render_mode specular_disabled;
 // WP-03C · Rochas. Textura do pack dessaturada para cinza quente, musgo nas faces voltadas para cima
 // (em parte das rochas) e poeira de terra na base, para assentar a pedra no chão.
 
+#include "res://assets/environment/serra/shaders/see_through.gdshaderinc"
+
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(0.88, 0.86, 0.80);
 uniform vec3 moss : source_color = vec3(0.34, 0.46, 0.19);
@@ -28,6 +30,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (see_through_hidden(VERTEX, VIEW_MATRIX, PROJECTION_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 t = texture(tex, UV).rgb;
 	float lum = dot(t, vec3(0.299, 0.587, 0.114));
 	vec3 col = mix(t, vec3(lum), 0.6) * tint * 1.3;

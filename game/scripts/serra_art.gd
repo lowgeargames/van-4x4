@@ -17,6 +17,10 @@ const QUATERNIUS := "res://assets/environment/quaternius_nature/"
 @export var tree_variety: bool = true
 @export var roadside_dressing: bool = true
 @export var installations: bool = true
+@export_category("Janela de visão")
+@export var van_path: NodePath = ^"../VanPrototype"
+## Dissolve copas, troncos e pedras que ficam entre a câmera e a van (0 desliga).
+@export_range(0.0, 1.0) var see_through: float = 1.0
 
 # Instalações geradas por tools/art/build_serra_installations.gd, cada uma sobre o seu pátio.
 const SITES := {
@@ -60,6 +64,10 @@ var _foliage_shader: Shader
 var _bark_shader: Shader
 var _rock_shader: Shader
 var _noise: ImageTexture
+# Materiais que abrem a janela de visão e a van que ela acompanha.
+var _see_materials: Array[ShaderMaterial] = []
+var _van: Node3D
+var _focus := Vector3(INF, INF, INF)
 
 
 # Ruído sem emendas partilhado por terreno, serra distante e água. Semente fixa: igual em toda máquina.
@@ -77,6 +85,7 @@ func _noise_texture() -> ImageTexture:
 
 
 func _ready() -> void:
+	set_process(false)
 	world = get_node_or_null(world_path) as Node3D
 	if world == null:
 		push_error("SerraArt: mundo não encontrado em " + str(world_path))
@@ -99,6 +108,19 @@ func _ready() -> void:
 	if roadside_dressing:
 		dressing.dress_roads(self, world)
 	_place_workshop()
+	_van = get_node_or_null(van_path) as Node3D
+	set_process(_van != null)
+
+
+func _process(_delta: float) -> void:
+	var focus: Vector3 = _van.get_global_transform_interpolated().origin + Vector3.UP * 0.5
+	# Parada, não há o que atualizar.
+	if focus.distance_squared_to(_focus) < 0.01:
+		return
+	_focus = focus
+	var value := Vector4(focus.x, focus.y, focus.z, see_through)
+	for material: ShaderMaterial in _see_materials:
+		material.set_shader_parameter("see_focus", value)
 
 
 func _style_terrain() -> void:
@@ -198,6 +220,7 @@ func _golden_mesh(model: String) -> Mesh:
 			var gold := leaf.duplicate() as ShaderMaterial
 			gold.set_shader_parameter("autumn_force", 0.92)
 			mesh.surface_set_material(i, gold)
+			_see_materials.append(gold)
 	_styled[model] = mesh
 	return mesh
 
@@ -214,6 +237,7 @@ func _material_for(source: Material, box: AABB) -> Material:
 		bark.set_shader_parameter("tex", texture)
 		bark.set_shader_parameter("mesh_height", box.size.y)
 		bark.set_shader_parameter("wind", 0.011)
+		_see_materials.append(bark)
 		return bark
 	if kind == "Mushrooms":
 		# Mesmo shader dos troncos, parado. O material padrão do pack só compilaria quando o primeiro
@@ -223,6 +247,7 @@ func _material_for(source: Material, box: AABB) -> Material:
 		cap.set_shader_parameter("tex", texture)
 		cap.set_shader_parameter("tint", Color(0.9, 0.86, 0.8))
 		cap.set_shader_parameter("wind", 0.0)
+		_see_materials.append(cap)
 		return cap
 	if kind == "Rocks" or kind == "PathRocks":
 		var rock := ShaderMaterial.new()
@@ -230,6 +255,7 @@ func _material_for(source: Material, box: AABB) -> Material:
 		rock.set_shader_parameter("tex", texture)
 		rock.set_shader_parameter("mesh_min_y", box.position.y)
 		rock.set_shader_parameter("mesh_height", box.size.y)
+		_see_materials.append(rock)
 		return rock
 	var preset: String = ""
 	match kind:
@@ -250,6 +276,7 @@ func _material_for(source: Material, box: AABB) -> Material:
 	var values: Dictionary = FOLIAGE[preset]
 	for key: String in values:
 		leaf.set_shader_parameter(key, values[key])
+	_see_materials.append(leaf)
 	return leaf
 
 
@@ -281,9 +308,11 @@ func _collect_warmup(place: Node3D, seen: Dictionary) -> void:
 		var key: Array = ["texto"]
 		var mesh_node := visual as MeshInstance3D
 		if mesh_node != null:
-			var material: Material = mesh_node.material_override
-			var shared: Variant = (material as ShaderMaterial).shader if material is ShaderMaterial else material
-			key = [shared, mesh_node.cast_shadow]
+			# O programa gráfico é do shader quando houver; senão, do próprio material.
+			var program: Resource = mesh_node.material_override
+			if program is ShaderMaterial:
+				program = (program as ShaderMaterial).shader
+			key = [program, mesh_node.cast_shadow]
 		if not seen.has(key):
 			seen[key] = true
 			warmup_nodes.append(visual)

@@ -7,8 +7,8 @@ var _active: bool = false
 var _data: Dictionary = {
 	"elapsed_time": 0.0, "distance": 0.0, "jumps": 0,
 	"longest_jump": 0.0, "longest_air_time": 0.0, "total_air_time": 0.0,
-	"pitch_rotations": 0, "roll_rotations": 0, "rotations": 0,
-	"clean_landings": 0, "brutal_landings": 0, "rollovers": 0,
+	"pitch_rotations": 0, "roll_rotations": 0, "spin_rotations": 0, "rotations": 0,
+	"sequences": 0, "best_combo": 0, "clean_landings": 0, "brutal_landings": 0, "rollovers": 0,
 	"trees_broken": 0, "points": 0, "stars": 0,
 	"crates_hit": 0, "barrels_hit": 0, "cones_hit": 0, "props_hit": 0,
 	"tree_points": 0, "prop_points": 0, "total_points": 0,
@@ -56,12 +56,16 @@ func record_stunt(result: Dictionary) -> void:
 	# session_stars cresce em toda façanha válida (ao menos uma estrela).
 	# Serve como sequência do monitor único, sem criar outro contador nele.
 	_last_stars = int(result.session_stars)
-	_data.jumps += 1
-	_data.longest_jump = maxf(_data.longest_jump, result.distance)
-	_data.longest_air_time = maxf(_data.longest_air_time, result.air_time)
+	# Uma sequência pode ter vários voos (ou nenhum, num capotamento em terra).
+	_data.sequences += 1
+	_data.best_combo = maxi(_data.best_combo, result.feats)
+	_data.jumps += result.jumps
+	_data.longest_jump = maxf(_data.longest_jump, result.longest_jump)
+	_data.longest_air_time = maxf(_data.longest_air_time, result.longest_air_time)
 	_data.total_air_time += result.air_time
 	_data.pitch_rotations += result.pitch_rotations
 	_data.roll_rotations += result.roll_rotations
+	_data.spin_rotations += result.spin_rotations
 	_data.rotations += result.rotations
 	match result.landing:
 		StuntMonitor.Landing.CLEAN: _data.clean_landings += 1

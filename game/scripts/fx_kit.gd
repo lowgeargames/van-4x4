@@ -16,7 +16,7 @@ enum Motion { DRIFT, TUMBLE, DART }
 
 # ---------------------------------------------------------------- emissores
 
-static func emitter(label: String, amount: int, lifetime: float, mesh: Mesh, process: ParticleProcessMaterial) -> GPUParticles3D:
+static func emitter(label: String, amount: int, lifetime: float, mesh: Mesh, motion_material: ParticleProcessMaterial) -> GPUParticles3D:
 	var node := GPUParticles3D.new()
 	node.name = label
 	node.amount = amount
@@ -30,7 +30,7 @@ static func emitter(label: String, amount: int, lifetime: float, mesh: Mesh, pro
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# As partículas ficam no mundo enquanto o emissor segue: a caixa precisa cobrir o rastro.
 	node.visibility_aabb = AABB(Vector3(-50, -14, -50), Vector3(100, 28, 100))
-	node.process_material = process
+	node.process_material = motion_material
 	node.draw_pass_1 = mesh
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	node.add_to_group(WARMUP_GROUP)

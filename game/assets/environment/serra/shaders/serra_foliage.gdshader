@@ -4,6 +4,8 @@ render_mode cull_disabled, specular_disabled;
 // A cor de cada instância vem do hash da posição do MultiMesh: mesma paleta para a malha inteira,
 // com matizes de verde variados e manchas outonais (amarelo/laranja) agrupadas pelo mesmo campo do terreno.
 
+#include "res://assets/environment/serra/shaders/see_through.gdshaderinc"
+
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_alpha = true;
 uniform float tex_mean = 1.0;
@@ -44,6 +46,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (see_through_hidden(VERTEX, VIEW_MATRIX, PROJECTION_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 t = texture(tex, UV);
 	if (use_alpha) {
 		ALPHA = t.a;

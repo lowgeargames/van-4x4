@@ -36,7 +36,9 @@ func present(final_results: Dictionary) -> void:
 	_title.add_theme_font_size_override("font_size", 54)
 	_subtitle.text = "O VALE VOLTOU A TER ÁGUA · %d/%d ETAPAS" % [_results.get("services_completed", 0), _results.get("services_total", 0)]
 	var seconds: int = int(_results.get("elapsed_time", 0.0))
-	_entries.elapsed_time.label.text = "%d min %02d s" % [seconds / 60, seconds % 60] if seconds >= 60 else "%d s" % seconds
+	# Minutos inteiros de propósito: o resto vai para os segundos.
+	var minutes: int = floori(seconds / 60.0)
+	_entries.elapsed_time.label.text = "%d min %02d s" % [minutes, seconds % 60] if minutes > 0 else "%d s" % seconds
 	var meters: float = _results.get("distance", 0.0)
 	_entries.distance.label.text = ("%.2f km" % (meters / 1000.0)).replace(".", ",") if meters >= 1000.0 else "%d m" % roundi(meters)
 	for key: String in ["elapsed_time", "distance"]:
@@ -74,10 +76,13 @@ func _cancel_animation() -> void:
 
 # Só façanhas que o monitor validou durante o atendimento.
 static func _describe_feat(results: Dictionary) -> String:
-	if int(results.get("jumps", 0)) <= 0:
-		return ""
-	var text: String = ("Maior salto: %.1f m" % results.get("longest_jump", 0.0)).replace(".", ",")
+	var parts := PackedStringArray()
+	if int(results.get("jumps", 0)) > 0:
+		parts.append(("Maior salto: %.1f m" % results.get("longest_jump", 0.0)).replace(".", ","))
 	var rotations: int = results.get("rotations", 0)
 	if rotations > 0:
-		text += " · 1 giro" if rotations == 1 else " · %d giros" % rotations
-	return text
+		parts.append("1 giro" if rotations == 1 else "%d giros" % rotations)
+	var combo: int = results.get("best_combo", 0)
+	if combo >= 2:
+		parts.append("melhor combo: %d façanhas" % combo)
+	return " · ".join(parts)

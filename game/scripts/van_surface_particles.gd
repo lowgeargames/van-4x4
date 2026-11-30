@@ -190,7 +190,8 @@ func _update_wheel(wheel: Dictionary, delta: float, velocity: Vector3, speed: fl
 		_stop(wheel, delta)
 		return Vector2.ZERO
 	if wheel.air_time > 0.15 and wheel.fall > LANDING_SPEED:
-		wheel.landing = 0.22
+		# Pouso mais forte levanta a nuvem por mais tempo.
+		wheel.landing = lerpf(0.15, 0.45, clampf((wheel.fall - LANDING_SPEED) / 12.0, 0.0, 1.0))
 	wheel.air_time = 0.0
 
 	var ground: int = _ground_at(point)

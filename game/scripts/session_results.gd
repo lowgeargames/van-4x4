@@ -40,6 +40,7 @@ func _ready() -> void:
 	var spins := _row(_feats)
 	_metric(spins, "pitch_rotations", "GIROS FRONTAIS", "", 1.15, 32)
 	_metric(spins, "roll_rotations", "GIROS LATERAIS", "", 1.27, 32)
+	_metric(spins, "spin_rotations", "GIROS NO AR", "", 1.39, 32)
 	var landings := _row(_feats)
 	_metric(landings, "clean_landings", "POUSOS LIMPOS", "", 1.56, 32)
 	_metric(landings, "brutal_landings", "POUSOS BRUTAIS", "", 1.68, 32)

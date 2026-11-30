@@ -17,7 +17,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **30/11/2026 · Responsável:** WP-03E e WP-04A commitados.
 - **30/11/2026 · Claude Code local · Redesign visual da van LG-01 implementado e conferido por capturas na Godot 4.7.2. Aguarda aprovação artística; sem commit.** [Handoff](#handoff-do-redesign-da-van)
 - **30/11/2026 · Responsável:** redesign da van aprovado.
-- **30/11/2026 · Claude Code local · WP-04B (game feel e efeitos) implementado e testado com a Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-04B](#handoff-do-wp-04b)
+- **30/11/2026 · Claude Code local · WP-04B (game feel e efeitos) implementado e testado com a Godot 4.7.2.** [Handoff do WP-04B](#handoff-do-wp-04b)
+- **30/11/2026 · Responsável:** WP-04B aprovado e commitado (`6d68a69`).
+- **30/11/2026 · Claude Code local · WP-04C (câmera, façanhas e combos) implementado e testado por automação com a Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-04C](#handoff-do-wp-04c)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -35,7 +37,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-03E plantão | **Implementado e testado por automação na Godot; playtest humano pendente.** Plantão completo de três etapas, entrada principal do menu. |
 | WP-04A dirigibilidade | **Implementado e testado por automação na Godot; sensação de condução pendente do playtest.** Física da van e quebra de árvores. |
 | Visual da van | Aprovado pelo responsável. Carroceria, rodas, rack, emblema, plaqueta e escapamento. |
-| WP-04B game feel | **Implementado e testado por roteiro focal na Godot; sensação pendente do playtest.** Rodas, lama, água, escapamento, velocidade, campo de visão e árvores. |
+| WP-04B game feel | Aprovado pelo responsável (`6d68a69`). Rodas, lama, água, escapamento, velocidade, campo de visão e árvores. |
+| WP-04C câmera e façanhas | **Implementado e testado por automação na Godot; sensação pendente do playtest.** Câmera de acrobacia, janela de visão, sequências até o fim, combos, impacto de pouso e três warnings. |
 
 ## WP-02: o que existe
 
@@ -991,3 +994,134 @@ Aprovação artística do responsável e eventuais ajustes de forma ou cor. Nenh
 ### Próximo passo
 
 Playtest do roteiro acima e um ajuste de calibração. Nenhum outro pacote foi iniciado.
+
+## Handoff do WP-04C
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2, Compatibility, RX 9070 XT).** Branch `feat/demo-world-redesign`, a partir de `6d68a69` (árvore limpa). Editor aberto: importação e testes em cópias isoladas; **recarregar o projeto antes de jogar**. Física da van, modelo, terreno, instalações, menus e áudio não foram tocados.
+
+### Causas dos problemas do vídeo (playtest de 30/11)
+
+- **Pontuação no meio do tombo:** o monitor concedia o resultado 0,8–1,2 s depois do primeiro contato confirmado. Raspar a carroceria contava como chão, então a nota saía com a van ainda rolando ou de cabeça para baixo, e a decolagem seguinte abria outra sequência. Giros só valiam no ar e o giro horizontal não contava.
+- **Van escondida na mata:** as copas não têm colisão e os troncos são ignorados pela câmera de propósito; nada impedia a folhagem de cobrir a tela.
+- **Van escondida por pedra:** havia uma única linha de visão, 1,2 m acima da van; a carroceria podia sumir com essa linha livre.
+- **Enquadramento instável:** o rumo seguia a carroceria sempre que ela ficava momentaneamente de pé, sem afastamento em saltos.
+
+### Câmera
+
+| Situação | Comportamento |
+|---|---|
+| Condução normal | acompanhamento, relevo, subidas e FOV como antes; as duas linhas "Obstáculo" e "Mata" também atuam |
+| Entrada na acrobacia | 0,3 s no ar, tombada ou girando forte; transição de 0,45 s |
+| Durante | horizonte sempre nivelado; rumo segue o **deslocamento** (acima de 5 m/s; inversão só se durar 0,6 s), girando no máximo 100°/s; braço 50% mais longo e 1,8 m mais alto; olhar um pouco à frente e na direção do pouso |
+| Obstáculo | relevo ou pedra escondendo a carroceria: sobe até 6 m; se ainda cortar, encurta o braço (amortecido na acrobacia) |
+| Mata e pedras à frente | copas, troncos, cogumelos e pedras entre a lente e a van se dissolvem em pontilhado (`see_through.gdshaderinc`); **vale também na condução normal**; sombras ficam inteiras |
+| Saída | 0,5 s de pé, apoiada e sem girar; volta em 1,4 s |
+| R e resgate | encaixe imediato, como antes |
+| Pouso | mergulho curto (até 0,4 m e 1,8°), proporcional à queda entre 6 e 18 m/s, some em ~0,4 s; pousos seguidos em menos de 1,2 s saem a 35% |
+
+A nuvem de poeira das rodas no pouso agora dura de 0,15 a 0,45 s conforme a queda (antes 0,22 s fixos).
+
+### Sequências: início, continuidade e fim
+
+- **Armar:** 0,25 s de pé com pelo menos duas rodas apoiando carga.
+- **Começa** ao sair do chão ou ao tombar a 4 m/s ou mais.
+- **Continua** por quiques, toques curtos, novos saltos, capotamentos no chão e derrapagem até a recuperação.
+- **Termina** no que vier primeiro: 1,1 s sob controle (até 35°, duas rodas carregadas, pouco giro) · 1,0 s quase parada em qualquer posição · 3 s sem voo, giro, tombo ou pancada · teto de 40 s.
+- **Uma única vez.** Para abrir outra, a van precisa voltar às rodas: presa ou desvirada devagar, nada conta.
+- **R, resgate ou congelamento:** em pleno voo, descarta; depois de já ter tocado o chão, concede o que foi feito, **sem** bônus de recuperação.
+
+### Contagem e pontos
+
+- **Salto:** voo de 0,35 s ou mais com giro completo, ou 3 m com 0,55 s sem tocar nada. Toque de menos de 0,12 s não divide o voo.
+- **Capotamento e mortal:** volta de 330° ou mais, no ar ou rolando no chão. **Giro horizontal:** só no ar. Os ângulos vêm da diferença de orientação (sem Euler) e volta incompleta zera quando a van assenta.
+- **Distância e tempo:** só dos saltos válidos.
+- **Pontos:** (metros × 10 + segundos no ar × 50 + capotamentos e mortais × 400 + giros × 300) × combo + pouso (150 limpo ou firme, 100 brutal ou capotou) + 250 "AINDA DE PÉ" (duas façanhas ou mais, terminando de pé).
+- **Combo:** façanhas = saltos + voltas; multiplicador 1 + 0,5 por façanha extra, até 4.
+- **Estrelas:** 2 a partir de 350 pontos, 3 a partir de 900 (limites mantidos).
+- **Tela:** pontos provisórios, chamada da última façanha (SALTO, SALTO INSANO a partir de 30 m, CAPOTAMENTO, MORTAL, GIRO COMPLETO), distância, tempo, contagem e combo; no fim, resultado animado, mais demorado em combos grandes. O relatório do plantão passou a mostrar giros e melhor combo; o do protótipo ganhou o contador de giros no ar.
+
+### Warnings
+
+| Aviso | Correção |
+|---|---|
+| `fx_kit.gd:19` SHADOWED_VARIABLE | parâmetro `process` renomeado para `motion_material` |
+| `serra_art.gd:285` INCOMPATIBLE_TERNARY | escolha entre shader e material escrita com tipo `Resource` |
+| `plantao_results.gd:39` INTEGER_DIVISION | o truncamento é desejado (minutos inteiros): `floori` explícito |
+
+### Parâmetros
+
+| Onde | Parâmetros |
+|---|---|
+| `StuntRewards/StuntMonitor` | grupos Voo, Fim da sequência, Giros, Pouso e Pontuação (`control_window`, `rest_window`, `idle_limit`, `maximum_duration`, `points_*`, `combo_step`, `maximum_multiplier`, `recovery_bonus`, estrelas…) |
+| `CameraRig` | `stunt_camera`, `wild_delay`, `wild_distance`, `wild_height`, `wild_turn_speed`, `wild_return_time`, `reveal_lift`, `landing_shake`, `landing_speed_range`, `landing_drop`, `landing_tilt` |
+| `ArtLayer` (Serra) | `see_through` (0 desliga a janela de visão), `van_path` |
+| `StuntRewards` | `result_duration` |
+
+Removidos do monitor: `landing_observation_time`, `landing_timeout` e os `stable_*` (nenhuma cena os alterava).
+
+### Testes executados (automação, na Godot)
+
+- Importação sem erros nem avisos.
+- Novo `tests/stunt_sequence_test.gd` (amostras sintéticas, headless): 41/0. Condução normal, salto, quiques, segundo salto, tombo até parar invertida, balanço preso, giro e mortal, zerinho, desvirar parado, R no ar e após o toque, reposicionamento e tombo sem fim.
+- `smoke_test` e `plantao_test`: 0 falhas, sem `ERROR` nem `WARNING`.
+- **Warnings:** 47 scripts recarregados na cópia de teste com 13 tipos de aviso tratados como erro, nenhum reprovado. Controle: as versões anteriores dos três arquivos são reprovadas exatamente nas linhas do print.
+- **Cenários focais com janela** (script fora do repositório; a van é posta no ponto e lançada com velocidade e giro iniciais):
+  - Plano, subida e descida do circuito: nenhum resultado nem painel; câmera sem modo de acrobacia nem balanço.
+  - Salto simples: um resultado (12,3 m, 0,8 s, pouso suave); câmera afasta e volta.
+  - Três quedas de encosta (até 126 m, três saltos, dois capotamentos): um resultado cada, só depois de controlar ou parar; van sempre na tela, sem relevo ou pedra no caminho e sem salto de câmera (máximo 0,33 m num quadro, sem capturas).
+  - Duas quedas na mata fechada: van visível nas 32 capturas. Na versão anterior, a mesma queda tem um quadro inteiro coberto pela folhagem.
+  - Parada invertida: um resultado "capotou"; 9 s tentando sair não deram nada; R não pontuou.
+  - R no ar: sequência descartada, zero pontos, painel e câmera normalizados.
+  - Plantão a 1920 × 1080: painel de façanhas sem sobrepor objetivo nem velocímetro.
+- Não repetidos neste pacote: trajetos completos, `driving_feel_test`, terreno e exportação.
+
+### Desempenho (1920 × 1080, VSync desligado, van parada, duas rodadas alternadas)
+
+| Ponto | P95 antes (1 / 2) | P95 depois |
+|---|---|---|
+| Mata A | 2,63 / 2,77 ms | 2,12 / 2,15 ms |
+| Mata B | 2,18 / 3,20 | 1,88 / 1,94 |
+| Estrada | 3,39 / 4,06 | 2,30 / 2,27 |
+
+Mesmas chamadas de desenho. A diferença a favor está na variação da máquina; o que vale é não haver regressão medida. Custo novo: um raio por quadro na câmera (até três quando a visão está cortada, mais um na acrobacia) e um teste de descarte por fragmento nos três shaders.
+
+### Capturas reais
+
+![Câmera na mata](wp04c/01-camera-na-mata.jpg)
+![Plantão durante e no resultado](wp04c/02-plantao.jpg)
+
+### Limitações e pendências
+
+- Sensação, conforto e calibração dos pontos **não validados por pessoas**.
+- Combos longos passam de 3.000 pontos; as três estrelas ficaram fáceis em quedas de montanha.
+- A janela de visão aparece como pontilhado em folhas perto da van ou da lente. Terreno e construções não se dissolvem.
+- Máquina modesta não medida: o descarte nos shaders de tronco e pedra pode custar mais em GPU fraca. Primeiro corte: `see_through = 0` (não remove o custo do `discard`, só o efeito).
+- Terminada a acrobacia, a câmera normal volta a seguir a carroceria; se a van ainda estiver virando, o giro pode ser rápido (medido até 136°/s).
+- Escorregão longo sem tombar encerra a sequência após 3 s.
+- Giro horizontal no chão não pontua (decisão: evitar zerinho como fonte de pontos).
+
+### Roteiro de playtest (curto)
+
+1. Recarregar o projeto, F5 → `Explorar a Serra`.
+2. Dirigir 2 min normalmente, com subidas, descidas e solavancos: nenhum painel deve aparecer e a câmera deve parecer a de antes. O pontilhado na folhagem incomoda?
+3. Salto pequeno e salto grande: afastamento, balanço de pouso e valor do resultado.
+4. Descer a montanha a toda e capotar entre árvores: a van fica à vista? A nota só sai quando tudo acaba? Há enjoo ou tranco?
+5. Terminar de cabeça para baixo: esperar o resultado, tentar sair e apertar R.
+6. Apertar R no meio de um salto: nada deve pontuar.
+7. F5 → `Plantão da Serra`: saltar com o objetivo na tela e conferir o relatório final.
+8. Anotar: pontos e estrelas generosos ou avaros, espera para o resultado (1,1 s) e força do balanço.
+
+### Arquivos do WP-04C
+
+`game/scripts/{camera_follow,stunt_monitor,stunt_reward_ui,session_stats,session_results,plantao_results,serra_art,fx_kit,van_surface_particles}.gd` · `game/assets/environment/serra/shaders/{serra_bark,serra_foliage,serra_rock}.gdshader` · novos: `see_through.gdshaderinc` e `.uid`, `game/tests/stunt_sequence_test.gd` e `.uid` · `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/wp04c/`.
+
+### Commits sugeridos
+
+1. `fix(fx): rename parameter shadowing a method` — `game/scripts/fx_kit.gd`
+2. `feat(stunts): score whole sequences with spins and combos` — `game/scripts/{stunt_monitor,stunt_reward_ui,session_stats,session_results,plantao_results}.gd`, `game/tests/stunt_sequence_test.gd` e `.uid`
+3. `feat(camera): follow stunts, keep the van visible and add landing feedback` — `game/scripts/{camera_follow,serra_art,van_surface_particles}.gd`, os três `.gdshader`, `see_through.gdshaderinc` e `.uid`
+4. `docs: record WP-04C` — `docs/`
+
+### Próximo passo
+
+Playtest do roteiro acima e calibração. Nenhum outro pacote foi iniciado.

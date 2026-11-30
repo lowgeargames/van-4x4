@@ -34,10 +34,13 @@ const MESSAGES: Dictionary = {
 		"ATERRISSAGEM CINEMATOGRÁFICA!", "CADÊ O LADO DE CIMA?!",
 	],
 }
-const LANDING_LABELS: Array[String] = ["POUSO LIMPO", "POUSO BRUTAL", "CAPOTAMENTO"]
-const LANDING_TYPE_LABELS: Array[String] = ["POUSO SUAVE", "POUSO FIRME", "POUSO BRUTAL", "CAPOTAMENTO"]
+const LANDING_TYPE_LABELS: Array[String] = ["POUSO SUAVE", "POUSO FIRME", "POUSO BRUTAL", "CAPOTOU"]
+# Chamada da façanha recém-concluída durante a sequência.
+const FEAT_TITLES: Dictionary = {&"jump": "SALTO!", &"roll": "CAPOTAMENTO!", &"pitch": "MORTAL!", &"spin": "GIRO COMPLETO!"}
+## A partir desta distância o salto ganha a chamada maior, em metros.
+const BIG_JUMP: float = 30.0
 
-@export_range(1.0, 5.0, 0.1) var result_duration: float = 2.5
+@export_range(1.0, 5.0, 0.1) var result_duration: float = 2.8
 @export var show_session_total: bool = true
 @export var mission_panel_path: NodePath = NodePath("../RepairAntenna/MissionUI/Panel")
 @export var objective_marker_path: NodePath = NodePath("../ObjectiveUI/ObjectiveMarker")
@@ -46,6 +49,7 @@ const LANDING_TYPE_LABELS: Array[String] = ["POUSO SUAVE", "POUSO FIRME", "POUSO
 const RewardArt = preload("res://scripts/stunt_reward_art.gd")
 var _tween: Tween
 var _spin_tween: Tween
+var _shown_serial: int = -1
 var _generation: int = 0
 var _mode: String = "hidden"
 var _placed: bool = false
@@ -70,7 +74,7 @@ func _ready() -> void:
 		var control := get_node_or_null(path) as Control
 		if control != null:
 			_protected_controls.append(control)
-	_monitor.flight_updated.connect(_show_flight)
+	_monitor.sequence_updated.connect(_show_sequence)
 	_monitor.flight_cancelled.connect(_hide_reward)
 	_monitor.stunt_landed.connect(_show_result)
 	_panel.resized.connect(_update_pivot)
@@ -152,6 +156,7 @@ func _stop_animation() -> void:
 	_panel.scale = Vector2.ONE
 	_panel.modulate = Color.WHITE
 	_distance.scale = Vector2.ONE
+	_title.scale = Vector2.ONE
 	_stats.scale = Vector2.ONE
 	_burst.hide()
 	_burst.scale = Vector2.ONE
@@ -171,39 +176,65 @@ func _begin_presentation(mode: String) -> void:
 	set_process(true)
 
 
-func _show_flight(distance: float, air_time: float, pitch_rotations: int, roll_rotations: int) -> void:
+## Sequência em andamento: pontuação provisória, a última façanha e o combo.
+func _show_sequence(preview: Dictionary) -> void:
 	var entering: bool = _mode != "flight"
 	if entering:
 		_begin_presentation("flight")
-		_title.text = "SALTO!"
+		_shown_serial = -1
 		_stars.hide()
 		_total.hide()
-		_landing.hide()
 		_distance.add_theme_font_size_override("font_size", 60)
-		_stats.text = ""
-		_stats.set_meta("spins", "")
-	var spins := PackedStringArray()
-	if roll_rotations > 0:
-		spins.append("1 GIRO LATERAL" if roll_rotations == 1 else "%d GIROS LATERAIS" % roll_rotations)
-	if pitch_rotations > 0:
-		spins.append("1 GIRO FRONTAL" if pitch_rotations == 1 else "%d GIROS FRONTAIS" % pitch_rotations)
-	var secondary: String = ("%.1f s" % air_time).replace(".", ",")
-	if not spins.is_empty():
-		secondary += " · " + " · ".join(spins)
-	# Tempo cresce sem disparar o pulso; apenas novos contadores de giro o fazem.
-	var changed: bool = not spins.is_empty() and _stats.get_meta("spins", "") != " · ".join(spins)
-	_stats.set_meta("spins", " · ".join(spins))
-	_stats.text = secondary
-	_stats.modulate = Color("65d6be") if not spins.is_empty() else Color("fff3d6")
-	_distance.text = ("%.1f m" % distance).replace(".", ",")
-	if changed:
+	var changed: bool = preview.feat_serial != _shown_serial
+	_shown_serial = preview.feat_serial
+	_set_display_points(preview.points)
+	var jumping: bool = preview.airborne and preview.current_distance >= BIG_JUMP
+	if jumping:
+		_title.text = "SALTO INSANO!"
+	elif changed or entering:
+		_title.text = FEAT_TITLES.get(preview.last_feat, "SALTO!")
+		if preview.last_feat == &"jump" and preview.longest_jump >= BIG_JUMP:
+			_title.text = "SALTO INSANO!"
+	_stats.text = _describe(preview)
+	_stats.modulate = Color("fff3d6")
+	_landing.visible = preview.feats >= 2
+	_landing.text = _combo_text(preview)
+	_landing.modulate = Color("65d6be")
+	if changed and not entering:
 		if _spin_tween != null and _spin_tween.is_valid():
 			_spin_tween.kill()
-		_stats.scale = Vector2.ONE * 1.12
-		_spin_tween = create_tween()
-		_spin_tween.tween_property(_stats, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_distance.pivot_offset = _distance.size * 0.5
+		_distance.scale = Vector2.ONE * 1.18
+		_title.pivot_offset = _title.size * 0.5
+		_title.scale = Vector2.ONE * 1.15
+		_spin_tween = create_tween().set_parallel(true)
+		_spin_tween.tween_property(_distance, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_spin_tween.tween_property(_title, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if entering or changed:
 		_layout_presentation.call_deferred(_generation)
+
+
+# Distância e tempo de voo, saltos e giros da sequência.
+func _describe(data: Dictionary) -> String:
+	var distance: float = data.distance
+	var air: float = data.air_time
+	if data.get("airborne", false) and data.jumps == 0:
+		distance = data.current_distance
+	var parts := PackedStringArray()
+	if distance > 0.0:
+		parts.append(("%.1f m" % distance).replace(".", ","))
+	if air > 0.0:
+		parts.append(("%.1f s" % air).replace(".", ","))
+	if data.jumps >= 2:
+		parts.append("%d saltos" % data.jumps)
+	if data.rotations > 0:
+		parts.append("1 giro" if data.rotations == 1 else "%d giros" % data.rotations)
+	return " · ".join(parts)
+
+
+func _combo_text(data: Dictionary) -> String:
+	var multiplier: String = ("%.1f" % data.multiplier).trim_suffix(".0").replace(".", ",")
+	return "COMBO x%s · %d FAÇANHAS" % [multiplier, data.feats]
 
 
 func _set_display_points(value: float) -> void:
@@ -214,10 +245,16 @@ func _show_result(result: Dictionary) -> void:
 	_begin_presentation("result")
 	_title.text = _choose_message(result.stars)
 	_stats.modulate = Color("fff3d6")
-	_stats.text = ("%.1f m · %.1f s" % [result.distance, result.air_time]).replace(".", ",")
-	if result.rotations > 0:
-		_stats.text += " · 1 giro" if result.rotations == 1 else " · %d giros" % result.rotations
-	_landing.text = LANDING_TYPE_LABELS[result.landing_type] if result.has("landing_type") else LANDING_LABELS[result.landing]
+	_stats.text = _describe(result)
+	var ending := PackedStringArray()
+	if result.feats >= 2:
+		ending.append(_combo_text(result))
+	if result.recovery_bonus > 0:
+		ending.append("AINDA DE PÉ! +%d" % result.recovery_bonus)
+	else:
+		ending.append(LANDING_TYPE_LABELS[result.landing_type])
+	_landing.text = "\n".join(ending)
+	_landing.modulate = Color("65d6be") if result.recovery_bonus > 0 else Color("fff3d6")
 	_landing.show()
 	_distance.add_theme_font_size_override("font_size", 72)
 	_set_display_points(0)
@@ -257,7 +294,8 @@ func _show_result(result: Dictionary) -> void:
 		_tween.tween_property(_burst, "modulate:a", 1.0, 0.05).set_delay(0.4)
 		_tween.tween_property(_burst, "scale", Vector2.ONE * 1.45, 0.4).set_delay(0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(_burst, "modulate:a", 0.0, 0.35).set_delay(0.45)
-	var hold: float = maxf(result_duration, 1.2)
+	# Combos grandes ficam um pouco mais, para dar tempo de saborear.
+	var hold: float = maxf(result_duration, 1.2) + minf(result.feats * 0.2, 1.2)
 	_tween.tween_property(_panel, "modulate:a", 0.0, 0.3).set_delay(hold - 0.3)
 	_tween.chain().tween_callback(_hide_panel)
 	_layout_presentation.call_deferred(_generation)

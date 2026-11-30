@@ -3,6 +3,8 @@ render_mode specular_disabled;
 // WP-03C · Troncos. Textura do pack, tom mais quente e mesmo balanço do shader de folhagem
 // (mesma fórmula e mesmos parâmetros wind/mesh_height, para a copa não se soltar do tronco).
 
+#include "res://assets/environment/serra/shaders/see_through.gdshaderinc"
+
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0, 0.92, 0.80);
 uniform float wind = 0.012;
@@ -17,6 +19,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (see_through_hidden(VERTEX, VIEW_MATRIX, PROJECTION_MATRIX, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 t = texture(tex, UV).rgb;
 	ALBEDO = t * tint * COLOR.rgb * 1.1;
 	ROUGHNESS = 1.0;

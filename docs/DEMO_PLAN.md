@@ -141,7 +141,16 @@ Pedido do responsável (que aprovou Serra, plantão, WP-04A e a van): dirigir, d
 - **Entregue:** efeitos nas quatro rodas por superfície; lama e água expressivas, com impacto, esteira, barro e gotas na tela; fumaça e fogo do escapamento; linhas de velocidade nas bordas; campo de visão dinâmico; estilhaços de árvores e props; retoque no shader da represa.
 - **Fora do pacote:** física, suspensão, aderência, turbo e árvores (comportamento), mapa, carroceria, HUD, menu, resultados, façanhas, câmera em capotamentos e giros, áudio, clima, limpeza de legados e exportação.
 
-**Estado:** implementado e testado na Godot por roteiro focal; **aguarda playtest e aprovação da sensação**. [Handoff](DEMO_STATUS.md#handoff-do-wp-04b).
+**Estado:** aprovado pelo responsável em 30/11 (`6d68a69`). [Handoff](DEMO_STATUS.md#handoff-do-wp-04b).
+
+### WP-04C — Câmera, façanhas, combos e game feel · 30/11
+
+Pedido do responsável após playtest com vídeo: em saltos e capotamentos a câmera perdia a van e a nota saía antes de a queda acabar. Saltar, capotar e girar precisa ser visível e recompensador, sem realismo.
+
+- **Entregue:** câmera de acrobacia (segue o deslocamento, afasta, mostra o pouso) e janela de visão na mata; sequências que só terminam com controle, parada ou fim da ação; saltos, capotamentos, mortais e giros com combo e bônus de recuperação; painel com pontos provisórios; balanço de pouso proporcional; três warnings corrigidos; teste focal do monitor.
+- **Fora do pacote:** física, suspensão, dirigibilidade, modelo da van, terreno, instalações, menus, áudio, redesenho do HUD, recordes, economia e progressão.
+
+**Estado:** implementado e testado por automação na Godot; **aguarda playtest e calibração**. [Handoff](DEMO_STATUS.md#handoff-do-wp-04c).
 
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
