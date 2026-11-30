@@ -8,9 +8,8 @@ extends Node3D
 ##     sfx.play_landing(van.global_position, GameplaySfx.Landing.STRONG)
 ##     sfx.play_impact("crate", crate.global_position, 0.6)
 ##
-## As gravações ficam em res://audio/sfx/gameplay/<pasta>/ (ver EVENTS). Uma pasta vazia
-## significa "efeito ainda não aprovado": o pedido é ignorado em silêncio (devolve false),
-## nunca é substituído por um som falso.
+## Os sons ficam em res://audio/sfx/gameplay/<pasta>/ (ver EVENTS); desde o WP-05 são gerados por
+## tools/audio/build_audio_library.gd. Pasta vazia: o pedido é ignorado (devolve false).
 ##
 ## Variação e proteção (tudo em play_event):
 ##  - escolhe uma gravação alternativa, sem repetir a anterior quando há mais de uma;
@@ -31,7 +30,7 @@ const BASE_DIR: String = "res://audio/sfx/gameplay/"
 const EXTENSIONS: Array[String] = ["wav", "ogg", "mp3"]
 
 ## Vozes simultâneas do conjunto inteiro (players 3D reaproveitados; nada é criado em jogo).
-const POOL_SIZE: int = 8
+const POOL_SIZE: int = 12
 ## Variação máxima de pitch aceita, mesmo que um evento peça mais (±8%).
 const MAX_PITCH_VARIATION: float = 0.08
 ## Nível máximo final de qualquer voz (dB).
@@ -70,6 +69,27 @@ const EVENTS: Dictionary = {
 		"base_db": -4.0, "range_db": 10.0, "pitch": 0.05, "gain": 2.0, "voices": 3, "cooldown": 0.06},
 	"cone": {"folder": "cone", "label": "Cone plástico", "short": "CONE",
 		"base_db": -7.0, "range_db": 10.0, "pitch": 0.06, "gain": 2.0, "voices": 3, "cooldown": 0.05},
+	# WP-05: pancadas da van, sequência de árvores, água e lama (fora da grade do laboratório).
+	"rock": {"folder": "pedra", "label": "Pedra", "short": "PEDRA",
+		"base_db": -4.0, "range_db": 10.0, "pitch": 0.06, "gain": 1.5, "voices": 2, "cooldown": 0.1},
+	"metal": {"folder": "metal", "label": "Instalação", "short": "METAL",
+		"base_db": -5.0, "range_db": 10.0, "pitch": 0.06, "gain": 1.5, "voices": 2, "cooldown": 0.12},
+	"body": {"folder": "carroceria", "label": "Carroceria", "short": "LATARIA",
+		"base_db": -5.0, "range_db": 10.0, "pitch": 0.07, "gain": 1.5, "voices": 3, "cooldown": 0.12},
+	"tree_toc": {"folder": "toque", "label": "Toque de madeira", "short": "TOQUE",
+		"base_db": -9.0, "range_db": 6.0, "pitch": 0.005, "gain": 0.5, "voices": 3, "cooldown": 0.05},
+	"boing": {"folder": "mola", "label": "Mola", "short": "MOLA",
+		"base_db": -11.0, "range_db": 6.0, "pitch": 0.05, "gain": 1.0, "voices": 1, "cooldown": 1.2},
+	"splash_big": {"folder": "agua_forte", "label": "Entrada na água", "short": "ÁGUA FORTE",
+		"base_db": -2.0, "range_db": 10.0, "pitch": 0.04, "gain": 1.0, "voices": 2, "cooldown": 0.3},
+	"splash_small": {"folder": "agua_leve", "label": "Respingo de água", "short": "ÁGUA",
+		"base_db": -8.0, "range_db": 8.0, "pitch": 0.08, "gain": 2.0, "voices": 2, "cooldown": 0.2},
+	"water_exit": {"folder": "saida_agua", "label": "Saída da água", "short": "SAÍDA",
+		"base_db": -7.0, "range_db": 6.0, "pitch": 0.05, "gain": 1.0, "voices": 1, "cooldown": 0.8},
+	"mud_splat": {"folder": "lama_respingo", "label": "Barro", "short": "BARRO",
+		"base_db": -9.0, "range_db": 8.0, "pitch": 0.08, "gain": 2.0, "voices": 3, "cooldown": 0.1},
+	"mud_exit": {"folder": "saida_lama", "label": "Saída da lama", "short": "DESATOLOU",
+		"base_db": -5.0, "range_db": 6.0, "pitch": 0.05, "gain": 1.0, "voices": 1, "cooldown": 0.8},
 }
 
 ## Apelidos aceitos por play_impact.
@@ -143,7 +163,8 @@ func play_impact(material: String, at: Vector3, intensity: float = 1.0) -> bool:
 
 
 ## Toca `event` na posição global `at`. Devolve true somente se uma voz foi iniciada.
-func play_event(event: String, at: Vector3, intensity: float = 1.0) -> bool:
+## `tune` multiplica a altura depois da variação (notas de uma sequência).
+func play_event(event: String, at: Vector3, intensity: float = 1.0, tune: float = 1.0) -> bool:
 	if not EVENTS.has(event) or _players.is_empty() or not is_inside_tree():
 		return false
 	var streams: Array = _streams.get(event, [])
@@ -171,7 +192,7 @@ func play_event(event: String, at: Vector3, intensity: float = 1.0) -> bool:
 	player.stream = streams[pick] as AudioStream
 	player.global_position = at
 	player.volume_db = db
-	player.pitch_scale = compute_pitch(def, level, _rng.randf_range(-1.0, 1.0))
+	player.pitch_scale = compute_pitch(def, level, _rng.randf_range(-1.0, 1.0)) * tune
 	player.play()
 	_slot_event[slot] = event
 	_slot_start_ms[slot] = now

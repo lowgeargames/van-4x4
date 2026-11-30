@@ -19,7 +19,11 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **30/11/2026 · Responsável:** redesign da van aprovado.
 - **30/11/2026 · Claude Code local · WP-04B (game feel e efeitos) implementado e testado com a Godot 4.7.2.** [Handoff do WP-04B](#handoff-do-wp-04b)
 - **30/11/2026 · Responsável:** WP-04B aprovado e commitado (`6d68a69`).
-- **30/11/2026 · Claude Code local · WP-04C (câmera, façanhas e combos) implementado e testado por automação com a Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-04C](#handoff-do-wp-04c)
+- **30/11/2026 · Claude Code local · WP-04C (câmera, façanhas e combos) implementado e testado por automação com a Godot 4.7.2.** [Handoff do WP-04C](#handoff-do-wp-04c)
+- **30/11/2026 · Responsável:** WP-04C commitado (`7fe45cc`).
+- **30/11/2026 · Claude Code local · WP-05 (redesign do áudio) implementado e conferido tecnicamente na Godot 4.7.2.** [Handoff do WP-05](#handoff-do-wp-05)
+- **30/11/2026 · Responsável:** playtest do WP-05; experiência sonora geral aprovada (motor, turbo, condução e superfícies, saltos e impactos, destruição, ambiente). Pediu ajustes na interface.
+- **30/11/2026 · Claude Code local · WP-05.1 (interface) implementado e testado; aguarda escuta e decisão de licença; sem commit.** [Handoff do WP-05.1](#handoff-do-wp-051)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -38,7 +42,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-04A dirigibilidade | **Implementado e testado por automação na Godot; sensação de condução pendente do playtest.** Física da van e quebra de árvores. |
 | Visual da van | Aprovado pelo responsável. Carroceria, rodas, rack, emblema, plaqueta e escapamento. |
 | WP-04B game feel | Aprovado pelo responsável (`6d68a69`). Rodas, lama, água, escapamento, velocidade, campo de visão e árvores. |
-| WP-04C câmera e façanhas | **Implementado e testado por automação na Godot; sensação pendente do playtest.** Câmera de acrobacia, janela de visão, sequências até o fim, combos, impacto de pouso e três warnings. |
+| WP-04C câmera e façanhas | Commitado (`7fe45cc`). Câmera de acrobacia, janela de visão, sequências até o fim, combos, impacto de pouso e três warnings. |
+| WP-05 áudio | **Aprovado no playtest de 30/11** (interface ajustada no WP-05.1). Sem commit: depende da decisão sobre o Pixabay. |
+| WP-05.1 interface | **Implementado e testado; aguarda escuta.** Sons de interface graves e suaves, navegação limitada, início da sessão sem som próprio. |
 
 ## WP-02: o que existe
 
@@ -99,7 +105,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 
 Decisão aprovada: **primeiro o jogo completo, depois o polimento audiovisual.**
 
-- **Sound design integrado:** calibrar motor V8, transmissão e espacialização; pneus e superfícies; patinação, deslizamento e derrapagem; suspensão, chassi, pedras e cascalho; impactos, pousos e capotamentos; árvores, água e lama; vento, natureza e atmosfera; manutenções e interfaces; mixagem e equilíbrio entre camadas.
+- **Sound design:** base aprovada no playtest do WP-05. Música continua por decidir.
+- **Sons das missões (observação do responsável, 30/11):** um pouco agudos e barulhentos. Reformular junto com a dinâmica e a apresentação das missões (inclui rever se o plantão precisa de um chamado sonoro, removido no WP-05.1). Os sons das façanhas ficam como estão por enquanto.
 - **Menu:** funciona, mas tem aparência genérica; precisa de direção de arte própria, baseada em referências de jogos reais.
 - **Eventos que alimentarão os efeitos (WP-05):** `NatureInteractions.tree_broken`, `StuntMonitor.stunt_landed`, `PropImpactTracker.prop_hit` (uma vez por prop), `RepairAntenna.repair_completed`, `pressed` dos botões. `GameplaySfx` já usa o barramento `SFX`; sem gravações aprovadas não toca.
 
@@ -1125,3 +1132,189 @@ Mesmas chamadas de desenho. A diferença a favor está na variação da máquina
 ### Próximo passo
 
 Playtest do roteiro acima e calibração. Nenhum outro pacote foi iniciado.
+
+## Handoff do WP-05
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2).** Branch `feat/demo-world-redesign`, a partir de `7fe45cc` (árvore limpa). Editor aberto: importação e testes em cópias isoladas; **recarregar o projeto (e as cenas abertas, sem salvar por cima) antes de jogar**. Física, dirigibilidade, pontuação, câmera, arte e regras do plantão não foram alterados.
+
+**Ninguém ouviu este áudio.** Tudo abaixo foi verificado por medição, análise espectral e testes com driver de áudio mudo. Qualidade, gosto e equilíbrio dependem do playtest.
+
+### Diagnóstico do áudio anterior
+
+- **Motor:** só dois loops (marcha lenta de 5,9 s e aceleração de 1,45 s) com altura variando 1,56× (47,5 a 74 Hz): a rotação quase não se percebia. Em velocidade constante a camada de aceleração ficava a ~10%; a carga só mexia no volume (~4 dB), sem mudar o timbre. Subida e atolamento pesavam pouco, não havia som de motor solto, e o motor era 3D (variava com a câmera). As marchas foram calibradas para a velocidade antiga da van.
+- **Resto:** nenhum som de turbo, pisos, água, lama, impactos, árvores, ambiente, plantão, façanhas ou interface; o componente de efeitos existia com as pastas vazias.
+
+### Arquitetura
+
+| Componente (`game/audio/`) | Função |
+|---|---|
+| `van_audio` | único ponto de ligação (`set_vehicle`, `engine_enabled`); uma leitura da van por passo (`van_state`) |
+| `v8_engine` | rotação, carga e 4 marchas + ré sobre 12 loops (700 a 4600 rpm, com e sem carga) tocando em fase; estalos no escapamento e tranco de troca |
+| `van_turbo_audio` | ativação, rugido + assobio com pressurização, assinatura de saída |
+| `van_surface_audio` | um loop por piso (identificação das partículas), derrapagem, patinação, vento, respingos e saídas de água e lama |
+| `van_impact_audio` + `gameplay_sfx` | pousos em 3 níveis, pedra, instalação, lataria, raspagem, árvores em sequência (nota que sobe), props, entrada na água; 12 vozes, limites, cooldown e variação |
+| `serra_ambience` | campo, pássaros, vento por altitude, folhas por densidade de troncos, margem da represa, 4 instalações em 3D |
+| `plantao_audio` · `stunt_audio` · `ui_audio` | missão (bomba com defeito → funcionando) · escala por combo e fechos por estrelas · foco, confirmar, voltar, pausa, reinício, resultados |
+
+- **Barramentos:** `Master` (limitador a −0,8 dB) ← `Vehicle` ← `Surfaces`; `SFX`, `UI`, `Ambient` ← `Master`. Volumes: Geral, Veículo, **Efeitos** e **Ambiente** (os dois novos); os salvos continuam valendo.
+- **Pausa** silencia tudo menos a interface; encerramento apaga o som da van; reinício e R não geram pancadas nem duplicam players. Botões SAIR silenciam antes de fechar.
+- `ui_audio` é um nó instalado pelo tema da interface (sem Autoload nem mudança em `project.godot`).
+- O motor anterior e o laboratório foram preservados; **`engine_bench.tscn` (F6)** alterna motor novo e antigo com os mesmos comandos.
+
+### Sons e licenças
+
+111 sons (113 antes do WP-05.1), 22 MB em WAV no repositório (4,6 MB importados), gerados por `tools/audio/build_audio_library.gd` de forma reproduzível (regerar dá arquivos idênticos).
+
+| Grupo | Qtde | Base |
+|---|---|---|
+| motor (loops, estalos, troca) | 17 | síntese + grãos das gravações do WP-02 |
+| turbo | 6 | síntese + nitro, foguete e lança-chamas |
+| pisos, vento, raspagem, barril | 10 | síntese; barril rolando de gravação |
+| impactos, árvores, água, lama, props | 44 | gravações CC0/CC BY em camadas com síntese; lama e pousos leves majoritariamente sintéticos |
+| ambiente | 10 | campo e pássaros gravados; vento, folhas, margem e instalações sintéticos |
+| plantão · façanhas · interface | 10 · 6 · 8 | síntese (recompensa e moedas nos fechos) |
+
+Origem, autor e licença de cada fonte: [`game/audio/CREDITS.md`](../game/audio/CREDITS.md). Atribuições obrigatórias na tela de Créditos: Ford V8 (CC BY 3.0) e respingo de piscina (CC BY 4.0). Os originais ficam **fora do repositório**. Não usados: "sideswipe" (CC BY-NC) e vidro quebrando.
+
+### Testes executados (automação, na Godot)
+
+- Importação sem erros nem avisos. `smoke_test` 111/0, `plantao_test` 54/0, `stunt_sequence_test` 41/0, sem `ERROR` nem `WARNING`.
+- Novo `tests/audio_test.gd` (headless): 238/0 — sons e loops, barramentos, modelo do motor (marcha lenta, arrancada, 3 subidas sem caça, soltar, subida, ar, lama, ré, turbo, reposicionar), turbo, pisos, façanhas, plantão completo, pausa, reinício e menu.
+- Avisos estritos: nenhum nos scripts novos; um aviso antigo em `audio/demo/lab_ui.gd` (parâmetro sem uso) ficou como estava.
+- Bancada e laboratório antigo abrem sem erro.
+- **Mixagem gravada no jogo** (janela, driver mudo, ~65 s de cenários curtos): nenhuma amostra acima de 0 dBFS, limitador sem atuar nos picos.
+
+| Trecho | Pico / RMS (dBFS) | Vozes |
+|---|---|---|
+| Parada | −13 / −29 | 20 |
+| Aceleração (marchas 1→4) | −10 / −22 | 24 |
+| Turbo | −5 / −19 | 28 |
+| Terra, grama, rocha, lama, água | −9 a −12 / −21 a −24 | 23–29 |
+| Entrada na água | −5 / −21 | 29 |
+| Árvores em sequência | −3 / −18 | 31 |
+| Salto e tombo | −8 a −11 / −26 a −27 | 25–27 |
+
+Cerca de 12 das vozes são os loops do motor, a maioria muda.
+
+### Desempenho (1920 × 1080, VSync desligado, quatro rodadas alternadas)
+
+A máquina oscilou entre dois ritmos. Nas rodadas estáveis, antes → depois: parada P50 1,55 → 1,57 ms; dirigindo com turbo P50 2,18 → 2,28 ms e P95 2,75 → 3,14 ms; física (máximo por segundo, mediana) 0,54 → 0,78 ms. Nas rodadas lentas os dois ficaram equivalentes. Nenhum quadro acima de 25 ms; carga sem mudança.
+
+### A substituir ou procurar
+
+- Gravação de um V8 em várias rotações, com e sem carga (o motor atual é sintético).
+- Lama, água em movimento, grama e cascalho reais.
+- Instalações, bomba, plantão e interface (sintéticos).
+- Opcional: trocar os três Pixabay do turbo pelos originais CC0 do Freesound.
+
+### Limitações
+
+- Qualidade perceptiva não avaliada; síntese pode soar artificial, sobretudo água, lama, motor e radiocomunicação.
+- Loops de ambiente de 30 a 32 s; o trecho de pássaros varia bastante de volume.
+- Sem doppler, reverberação ou oclusão; escorregão suave da carroceria só produz raspagem.
+- Props sonoros só onde há observador de props (protótipo).
+- Não testados: alto-falantes ou fones, controle, exportação, sessões longas.
+- Fontes de recompensa e moedas marcadas "GenAI" na origem. Licenças conferidas por leitura das páginas, sem parecer jurídico.
+
+### Parâmetros de calibração
+
+| Onde | Parâmetros |
+|---|---|
+| Bancada (controles deslizantes) | `volume_db`, `unload_db`, `launch_rpm`, `climb_rpm`, `rise_rate`, `fall_rate`, `air_rpm` |
+| `VanAudio/Motor` | os acima, `idle_rpm`, `redline_rpm`, `mud_rpm`, `water_rpm`, `turbo_rpm`, `gear_speeds`, `upshift_rpm`, `downshift_rpm`, `shift_*`, `pop_db`, `pop_chance` |
+| `VanAudio/Turbo` | `activate_db`, `roar_db`, `whine_db`, `release_db` |
+| `VanAudio/Rodagem` | `roll_db`, `ground_trim_db`, `skid_db`, `spin_db`, `wind_db` |
+| `VanAudio/Pancadas` | `landing_speeds`, `hit_speed`, `spin_weight`, `hit_cooldown`, `scrape_db` |
+| `gameplay_sfx.gd`, tabela `EVENTS` | volume, variação, vozes e intervalo por efeito |
+| `SomDaSerra` | `bed_db`, `birds_db`, `wind_db`, `leaves_db`, `shore_db`, `wind_heights`; tabela `SITES` |
+| `Plantao/Sons`, `StuntRewards/StuntAudio` | `volume_db`, `repeat_window` |
+
+Os nós do som são criados na execução: ajuste ao vivo pela árvore remota do editor e depois leve o valor ao padrão no script.
+
+### Roteiro de playtest (curto, com fones)
+
+1. Recarregar o projeto. No menu, navegar pelos botões e abrir Áudio: quatro volumes.
+2. F5 → `Explorar a Serra`. Parado: motor, pássaros, margem. Ir à oficina.
+3. Acelerar até o máximo, soltar, frear, dar ré. As marchas convencem? O motor cansa?
+4. Subir uma encosta, saltar acelerando e atolar na lama.
+5. Terra, pasto, pedra, derrapagem; entrar na represa a toda e sair.
+6. Turbo ligando e desligando; derrubar várias árvores seguidas.
+7. Capotar: as batidas se repetem demais? Conferir sons de façanha e estrelas.
+8. Plantão inteiro: chamado, repetidor, módulo, instalação (soltar o botão uma vez), bomba voltando, relatório. Pausar, reiniciar, voltar ao menu.
+9. F6 em `audio/engine_bench.tscn`: tecla 1 e TAB para comparar motores.
+10. Anotar o que está alto, baixo, artificial, repetitivo ou ausente.
+
+### Arquivos
+
+- Novos: `game/audio/{van_audio.gd,van_audio.tscn,van_state,audio_kit,v8_engine,van_turbo_audio,van_surface_audio,van_impact_audio,serra_ambience,plantao_audio,stunt_audio,ui_audio,engine_bench}`, `engine_bench.tscn`, pastas `engine/ loops/ turbo/ ambience/ mission/ stunt/ ui/ sfx/gameplay/*`, `game/tests/audio_test.gd`, `tools/audio/{dsp,build_audio_library}.gd`, com `.uid` e `.import`.
+- Modificados: `game/audio/{gameplay_sfx.gd,CREDITS.md,README.md}`, `default_bus_layout.tres`, cenas `game_session`, `serra_exploration`, `serra_plantao`, `stunt_rewards`, scripts `arcade_ui`, `audio_settings`, `main_menu`, `pause_menu`, `plantao_mission`, `plantao_results`, `serra_exploration`, `session_controller`, `session_results`, testes `smoke_test`, `plantao_test`, e estes documentos.
+
+### Commits sugeridos
+
+Agrupamento final no [handoff do WP-05.1](#handoff-do-wp-051).
+
+### Próximo passo
+
+Ver o WP-05.1.
+
+## Handoff do WP-05.1
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2).** Sobre o WP-05 ainda sem commit. Motor, turbo, condução, impactos, ambiente, façanhas e sons de missão não mudaram: dos arquivos de áudio, só os 8 de interface foram regerados e 2 removidos (os demais idênticos byte a byte; a biblioteca inteira regerada numa cópia confere).
+
+### O que mudou
+
+| Item | Antes | Depois |
+|---|---|---|
+| Timbre (8 sons de `audio/ui/`) | estalos agudos, sinos e varredura | toques mecânicos graves e abafados |
+| Passar e focar | até 35 ms, 27% da energia acima de 1,5 kHz | 34 ms, 0,6%; frequência média 1706 → 256 Hz |
+| Confirmar | 238 ms, média 865 Hz | 87 ms, 188 Hz, mais encorpado que o foco |
+| Voltar | 196 ms, 558 Hz | 125 ms, 180 Hz; também em ESC e B fechando painel |
+| Pausa, retomada, reinício, resultados, volume | pico −7 a −18 dB, média até 2,2 kHz | mesma família, pico −12 a −24 dB, média abaixo de 310 Hz |
+| Repetição | cada botão soava | um som a cada 0,12 s; o mesmo controle não repete em 0,6 s; sem empilhar |
+| Clique do mouse | som de foco + confirmação | só a confirmação |
+| Começo do plantão | chamado de rádio (`mission/call.wav`) | removido, sem substituto; `go.wav` (contagem, sem uso no plantão) também |
+
+Ainda toca, em todos os modos, o **baque leve de pouso** cerca de 0,4 s depois de liberar (a van assenta no ponto de partida). É som de impacto, aprovado, e ficou como estava; dá para suprimi-lo só na largada.
+
+Parâmetros: `NAV_INTERVAL` e `NAV_SAME` em `ui_audio.gd`; timbre em `_tap` e `_ui` do gerador.
+
+### Licença (antes de commitar)
+
+Detalhe em [`game/audio/CREDITS.md`](../game/audio/CREDITS.md). Resumo: o original do Mustang baixado do Pixabay e o `v8_idle_loop.wav` já publicados são incompatíveis com a proibição de distribuir isolado; os 11 arquivos novos derivados (3 do turbo e 8 do motor) são duvidosos. Parcela do som que mudaria sem a fonte: turbo 13 a 24%; motor em marcha lenta e sem carga até 78%. Opções:
+
+- **A (recomendada):** baixar do Freesound os originais CC0 (`s/119449`, `s/404333`, `s/458377`), trocar o lança-chamas por síntese ou outra gravação CC0, regerar só os afetados e comparar antes de aceitar. Exige a conta do responsável.
+- **B:** versão sem Pixabay (síntese e Ford V8), já ouvível nas comparações entregues; muda o motor aprovado em baixa rotação e o turbo, e pede o mesmo cuidado com o `v8_idle_loop.wav` do motor antigo.
+
+Em ambas, apagar o MP3 num commit novo não o tira do histórico; reescrever o histórico é decisão do responsável.
+
+### Testes (automação, na Godot)
+
+- Importação sem erros nem avisos; `audio_test` 244/0, `smoke_test` e `plantao_test` sem falhas, `ERROR` ou `WARNING`.
+- Novos casos: varredura rápida do mouse, repetição no mesmo botão, foco por teclado, clique, ESC e começo do plantão sem som.
+- Registro do que toca ao iniciar os três modos, antes e depois.
+- Não repetidos: percursos, desempenho, terreno, exportação. Nada ouvido por mim.
+
+### Como testar
+
+1. Recarregar o projeto. No menu, varrer os botões com o mouse devagar e depressa; navegar por teclado ou controle.
+2. Confirmar, abrir Áudio, mexer nos volumes, fechar com VOLTAR e com ESC.
+3. F5 → Plantão: o começo não deve ter chamado. Pausar, continuar, reiniciar.
+
+### Arquivos do WP-05.1
+
+`game/audio/{ui_audio,plantao_audio}.gd` · `game/audio/ui/*.wav` · removidos `game/audio/mission/{call,go}.wav` e `.import` · `game/scripts/{main_menu,pause_menu}.gd` · `game/tests/audio_test.gd` · `tools/audio/build_audio_library.gd` · `game/audio/CREDITS.md` · `docs/`.
+
+### Commits finais (WP-05 + WP-05.1)
+
+Como nada foi commitado, o WP-05.1 entra nos mesmos grupos. **Decida a licença antes do primeiro.**
+
+1. `build(audio): add the offline sound generator and generated library` — `tools/audio/{dsp,build_audio_library}.gd`; pastas `game/audio/{ambience,engine,loops,mission,stunt,turbo,ui}` e `game/audio/sfx/gameplay/*` com `.import`; `game/audio/CREDITS.md`
+2. `feat(audio): replace the van sound and add ambience, mission, stunt and interface audio` — `game/audio/*.gd` e `.uid` novos, `van_audio.tscn`, `engine_bench.tscn`, `gameplay_sfx.gd`, `default_bus_layout.tres`, `game/scenes/{game_session,serra_exploration,serra_plantao,stunt_rewards}.tscn`, `game/scripts/{arcade_ui,audio_settings,main_menu,pause_menu,plantao_mission,plantao_results,serra_exploration,session_controller,session_results}.gd`
+3. `test(audio): cover the new sound components` — `game/tests/`
+4. `docs: record WP-05 and WP-05.1` — `docs/`, `game/audio/README.md`
+
+O 2 precisa do 1; publique os dois juntos.
+
+### Próximo passo
+
+Escuta da interface e decisão de licença. Nenhum outro pacote foi iniciado.

@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://scripts/stunt_reward_art.gd" id="3_art"]
 [ext_resource type="FontFile" path="res://assets/ui/fonts/BarlowCondensed-Bold.ttf" id="4_font"]
+[ext_resource type="Script" path="res://audio/stunt_audio.gd" id="5_audio"]
 
 [sub_resource type="Theme" id="RewardTheme"]
 default_font = ExtResource("4_font")
@@ -22,6 +23,9 @@ script = ExtResource("2_ui")
 process_physics_priority = 100
 script = ExtResource("1_monitor")
 van_path = NodePath("../../VanPrototype")
+
+[node name="StuntAudio" type="Node" parent="."]
+script = ExtResource("5_audio")
 
 [node name="Reward" type="PanelContainer" parent="."]
 visible = false

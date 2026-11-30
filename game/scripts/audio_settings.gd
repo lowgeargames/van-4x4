@@ -1,5 +1,5 @@
 extends RefCounted
-## Volumes do jogador (geral e do veículo): aplicação aos barramentos, persistência
+## Volumes do jogador (geral, veículo, efeitos e ambiente): aplicação aos barramentos, persistência
 ## mínima em user://settings.cfg e as linhas de controle usadas no menu e na pausa.
 ## Não é Autoload: quem abre o jogo (menu ou pausa) chama load_and_apply().
 
@@ -14,6 +14,8 @@ const SILENT_DB: float = -80.0
 const CHANNELS: Array = [
 	{"key": "master", "bus": &"Master", "label": "VOLUME GERAL"},
 	{"key": "vehicle", "bus": &"Vehicle", "label": "VEÍCULO"},
+	{"key": "effects", "bus": &"SFX", "label": "EFEITOS"},
+	{"key": "ambient", "bus": &"Ambient", "label": "AMBIENTE"},
 ]
 
 static var _volumes: Dictionary = {}

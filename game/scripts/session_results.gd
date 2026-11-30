@@ -3,6 +3,7 @@ extends CanvasLayer
 signal restart_requested
 signal menu_requested
 
+const UiAudio = preload("res://audio/ui_audio.gd")
 const IVORY := Color("fff3d6")
 const YELLOW := Color("ffc83d")
 const MINT := Color("65d6be")
@@ -101,6 +102,13 @@ func _line(parent: Control, key: String, caption: String, unit: String, delay: f
 	_entries[key] = {"control": row, "label": number, "unit": unit, "delay": delay, "font_size": 26}
 
 
+# Carimbo sonoro da chegada do relatório.
+func _play_arrival() -> void:
+	var sounds: Node = UiAudio.get_instance()
+	if sounds != null:
+		sounds.play("results")
+
+
 static func calculate_payment(total_points: int) -> Dictionary:
 	# Demonstração local: não cria saldo, salvamento ou uma segunda pontuação.
 	var bonus: int = floori(float(total_points) / POINTS_PER_CREDIT)
@@ -109,6 +117,7 @@ static func calculate_payment(total_points: int) -> Dictionary:
 
 func present(final_results: Dictionary) -> void:
 	_cancel_animation()
+	_play_arrival()
 	_results = final_results.duplicate(true)
 	_results.make_read_only()
 	if _results.has("services_total"):

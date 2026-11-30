@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://deukatryh0cl5" path="res://scripts/camera_follow.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/driving_hud.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/stunt_rewards.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://audio/van_engine_audio.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://audio/van_audio.tscn" id="6"]
 [ext_resource type="Script" uid="uid://bcati17lycoyg" path="res://scripts/visual_warmup.gd" id="7"]
 [ext_resource type="Script" uid="uid://lscduuhcpen1" path="res://scripts/serra_exploration.gd" id="8"]
 [ext_resource type="Script" uid="uid://dpud2bkmteah5" path="res://scripts/serra_art.gd" id="9"]
@@ -65,9 +65,7 @@ directional_shadow_max_distance = 110.0
 [node name="VanPrototype" parent="." unique_id=1192458125 instance=ExtResource("2")]
 turbo_energy_enabled = true
 
-[node name="VanEngineAudio" parent="VanPrototype" unique_id=1075956260 instance=ExtResource("6")]
-engine_enabled = false
-audio_bus = &"Vehicle"
+[node name="VanAudio" parent="VanPrototype" unique_id=1075956260 instance=ExtResource("6")]
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1905819047]
 script = ExtResource("3")

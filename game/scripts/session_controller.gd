@@ -5,14 +5,14 @@ signal objective_changed(objective: Node3D, service_number: int, total_services:
 const VanController = preload("res://scripts/van_controller.gd")
 const RepairEquipment = preload("res://scripts/repair_antenna.gd")
 const SessionStats = preload("res://scripts/session_stats.gd")
-const VanEngineAudio = preload("res://audio/van_engine_audio.gd")
+const VanAudio = preload("res://audio/van_audio.gd")
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 enum State { PREPARATION, COUNTDOWN, RUNNING, FINISHED, RESULTS }
 
 @export var repair_objective_path: NodePath = NodePath("../RepairAntenna")
 @export var repair_objective_paths: Array[NodePath] = []
-## Motor V8 opcional (vazio = sem motor, como em session_trial). O controlador vincula
-## o motor à van em _ready e o liga só na contagem e na corrida (ver _sync_engine_audio).
+## Som da van opcional (vazio = sem som, como em session_trial). O controlador o vincula
+## à van em _ready e o liga só na contagem e na corrida (ver _sync_engine_audio).
 ## O vínculo não é serializado na cena: a referência `vehicle` do componente não foi
 ## resolvida no teste real do WP-02.
 @export var engine_audio_path: NodePath
@@ -41,8 +41,8 @@ var _stats: SessionStats = SessionStats.new()
 @onready var _prop_tracker: Node = get_node_or_null("../PropImpactTracker")
 @onready var _results_ui: CanvasLayer = get_node_or_null("../SessionResults") as CanvasLayer
 @onready var _van: VanController = get_node_or_null("../VanPrototype") as VanController
-@onready var _engine_audio: VanEngineAudio = (
-	get_node_or_null(engine_audio_path) as VanEngineAudio if not engine_audio_path.is_empty() else null
+@onready var _engine_audio: VanAudio = (
+	get_node_or_null(engine_audio_path) as VanAudio if not engine_audio_path.is_empty() else null
 )
 @onready var _monitor: Node = get_node_or_null("../StuntRewards/StuntMonitor")
 @onready var _countdown: CenterContainer = get_node_or_null("../SessionUI/Center") as CenterContainer
@@ -81,7 +81,7 @@ func _ready() -> void:
 	# Vínculo explícito do motor à van, como o laboratório de áudio faz com set_vehicle.
 	if not engine_audio_path.is_empty():
 		if _engine_audio == null:
-			push_error("SessionController: VanEngineAudio não encontrado em: %s" % engine_audio_path)
+			push_error("SessionController: VanAudio não encontrado em: %s" % engine_audio_path)
 		else:
 			_engine_audio.set_vehicle(_van)
 

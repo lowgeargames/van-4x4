@@ -10,6 +10,7 @@ const ORANGE := Color("ff742e")
 const MINT := Color("65d6be")
 const MUTED := Color("a9b6b7")
 const FONT: Font = preload("res://assets/ui/fonts/BarlowCondensed-Bold.ttf")
+const UiAudio = preload("res://audio/ui_audio.gd")
 
 const BUTTON_COLORS: Array[String] = [
 	"font_color", "font_hover_color", "font_focus_color",
@@ -30,6 +31,8 @@ static func ensure_gamepad_actions() -> void:
 
 static func build_theme() -> Theme:
 	ensure_gamepad_actions()
+	# Quem monta uma interface garante os sons dela.
+	UiAudio.install()
 	var theme := Theme.new()
 	theme.default_font = FONT
 	theme.default_font_size = 30

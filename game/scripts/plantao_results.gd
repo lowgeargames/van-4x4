@@ -30,6 +30,7 @@ func _ready() -> void:
 
 func present(final_results: Dictionary) -> void:
 	_cancel_animation()
+	_play_arrival()
 	_results = final_results.duplicate(true)
 	_results.make_read_only()
 	_title.text = "ABASTECIMENTO RESTABELECIDO"

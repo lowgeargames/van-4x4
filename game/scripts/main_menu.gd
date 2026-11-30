@@ -5,6 +5,8 @@ extends Control
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const MenuBackdrop = preload("res://scripts/menu_backdrop.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
+const AudioKit = preload("res://audio/audio_kit.gd")
+const UiAudio = preload("res://audio/ui_audio.gd")
 
 ## Entrada principal: o plantão de abastecimento na Serra.
 const SHIFT_SCENE := "res://scenes/serra_plantao.tscn"
@@ -51,6 +53,16 @@ const CREDITS: Array = [
 			"\"Acceleration sounds of Ford V8 5 Liter engine\", por noiseloop (freesound.org/people/noiseloop/sounds/455926), licença CC BY 3.0 (creativecommons.org/licenses/by/3.0). Modificado para o Van 4x4: trecho recortado, altura normalizada, filtrado, equalizado, em loop e convertido para mono; altura e volume também variam em tempo real no jogo.",
 			"\"Ford Mustang Engine (1985)\", por lmbubec (publicado como CC0 no Freesound). A cópia usada foi obtida no Pixabay. Modificado: trecho recortado, em loop, filtrado e nivelado.",
 			"\"Muscle Car Revving\", por FlaxGod (freesound.org/people/FlaxGod/sounds/653226), CC0. Modificado: trecho recortado, equalizado e nivelado.",
+			"As gravações de Mustang 1985 e Ford V8 também servem de matéria-prima ao motor atual, recortadas explosão a explosão e misturadas a síntese própria.",
+		],
+	},
+	{
+		"title": "ÁUDIO · EFEITOS E AMBIENTE",
+		"lines": [
+			"\"Swimming pool splash.wav\", por mlteenie (freesound.org/s/656434), licença CC BY 4.0 (creativecommons.org/licenses/by/4.0). Modificado: recortado, com altura alterada e misturado a sons sintetizados.",
+			"Freesound, CC0: Kinoton (campo), hargissssound (pássaros), magnuswaker (batida), Johnnyfarmer e Rickplayer (metal), Mateusz_Chenc (barril), el_boss (árvore), DeltaCode (caixas) e boynet (recompensa e moedas).",
+			"Pixabay Content License, misturados no som do turbo: Alex_Jauk (lança-chamas), strexet (nitro) e Mozfoo (foguete).",
+			"Demais efeitos, motor, interface e plantão: síntese própria do projeto.",
 		],
 	},
 ]
@@ -76,6 +88,7 @@ func _ready() -> void:
 	AudioSettings.load_and_apply()
 	theme = ArcadeUi.build_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_ambience()
 	_build_backdrop()
 	_build_menu()
 	_build_panel()
@@ -85,7 +98,22 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _panel.visible:
 		_close_panel()
+		_cancel_sound()
 		get_viewport().set_input_as_handled()
+
+
+func _cancel_sound() -> void:
+	var sounds: Node = UiAudio.get_instance()
+	if sounds != null:
+		sounds.cancel()
+
+
+# Fim de tarde na serra atrás do menu: o mesmo campo e pássaros do jogo, bem baixos.
+func _build_ambience() -> void:
+	for pair: Array in [["ambience/countryside.wav", -12.0], ["ambience/birds.wav", -17.0]]:
+		var player: AudioStreamPlayer = AudioKit.player(self, AudioKit.loop(pair[0]), &"Ambient")
+		player.volume_db = pair[1]
+		player.play(randf() * player.stream.get_length())
 
 
 func _build_backdrop() -> void:
@@ -250,4 +278,4 @@ func _start(scene_path: String) -> void:
 
 
 func _on_quit_pressed() -> void:
-	get_tree().quit()
+	UiAudio.quit_game(get_tree())

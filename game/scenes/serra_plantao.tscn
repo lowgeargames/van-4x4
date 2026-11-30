@@ -27,7 +27,7 @@ script = ExtResource("6_hud")
 
 [node name="SessionController" type="Node" parent="."]
 script = ExtResource("7_session")
-engine_audio_path = NodePath("../VanPrototype/VanEngineAudio")
+engine_audio_path = NodePath("../VanPrototype/VanAudio")
 manage_recovery = false
 countdown_seconds = 0
 results_delay = 3.5

@@ -1,8 +1,32 @@
 # Áudio do Van 4x4
 
-Fundação do áudio da van: motor V8 contínuo, feito com **gravações reais**, com
-uma **transmissão automática virtual** só sonora. O componente não está integrado
-às cenas de gameplay; a demonstração é independente.
+## Arquitetura atual (WP-05)
+
+O jogo usa a biblioteca e os componentes abaixo. O restante deste arquivo descreve o **motor
+anterior** (`van_engine_audio.gd`), mantido só para o laboratório e para comparação na bancada.
+
+| Caminho | Função |
+|---|---|
+| `van_audio.tscn` / `van_audio.gd` | Todo o som da van; `set_vehicle()` e `engine_enabled`. |
+| `van_state.gd` | Leitura da van uma vez por passo de física. |
+| `v8_engine.gd` | Modelo de rotação, carga e marchas sobre 12 loops em fase. |
+| `van_turbo_audio.gd` · `van_surface_audio.gd` · `van_impact_audio.gd` | Turbo · pisos, vento, lama e água · pousos, batidas, árvores e props. |
+| `gameplay_sfx.gd` + `sfx/gameplay/` | Vozes 3D reaproveitadas, com limites e variação. |
+| `serra_ambience.gd` · `plantao_audio.gd` · `stunt_audio.gd` · `ui_audio.gd` | Ambiente · missão · façanhas · interface. |
+| `engine_bench.tscn` | Bancada (F6): motor novo × antigo com os mesmos comandos. |
+| `engine/ loops/ turbo/ ambience/ mission/ stunt/ ui/` | Sons gerados. |
+
+Barramentos: `Master` (limitador) ← `Vehicle` ← `Surfaces`; `SFX`, `UI`, `Ambient` ← `Master`.
+Regenerar os sons (as fontes baixadas ficam fora do repositório; ver `CREDITS.md`):
+
+```text
+godot --headless --script <repo>/tools/audio/build_audio_library.gd -- <pasta das fontes> [motor turbo pisos impactos ambiente missao facanhas ui]
+```
+
+## Motor anterior
+
+Fundação do áudio da van no WP-02: motor V8 contínuo, feito com **gravações reais**, com
+uma **transmissão automática virtual** só sonora.
 
 > **Licenças e créditos.** As três gravações têm licença verificada nas páginas
 > de origem (ver "Procedência e licença" e `CREDITS.md`). O **Ford V8 5.0 é

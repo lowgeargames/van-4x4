@@ -1,4 +1,68 @@
-# Créditos de áudio: motor V8 do Van 4x4
+# Créditos de áudio do Van 4x4
+
+Duas partes: a biblioteca do WP-05 (efeitos, ambiente, turbo e o motor atual) e, abaixo, o
+registro anterior do motor com gravações reais.
+
+## Biblioteca do WP-05 (30/11/2026)
+
+Gerada por `tools/audio/build_audio_library.gd` (síntese própria em `tools/audio/dsp.gd`) a partir
+das fontes abaixo. As fontes **não estão no repositório**; só o resultado processado e misturado.
+Origem confirmada pelo metadado de download do Windows e licença conferida nas páginas em
+30/11/2026 por um agente de leitura (não é parecer jurídico).
+
+| Fonte (arquivo baixado) | Autor | Origem | Licença | Onde entra |
+|---|---|---|---|---|
+| swimming-pool-splash.wav | mlteenie | freesound.org/s/656434 | **CC BY 4.0 (atribuição obrigatória)** | entrada na água |
+| countryside-ambience-spring.wav | Kinoton | freesound.org/s/514550 | CC0 | ambiente do campo |
+| spring-birds-2019-processed-loop.wav | hargissssound | freesound.org/s/471891 | CC0 | pássaros |
+| car-crash-with-glass.wav | magnuswaker | freesound.org/s/592388 | CC0 | pouso brutal (passa-baixa, sem o brilho de vidro) |
+| metal-hit-cartoon.aiff | Johnnyfarmer | freesound.org/s/209771 | CC0 | barril, lataria, pouso brutal |
+| metal-impact.mp3 | Rickplayer | freesound.org/s/530486 | CC0 | instalações, lataria |
+| rolling-metal-barrel.mp3 | Mateusz_Chenc | freesound.org/s/512215 | CC0 | barril rolando |
+| tree-hit-skier-tree-impact-variation-3-of-3.wav | el_boss | freesound.org/s/751711 | CC0 | árvore |
+| wooden-crate-break2.wav | DeltaCode | freesound.org/s/667652 | CC0 | árvore, caixa |
+| wooden-crate-impact2.wav | DeltaCode | freesound.org/s/667654 | CC0 | galhos, pouso firme |
+| bonus-points-success-reward-sfx-02.mp3 | boynet | freesound.org/s/881294 | CC0 (página marcada "GenAI") | fecho de façanha |
+| coins-shower-rapid-coin-collection-04.mp3 | boynet | freesound.org/s/877910 | CC0 (página marcada "GenAI") | fecho grande |
+| flamethrower-sound-effect-421402.mp3 | Alex_Jauk | pixabay.com/sound-effects/flamethrower-sound-effect-421402 | Pixabay Content License | turbo |
+| nitro-activation-48077.mp3 | strexet (conta freesound_community) | pixabay.com/sound-effects/nitro-activation-48077 | Pixabay Content License (original provável CC0: freesound.org/s/404333) | turbo |
+| rocket-loop-99748.mp3 | Mozfoo (conta freesound_community) | pixabay.com/sound-effects/rocket-loop-99748 | Pixabay Content License (original provável CC0: freesound.org/s/458377) | turbo |
+
+### Pendência de licença: Pixabay (revisão de 30/11, WP-05.1)
+
+Os termos do Pixabay permitem usar e adaptar (inclusive dentro de um jogo), mas proíbem distribuir
+o conteúdo **isolado**; só filtrar ou recortar continua contando como isolado, e combinar ou editar
+deixa de contar quando o conjunto vira obra nova. Misturar não resolve por si: um efeito derivado
+publicado como arquivo num repositório público pode ser reaproveitado sozinho. Leitura das páginas,
+sem parecer jurídico.
+
+| Arquivo | Situação |
+|---|---|
+| `tools/audio/source_recordings/ford-mustang-engine-1985.mp3` (**já publicado**) | original do Pixabay sem alteração: incompatível |
+| `game/audio/sfx/v8_idle_loop.wav` (**já publicado**) | só recorte, loop, filtro e nível: incompatível pelo mesmo critério |
+| `game/audio/turbo/{activate_1,activate_2,roar}.wav` (novos) | mistura com nitro, foguete e lança-chamas: duvidoso |
+| `game/audio/engine/v8_{700_on,700_off,1100_on,1100_off,1650_off,2400_off,3400_off,4600_off}.wav` (novos) | grãos do `v8_idle_loop` com síntese: duvidoso |
+
+Originais CC0 no Freesound (correspondência inferida por autor, título e duração): Mustang
+<https://freesound.org/s/119449/> (lmbubec), nitro <https://freesound.org/s/404333/> (strexet),
+foguete <https://freesound.org/s/458377/> (Mozfoo). Para o lança-chamas (Alex_Jauk) não foi achada
+versão CC0. **Nada foi substituído: aguarda decisão do responsável antes do commit.** Remover os
+dois arquivos já publicados não os apaga do histórico do Git.
+
+**Baixados e não usados:** `car-crash-elements-sideswipe-01.mp3` (PNMCarrieRailfan, CC BY-**NC**
+4.0: restrição não comercial), `breaking-glass-25.mp3` (FunWithSound, CC BY 4.0: a van não mostra
+vidro quebrando) e as variações 02 e 03 das moedas.
+
+**Atribuição obrigatória (CC BY 4.0):** "Swimming pool splash.wav" por mlteenie
+(<https://freesound.org/s/656434/>), licenciado sob CC BY 4.0
+(<https://creativecommons.org/licenses/by/4.0/>). Modificado para o Van 4x4: recortado, com altura
+alterada e misturado a sons sintetizados. Está na tela de Créditos do jogo.
+
+**Motor atual:** síntese própria (`engine/v8_*.wav`) com grãos recortados de `sfx/v8_idle_loop.wav`
+(Mustang 1985, lmbubec) e `sfx/v8_accel_loop.wav` (Ford V8 5.0, noiseloop, **CC BY 3.0**): as
+atribuições abaixo continuam valendo.
+
+## Motor anterior (gravações reais)
 
 Procedência e licença das gravações usadas nos três WAVs do motor
 (`game/audio/sfx/v8_*.wav`). Autor, título, link e licença foram conferidos
@@ -86,17 +150,16 @@ endossa o jogo.
   de aproximação, filtro passa-alta de 12 Hz, nível normalizado, mono 16 bits /
   44,1 kHz.
 
-## Arquivos de áudio fora do motor
+## Arquivos antigos sem uso
 
-Os arquivos antigos sintetizados (`engine_low_loop.wav`, `engine_high_loop.wav`,
+Os arquivos sintetizados antigos (`engine_low_loop.wav`, `engine_high_loop.wav`,
 `turbo_whistle_loop.wav`, `turbo_release.wav`) não vêm de gravação de terceiros
-e não são usados. O turbo continua sem som.
+e não são usados.
 
-## Efeitos de gameplay (candidatas: nenhuma incluída no jogo ainda)
+## Candidatas anteriores ao WP-05 (nunca incluídas)
 
-Nenhum arquivo de áudio de efeito foi baixado, processado ou incluído. Os dados
-abaixo vêm das páginas originais do Freesound, consultadas em 2026-11-09 (título,
-autor, licença e duração exibidos na página), **sem ter ouvido as gravações**.
+Superadas pela biblioteca do WP-05. Os dados abaixo vêm das páginas originais do Freesound,
+consultadas em 2026-11-09, **sem ter ouvido as gravações**.
 Registro máquina-legível em `tools/audio/sfx_sources.json`. Toda gravação só vira
 definitiva depois da aprovação auditiva e deste registro com as modificações feitas.
 

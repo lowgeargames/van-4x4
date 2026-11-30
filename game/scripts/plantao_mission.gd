@@ -9,6 +9,7 @@ signal message_posted(text: String, seconds: float)
 const SessionController = preload("res://scripts/session_controller.gd")
 const Point = preload("res://scripts/plantao_point.gd")
 const Effects = preload("res://scripts/plantao_effects.gd")
+const Audio = preload("res://audio/plantao_audio.gd")
 
 ## Ordem do atendimento; a ordem do grupo de marcadores não importa.
 const ORDER: Array[String] = ["repetidor", "patio", "captacao"]
@@ -79,6 +80,11 @@ func _ready() -> void:
 	# O controlador ainda não passou pelo _ready: recebe a sequência antes de validá-la.
 	_controller.repair_objective_paths = paths
 	_controller.objective_changed.connect(_on_objective_changed)
+	var audio := Audio.new()
+	audio.name = "Sons"
+	audio.mission = self
+	audio.controller = _controller
+	add_child(audio)
 
 
 ## Exatamente um marcador para cada serviço, com o equipamento esperado; senão, vazio.

@@ -45,6 +45,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 			if _audio_view.visible:
 				_show_audio(false)
+				var sounds: Node = ArcadeUi.UiAudio.get_instance()
+				if sounds != null:
+					sounds.cancel()
 			else:
 				resume()
 			get_viewport().set_input_as_handled()
@@ -128,7 +131,7 @@ func return_to_menu() -> void:
 
 
 func quit_game() -> void:
-	get_tree().quit()
+	ArcadeUi.UiAudio.quit_game(get_tree())
 
 
 func _build_ui() -> void:

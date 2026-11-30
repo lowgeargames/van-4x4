@@ -4,6 +4,7 @@ extends Node3D
 const Limits = preload("res://scripts/serra_limits.gd")
 const PauseMenu = preload("res://scripts/pause_menu.gd")
 const Surfaces = preload("res://scripts/serra_surfaces.gd")
+const Ambience = preload("res://audio/serra_ambience.gd")
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
 @export var show_site_boards: bool = false
@@ -36,15 +37,24 @@ func _ready() -> void:
 		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
 	_add_limits()
 	_add_pause_menu()
+	_add_ambience()
 	# Pasto e rocha mudam a resistência e a aderência fora da estrada.
 	$VanPrototype.surface_source = Surfaces.new($World)
 	if not session_controller_path.is_empty():
 		return
-	var engine: Node = $VanPrototype/VanEngineAudio
+	var engine: Node = $VanPrototype/VanAudio
 	engine.set_vehicle($VanPrototype)
 	if not $VisualWarmup.is_prepared:
 		await $VisualWarmup.prepared
 	engine.engine_enabled = true
+
+
+# Campo, pássaros, vento, margem da represa e a voz das instalações.
+func _add_ambience() -> void:
+	var ambience := Ambience.new()
+	ambience.name = "SomDaSerra"
+	ambience.setup($World, $VanPrototype, $VisualWarmup)
+	add_child(ambience)
 
 
 func _add_limits() -> void:

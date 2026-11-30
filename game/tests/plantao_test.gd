@@ -142,6 +142,7 @@ func _run() -> void:
 	await _check_restart_and_rescue()
 	await _check_menu()
 	_release()
+	preload("res://audio/ui_audio.gd").silence_all(self)
 	await create_timer(0.4).timeout
 	print("== %d falha(s) ==" % _failures.size())
 	quit(1 if not _failures.is_empty() else 0)
@@ -156,8 +157,8 @@ func _check_scene() -> void:
 	_check(_point("repetidor").active and not _point("patio").active and not _point("captacao").active, "só o primeiro ponto ativo")
 	_check(_point("repetidor").kind != _point("patio").kind and _point("patio").kind != _point("captacao").kind and _point("repetidor").kind != _point("captacao").kind, "três ações distintas")
 	_check(van.player_input_enabled, "entrada liberada pelo controlador")
-	var engines: Array = scene.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.has_method("set_vehicle"))
-	_check(engines.size() == 1 and engines[0].engine_enabled, "um único motor V8, ligado")
+	var engines: Array = scene.find_children("*", "Node", true, false).filter(func(n: Node) -> bool: return n.has_method("set_vehicle"))
+	_check(engines.size() == 1 and engines[0].engine_enabled, "um único som de van, ligado")
 	_check(scene.get_node("PauseMenu").session_controller_path == NodePath("../SessionController") and scene.get_node("PauseMenu").can_pause(), "pausa segue o controlador")
 	_check(scene.get_node("ObjectiveUI/Panel").visible, "objetivo visível ao liberar")
 

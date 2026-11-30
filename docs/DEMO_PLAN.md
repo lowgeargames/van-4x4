@@ -150,14 +150,26 @@ Pedido do responsável após playtest com vídeo: em saltos e capotamentos a câ
 - **Entregue:** câmera de acrobacia (segue o deslocamento, afasta, mostra o pouso) e janela de visão na mata; sequências que só terminam com controle, parada ou fim da ação; saltos, capotamentos, mortais e giros com combo e bônus de recuperação; painel com pontos provisórios; balanço de pouso proporcional; três warnings corrigidos; teste focal do monitor.
 - **Fora do pacote:** física, suspensão, dirigibilidade, modelo da van, terreno, instalações, menus, áudio, redesenho do HUD, recordes, economia e progressão.
 
-**Estado:** implementado e testado por automação na Godot; **aguarda playtest e calibração**. [Handoff](DEMO_STATUS.md#handoff-do-wp-04c).
+**Estado:** commitado pelo responsável (`7fe45cc`). [Handoff](DEMO_STATUS.md#handoff-do-wp-04c).
 
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
 **Aceite:** recorde persiste; arquivo corrompido não quebra o jogo; medalha aparece no relatório.
 
-### WP-05 — Efeitos essenciais · P1 · complexidade P/M · depende de gravações aprovadas pelo responsável
-Ligar `audio/gameplay_sfx.gd` a árvore, pouso, reparo e UI; decidir o gancho de impactos repetidos (`prop_hit` dispara uma vez por prop). **Aceite:** sem rajadas nem sons duplicados; crédito registrado para cada som.
+### WP-05 — Redesign do áudio e identidade sonora · 30/11
+
+Pedido do responsável: o motor soava desconectado da van e o resto do jogo era quase mudo. Substitui o escopo anterior de "efeitos essenciais".
+
+- **Entregue:** motor V8 novo (doze loops em fase, modelo de rotação, carga e marchas); turbo em três momentos e vento; rodagem por piso, derrapagem, patinação, água e lama; pousos, batidas, raspagem, árvores em sequência e props; ambiente da Serra e das quatro instalações; sons do plantão, das façanhas e da interface; barramentos, volumes de efeitos e ambiente e limitador; bancada de comparação do motor; ferramenta que gera a biblioteca.
+- **Fora do pacote:** música, redesenho de interface e menus, clima e dia/noite, física, pontuação, câmera, arte e exportação.
+
+**Estado:** experiência sonora geral **aprovada pelo responsável no playtest de 30/11**; ajustes de interface no WP-05.1. [Handoff](DEMO_STATUS.md#handoff-do-wp-05).
+
+### WP-05.1 — Refinamento do áudio da interface · 30/11
+
+Sons de interface mais graves, suaves e curtos; navegação sem repetição excessiva; sem som próprio no começo da sessão; revisão das fontes do Pixabay antes dos commits. Motor, turbo, condução, impactos, ambiente, façanhas e missões não mudam.
+
+**Estado:** implementado e testado na Godot; **aguarda escuta e a decisão de licença**. [Handoff](DEMO_STATUS.md#handoff-do-wp-051).
 
 ### WP-06 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 Export final e testes em outras máquinas; rota padrão de profiling; opções mínimas (se houver tempo); créditos completos (Quaternius CC0, Barlow OFL, áudio); README e quadro de estado do GDD/TDD; regressão completa.
@@ -176,7 +188,8 @@ WP-01 → WP-03 → WP-06 (WP-02 logo depois do WP-01: maior ganho por hora).
 
 ## Pendências de decisão
 
-- Gravações dos efeitos (três candidatas CC0 registradas em `game/audio/CREDITS.md`) e gancho de impactos repetidos.
+- Licença das fontes do Pixabay (antes de commitar o WP-05).
+- Sons das missões (quando a dinâmica das missões for refinada); música (identidade a decidir).
 - Origem do loop de marcha lenta (cópia do Pixabay × WAV CC0 do Freesound).
 - Calibração de metas de tempo e medalhas (após WP-03).
 - Plataformas exportadas além do Windows.
