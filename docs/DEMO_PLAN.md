@@ -105,6 +105,26 @@ Captação de água junto à represa, repetidor da serra e pátio industrial nos
 
 - **Comandos** (a partir da raiz): `godot --headless --path game --script "$PWD\tools\art\build_serra_installations.gd"` seguido de `godot --headless --path game --import`.
 
+### WP-03E — Plantão da Serra: Água de volta · P0 · 29/11 a 02/12
+
+Plantão off-road arcade completo sobre a Serra: oficina → repetidor (diagnóstico de passagem) → pátio industrial (módulo reserva, parada automática) → captação (instalação segurando E/X) → relatório. Alvo de 3 a 5 minutos, sem falha por tempo, sem volta obrigatória, sem créditos, medalhas, recorde ou destruição obrigatória. Pergunta do playtest: quem acabou de restabelecer o abastecimento quer repetir a viagem para experimentar outra linha?
+
+- **Composição:** `scenes/serra_plantao.tscn` herda `serra_exploration.tscn` e acrescenta contagem, relatório, `Plantao` (`plantao_mission.gd`), `ObjectiveUI` (`plantao_hud.gd`) e o `SessionController` existente, que comanda estado, entrada e motor. Os pontos (`plantao_point.gd`) estendem o equipamento reparável e são criados sobre os três `PontoServico`.
+- **Preservado:** terreno, física, câmera, van, turbo, partículas, preparo, colisões, limites (o `MapLimits` segue dono da recuperação), instalações, exploração livre e protótipo.
+- **Fora do pacote:** assets externos, geradores, plugins, clima, GPS/minimapa, drift, campanha, garagem, economia, redesign e refatoração de áudio. Classificação da rota tomada foi cortada: a sugestão final é neutra.
+- **Calendário:** 29/11 composição; 30/11 plantão jogável; 01/12 playtest, ajuste principal, regressão, export e congelamento; 02/12 apresentação.
+
+**Estado e resultados:** [DEMO_STATUS.md](DEMO_STATUS.md#handoff-do-wp-03e).
+
+### WP-04A — Dirigibilidade arcade · P0 · 30/11
+
+Melhorar o prazer de dirigir, com ou sem missão: parar de verdade em encostas (sem comando e com freio de mão, mantendo derrapagens), velocidade que nasce do equilíbrio de forças e conserva embalo, e árvores que quebram sem zerar a velocidade. Arcade, não simulador.
+
+- **Alterado:** `van_controller.gd` (estacionamento, curva do motor, turbo, derrapagem, pisos), `nature_interactions.gd` (quebra antes do contato), `serra_surfaces.gd` (terra, pasto, rocha) e o teste `driving_feel_test.gd`. A decisão revê parâmetros antes aprovados de velocidade, turbo e freio de mão; lama, água, suspensão e giro no ar foram preservados.
+- **Fora do pacote:** mapa, instalações, plantão, menu, HUD, modelo da van, áudio, façanhas, shaders, upgrades, economia e clima.
+
+**Estado:** implementado e testado por automação na Godot; **aguarda playtest**. [Handoff](DEMO_STATUS.md#handoff-do-wp-04a).
+
 ### WP-04 — Replay e game feel · P1 · complexidade M · depende de WP-03
 Meta de tempo, medalhas e recorde (`ConfigFile`); FOV por velocidade e tremor leve em pouso brutal; contador de "guinchos"; frases do relatório. Opcional (P2, por decisão): ordem livre e retorno à base.
 **Aceite:** recorde persiste; arquivo corrompido não quebra o jogo; medalha aparece no relatório.

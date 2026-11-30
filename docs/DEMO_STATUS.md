@@ -11,6 +11,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **29/11/2026 · WP-03C.2 implementado e testado com a Godot 4.7.2. Aguarda reteste manual.** Alterações dos dois pacotes ainda sem commit. F5 abre o menu com a Serra e o protótipo. [Handoff do WP-03C.2](#handoff-do-wp-03c2)
 - **29/11/2026 · Responsável:** WP-03C.1 e WP-03C.2 commitados e publicados. No playtest, as travadas recorrentes nas trocas de partículas estavam resolvidas; evolução visual e técnica aprovada para continuar, com polimentos pendentes.
 - **29/11/2026 · WP-03D implementado e testado com a Godot 4.7.2. Aguarda playtest; sem commit.** Captação, repetidor e pátio industrial nos locais reservados. [Handoff do WP-03D](#handoff-do-wp-03d)
+- **29/11/2026 · WP-03D commitado pelo responsável** (`9d21a5e`).
+- **29/11/2026 · Claude Code local · WP-03E (Plantão da Serra) implementado e testado com a Godot 4.7.2. Aguarda playtest humano; sem commit.** F5 → `Plantão da Serra`. [Handoff do WP-03E](#handoff-do-wp-03e)
+- **30/11/2026 · Claude Code local · WP-04A (dirigibilidade arcade) implementado e testado com a Godot 4.7.2, sobre o WP-03E ainda sem commit. Aguarda playtest humano.** Estacionamento em rampa, velocidade sem teto artificial, árvores que não zeram o embalo. [Handoff do WP-04A](#handoff-do-wp-04a)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -24,7 +27,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-03C arte da Serra | Publicado. Terreno, vegetação, atmosfera, água e primeira oficina em camada de execução (`ArtLayer`). Defeitos do primeiro playtest tratados no WP-03C.1. |
 | WP-03C.1 refinamento | Fundação artística aprovada no playtest; defeitos tratados no WP-03C.2. Câmera em descidas aprovada. |
 | WP-03C.2 estabilização | Playtest de 29/11: travadas de troca de superfície resolvidas e evolução aprovada para continuar; polimentos pendentes. |
-| WP-03D instalações | **Implementado e testado por automação na Godot; playtest pendente.** Captação, repetidor e pátio industrial, com pontos de serviço marcados. |
+| WP-03D instalações | Commitado (`9d21a5e`). Captação, repetidor e pátio industrial, com pontos de serviço marcados. |
+| WP-03E plantão | **Implementado e testado por automação na Godot; playtest humano pendente.** Plantão completo de três etapas, entrada principal do menu. |
+| WP-04A dirigibilidade | **Implementado e testado por automação na Godot; sensação de condução pendente do playtest.** Física da van e quebra de árvores. |
 
 ## WP-02: o que existe
 
@@ -534,3 +539,242 @@ Estrada, mata e descida variaram até 0,04 ms. Memória estática 135,8 → 137,
 ### Próximo passo
 
 Playtest do responsável. Com ele, decidir os serviços na Serra (usando os três pontos marcados e o `SessionController` existente) e os polimentos. Nenhum pacote seguinte foi iniciado.
+
+## Handoff do WP-03E
+
+**29/11/2026 · Claude Code local · Windows 11 · Godot 4.7.2 · RX 9070 XT.** `feat/demo-world-redesign`, a partir de `9d21a5e` com a árvore limpa. Sem operações de escrita no Git. Terreno, `serra_exploration.tscn`, instalações, física, câmera, van, turbo, partículas, limites e `project.godot` não mudaram; nenhum asset novo. O editor ficou aberto: importação e testes rodaram em cópias. **Recarregue o projeto antes de jogar.**
+
+### O plantão
+
+| Momento | O que acontece |
+|---|---|
+| Preparo | "A captação parou de responder. Suba ao repetidor para ler a falha." sobre a tela de preparo; a van é liberada logo depois, sem contagem |
+| Repetidor | Passagem pelo acesso do portão: diagnóstico em movimento, lâmpada do poste vira verde, mensagem da falha |
+| Pátio | Parar na vaga do gerador (até 1,2 m/s por 0,6 s): módulo embarca, a bancada perde o módulo e a luz; "Módulo a bordo" e, na saída, a dica das duas passagens |
+| Captação | Parar (até 0,8 m/s) e segurar E/X por 1,5 s: barra no HUD e manômetro enchendo; interrupção explicada; ao concluir, manômetro cheio e lâmpada verde por 3,5 s |
+| Relatório | Abastecimento, tempo de atendimento (sem preparo nem pausa), distância válida, maior salto se houve, sugestão neutra da outra passagem; `Repetir plantão` (focado) e `Menu` |
+
+Volumes: repetidor, retângulo de 9,2 × 9 m alinhado ao portão; pátio e captação, círculos de 3,8 m. Teleporte, R e resgate não concedem progresso: a passagem exige entrar de fora e a parada exige voltar a dirigir. O `MapLimits` continua dono da recuperação.
+
+### Como funciona e arquivos
+
+- `scenes/serra_plantao.tscn` herda `serra_exploration.tscn`. Novos: `scripts/plantao_{mission,point,effects,hud,results}.gd` e `tests/plantao_test.gd`.
+- Alterados: `session_controller.gd` (três opções, com o padrão antigo: `manage_recovery`, `countdown_seconds`, `results_delay`), `serra_exploration.gd` (`session_controller_path`: com controlador, ele comanda entrada, estado e motor), `repair_antenna.gd` (malha e área opcionais), `main_menu.gd` (plantão como entrada principal), `smoke_test.gd`.
+- Os efeitos usam o shader das instalações, já preparado no aquecimento; nenhum material compartilhado mudou.
+
+### Testes executados (automação, na Godot)
+
+- Cópia limpa: importação sem erros ou avisos; `smoke_test.gd` 107 verificações e 0 falhas (antes: 105); `serra_terrain_test.gd` 0 falhas (antes: 0); `plantao_test.gd` 54 verificações e 0 falhas (ordem, três ações, cancelamento e retomada, conclusão única, pausa, R, reinício, resgate, relatório, segunda partida limpa e menu). Nenhum `ERROR` ou `WARNING` nos logs.
+- **Viagens completas pelo menu, dirigidas pelo piloto automático com as ações do jogo e a tecla E** (1920 × 1080, VSync ligado, 165 Hz). Rodada final, no código entregue, sem nenhum reposicionamento: **vau** (ida pela estrada ao repetidor) 3 min 38 s, 2,37 km; **contorno pela estrada sul** (ida pelo corta-serra) 3 min 10 s, 2,31 km. Três etapas, um só V8, van liberada 18,3–18,4 s após o clique (menos de 20 ms depois do preparo), pior quadro 6,9 ms. `Repetir plantão` abriu uma segunda partida limpa em rodadas anteriores.
+- Rodadas anteriores concluíram com um reposicionamento do piloto na saída do repetidor (o roteiro automático não dava ré); duas delas tiveram quadros isolados de 73–85 ms. Medição à parte, em seis partidas: em torno de cada interação (diagnóstico, embarque, dica, instalação e relatório) o pior quadro ficou em 3,3 ms, com um de 29 ms num relatório.
+- **Casos com janela** (`1920 × 1080` e `1280 × 720`), 22 verificações, 0 falhas: cena aberta direto; destino atrás da câmera; primeira troca de lama e água (pior quadro 6,8 ms); R; árvore; salto (provocado pelo teste, entra no relatório); borda em turbo; repetidor pelo leste; pausa e reinício na etapa 2; pátio e captação fora do eixo; saída no meio da instalação; retomada; um só V8. Entre os casos a van foi reposicionada pelo teste.
+- **Controle:** apenas eventos simulados (menu, X para instalar, direcional e A no relatório). Controle físico não testado. Áudio em driver Dummy: sem escuta humana.
+
+### Ajustes feitos durante a validação
+
+- Chegando ao repetidor pelo leste, a van prendia no poste direito do portão antes de alcançar o volume: o volume foi ampliado até a beira da estrada, sem passar para o lado de fora da cerca.
+- O módulo sumia atrás da van na vaga: ganhou haste com luz, que apaga no embarque.
+- Margens do menu reduzidas para caber o novo botão.
+
+### Desempenho (1920 × 1080, VSync desligado, três passagens dirigidas, antes → depois)
+
+"Antes" é a exploração em `9d21a5e`; "depois", o plantão em andamento.
+
+| Trecho | P95 (ms) | P99 (ms) | Máximos (ms) | Desenhos |
+|---|---:|---:|---|---:|
+| Estrada | 2,24 → 2,35 | 2,45 → 2,54 | 4 / 3 / 29 → 4 / 3 / 3 | 497 → 505 |
+| Mata | 2,46 → 2,54 | 2,85 → 2,89 | 4 / 3 / 4 → 4 / 32 / 4 | 462 → 470 |
+| Instalação (pátio) | 1,26 → 1,34 | 1,42 → 1,50 | 3 / 11 / 64 → 4 / 2 / 3 | 425 → 434 |
+| Travessia (vau e lama) | 1,41 → 1,48 | 1,58 → 1,65 | 3 / 3 / 5 → 3 / 25 / 3 | 420 → 432 |
+
+Pior alta de P95: 6% (cerca de 0,1 ms). Nenhum quadro acima de 50 ms depois. Carga 18,6 → 18,6 s; reinício 9,9 → 9,3 s. A exploração, medida de novo, ficou igual à base. Editor aberto durante as medições. Máquina modesta não medida.
+
+### Exportação Windows
+
+Exportação release com o preset `Windows Desktop` existente para uma pasta fora do repositório, sem erros nem avisos: `Van4x4.exe` (104 MB) e `Van4x4.pck` (21 MB). O executável abriu no menu e fechou sem erros. O plantão **dentro do pacote** foi aberto pelo botão usando o binário do editor com `--main-pack`: preparo concluído, três pontos e van liberada. O template oficial não aceita abrir uma cena pela linha de comando, então jogar o plantão no `.exe` fica para o teste humano. O preset ainda exporta `tests/` e `audio/demo/` (WP-06). A apresentação também pode ser feita pelo editor (F5).
+
+```powershell
+godot --headless --path game --export-release "Windows Desktop" "<pasta externa>\Van4x4.exe"
+```
+
+### Capturas reais
+
+[Partida](wp03e/01-partida.jpg) · [Torre e repetidor](wp03e/02-repetidor.jpg) · [Coleta no pátio](wp03e/03-coleta.jpg) · [Escolha da margem](wp03e/04-escolha.jpg) · [Bomba antes e depois](wp03e/05-bomba.jpg) · [Resultado](wp03e/06-resultado.jpg)
+
+### Pendências e limitações
+
+- Diversão, clareza, conforto, áudio e controle físico dependem do playtest humano.
+- O relatório não nomeia o caminho tomado (cortado por decisão do pacote); a sugestão é neutra.
+- Depois de ler a falha em velocidade, a van fica dentro do cercado do repetidor, com a torre à frente: é preciso curvar ou dar ré.
+- Sem janela, colisões da mata não valem: árvore, borda e travessia foram testadas com janela.
+- Carga de cerca de 18 s no primeiro plantão (igual à exploração).
+- A distância das viagens inclui as manobras do piloto automático; tempos humanos serão outros.
+
+### Roteiro de playtest (2 a 3 pessoas, sem orientar)
+
+1. Recarregar o projeto; F5 → `Plantão da Serra`. Anotar o tempo até a pessoa entender o problema e o primeiro destino (meta: 15 s depois de assumir a van).
+2. Observar: primeira hesitação, pedidos de ajuda, se termina sozinha e o tempo total.
+3. Perguntar: o que mudou na bomba? Qual margem escolheu e qual tentaria agora?
+4. Registrar se pede para repetir sem ser perguntada.
+5. Responsável: conforto da câmera, som do motor na parada e no fim, e uma volta com controle físico.
+
+### Commits sugeridos
+
+1. `feat(session): allow no countdown, delayed results and external recovery` — `game/scripts/{session_controller,serra_exploration,repair_antenna}.gd` (3)
+2. `feat(shift): add the Serra water-supply shift` — `game/scenes/serra_plantao.tscn`, `game/scripts/plantao_{mission,point,effects,hud,results}.gd` e `.uid` (11)
+3. `feat(menu): open the shift from the main menu and cover it with tests` — `game/scripts/main_menu.gd`, `game/tests/{smoke_test,plantao_test}.gd`, `plantao_test.gd.uid` (4)
+4. `docs: record WP-03E` — `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/wp03e/` (8)
+
+Comandos dos testes, na raiz: `godot --headless --path game --script res://tests/<smoke_test|plantao_test|serra_terrain_test>.gd`.
+
+### Próximo passo
+
+Playtest humano em 01/12, um ajuste principal, regressão, exportação e congelamento. Nenhum outro pacote foi iniciado.
+
+## Handoff do WP-04A
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2, Compatibility, RX 9070 XT).** Branch `feat/demo-world-redesign`, HEAD `9d21a5e`, sobre as alterações do WP-03E, que seguem sem commit e foram preservadas. Editor aberto: importação e testes em cópias isoladas; **recarregar o projeto antes de jogar**. Pedido a partir de três gravações do responsável (van deslizando em encosta; patamar de 86/129 km/h; árvores que quase param a van).
+
+### Causas confirmadas no código e medidas antes de mudar
+
+| Sintoma | Causa |
+|---|---|
+| Van não para em encosta | Sem comando só havia arrasto `0,12·v`; nada compensava a gravidade no plano. De lado, o equilíbrio era `g·sen θ / 7` de deslizamento permanente |
+| Espaço piorava | O freio de mão trocava a aderência lateral de 7 para 1,4 em qualquer velocidade: de lado, o deslizamento ficava 5 vezes maior. À frente, o freio de 3,6 m/s² perdia para rampas acima de ~22° e, abaixo disso, deixava um rastejo |
+| 86 e 129 km/h cravados | `move_toward` levava a velocidade a um alvo fixo (24 e 36 m/s). Acima do alvo (fim do turbo, descida) o controlador **freava** com até 13 m/s² |
+| Derrapagem longa capotava | Ao soltar o freio, a aderência voltava de uma vez: até 133 m/s² laterais, aplicados abaixo do centro de massa |
+| Árvores quase paravam a van | O tronco sólido resolvia o contato antes de o sensor (folga de 9 cm; a van anda 40 a 60 cm por passo) avisar a quebra. A árvore caía, mas o embalo já tinha sumido |
+
+### O que mudou
+
+- **Estacionamento** (`van_controller.gd`): sem acelerador, ou com freio de mão, abaixo de 2,5 m/s (3,5 com o freio) e com a van apoiada, um atrito estático anula velocidade no plano, gravidade e suspensão, limitado por `atrito × força normal`. Rampa além do limite, batida, ar e capotamento continuam dinâmicos. Nada é congelado.
+- **Motor por curva:** empurrão forte na saída, `1 - (v/topo)³`, igual à resistência na velocidade nominal e nulo 12% acima. Resistência seca `0,6 + 0,0022·v²`. Turbo entra em 0,25 s e sai em 0,5 s. Trava de segurança em 55 m/s.
+- **Derrapagem:** aderência reduzida só em movimento (2 a 7 m/s), volta em ~0,45 s; força lateral limitada a 26 m/s², dos quais até 13 inclinam a carroceria.
+- **Pisos** (`serra_surfaces.gd`, novo): terra, pasto e rocha pela mesma conta que pinta o terreno; consulta fixa por passo. Antes só lama e água diferiam. Protótipo e cenas sem a consulta tratam tudo como terra.
+- **Árvores** (`nature_interactions.gd`): a forma da van é projetada 1,6 passo à frente numa camada só de troncos; com velocidade suficiente o tronco sai antes do contato e a van paga uma fração do embalo, com pequeno desvio e balanço. Devagar nada muda. Rochas, prédios, cercas e limites não foram tocados.
+
+### Parâmetros
+
+| Parâmetro | Antes | Depois |
+|---|---|---|
+| `acceleration` | 9,0 constante | 10,5 na saída, decrescente |
+| `max_speed` | 24 m/s, teto | 26,4 m/s, equilíbrio na terra |
+| `turbo_multiplier` / `turbo_max_speed` | 2,0 / 36 m/s | 1,5 / 38 m/s |
+| Resistência seca | `0,12·v` | `0,6 + 0,0022·v²` (novos `rolling_resistance`, `air_drag`) |
+| Freio de mão, desaceleração | 3,6 m/s² | 7,2 em baixa, 3,6 acima de 10 m/s |
+| Atrito de estacionamento | não existia | 0,55 sem comando; 0,75 com freio; lama ×0,45; água ×0,75 |
+| Pasto (topo / rolamento / aderência) | igual à terra | ×0,91 / +0,45 / ×0,78 |
+| Rocha (topo / rolamento / aderência) | igual à terra | ×0,87 / +0,25 / ×1,15 |
+| Lama e água | potência 0,78 e 0,6; arrasto 0,42 e 0,8 | **preservados** |
+| Árvore: velocidade mantida (nova) | só o que sobrava do choque | 90% (fina) a 78% (grossa); até 96% de raspão; sequência cobra metade |
+| `break_speed` | 7 m/s | 7 m/s |
+
+### Resultados (antes → depois)
+
+**Repouso, 10 s** (relevo real, 5 pontos por faixa de 0 a 25°; zonas de lama e vau):
+
+| Situação | Antes | Depois |
+|---|---|---|
+| Sem comando, 0 a 25° | 6,6 a 156 m | ≤ 3 mm, velocidade residual ≤ 0,001 m/s |
+| Freio de mão, 0 a 25° | 0,3 a 21 m | ≤ 3 mm |
+| Lama e vau | até 8 m | 0 |
+| Rampa sintética 15° de lado, freio de mão | 18 m | 0 |
+| Rampa sintética 35°, freio de mão | 52 m | 0 |
+| Frear em 12° e 22° e soltar (5 s depois) | descia 28 a 52 m | 0 |
+| Extremos | escorregava | continua: sem comando acima de ~29°, freio acima de ~37°, lama sem comando acima de ~14° |
+| Partida em subida de 25°, 3 s | 15,7 m | 24,4 m |
+
+**Aceleração** (plano sintético):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| 0–30 / 0–60 / 0–80 km/h | 1,00 / 2,12 / 2,94 s | 0,88 / 1,84 / 2,86 s |
+| Cruzeiro / pico do turbo | 86,2 / 129,3 km/h | 95,0 / 136,1 km/h |
+| Pior desaceleração ao acabar o turbo | -13,3 m/s² | -3,6 m/s² |
+| 15 s sem acelerador a partir do cruzeiro | 86 → 14 km/h | 95 → 30 km/h |
+| Descida de 8° / 15° acelerando | 86 / 86 km/h | 101 / 106 km/h |
+| Descida de 15° sem acelerar (8 s) | 75 km/h | 93 km/h |
+| Subida de 10 / 20 / 30° | 86 / 86 / 80 km/h | 89 / 82 / 74 km/h |
+| Cruzeiro terra / pasto / rocha | 86 em todos | 95 / 85 / 82 km/h |
+| Lama: cruzeiro / pico do turbo | 59,8 / 108,7 | 60,0 / 108,8 km/h |
+| Água: cruzeiro / pico do turbo | 21,2 / 35,5 | 21,3 / 34,5 km/h |
+| Freio de mão 1,5 s a 22 e 34 m/s: inclinação | 96° e 145° (capotava) | 4° e 4° |
+| Curva a fundo a 36 m/s: inclinação | 104° (capotava) | 4° |
+| Recuperar aderência após soltar | 0,3 a 0,4 s, em tranco | 0,5 a 0,6 s |
+
+**Árvores** (mata real, 9 troncos finos, médios e grossos; velocidade horizontal mantida 0,33 s após o contato):
+
+| Impacto | Antes | Depois |
+|---|---|---|
+| Frontal 12 a 36 m/s | maioria 2 a 21% (alguns 91 a 98%, quando o sensor chegava antes) | 74 a 87% |
+| Frontal ~8 m/s | maioria 5 a 21% | 73 a 86% quando chega acima de 7 m/s |
+| De raspão, 12 a 36 m/s | 10 a 98% | 80 a 88% |
+| Van de lado, 12 a 36 m/s | 1 a 39% | 17 a 67% (a maior perda é dos pneus) |
+| Devagar (até ~7 m/s) | para no tronco | para no tronco; 6 de 6 saíram de ré |
+| Corredor de 6 árvores, 75 m, entrando a 12 m/s | mínimo 10 km/h, não terminou em 6 s | mínimo 43 km/h, 4,2 s |
+| Idem a 24 m/s | mínimo 6 km/h, não terminou | mínimo 58 km/h, 3,7 s |
+| Idem com turbo | mínimo 5 km/h, não terminou | mínimo 82 km/h, 2,7 s |
+
+Nenhum caso atravessou árvore intacta nem ganhou velocidade no impacto.
+
+### Testes executados (automação, na Godot)
+
+- `smoke_test` 107/0, `serra_terrain_test` 0 falhas, `plantao_test` 54/0 e o novo `driving_feel_test` 13/0, sem `ERROR` nem `WARNING`. O teste novo reprova 7 verificações no código anterior.
+- **Plantão completo por piloto automático, com janela:** vau 217 s / 2,36 km; contorno 189 s / 2,29 km; 3/3, sem reposicionar; paradas no pátio e na captação a 0,00 m/s. Na primeira rodada cada trajeto precisou de um reposicionamento: o piloto saía do repetidor ainda de ré, girava com o volante no batente e raspava no cercado. Corrigi a manobra **do script** (matar o embalo da ré antes de seguir); o jogo não mudou entre as rodadas.
+- **Bordas do plantão:** 22 verificações, 0 falhas (limite, R, salto provocado, pausa, reinício, chegadas tortas, instalação interrompida, controle simulado). A van é reposicionada entre os casos.
+- **Marchas do motor** (áudio não alterado): as mesmas 3 trocas nos mesmos instantes; as velocidades acompanham o novo topo. Não houve escuta.
+- Bancadas próprias de rampa, relevo real, árvores e marchas ficaram fora do repositório.
+
+### Desempenho (1920 × 1080, VSync desligado, três passagens dirigidas)
+
+A máquina ficou mais lenta durante a sessão (o código antigo passou de P95 2,45 para 3,78 ms na estrada, e a carga de 19 para 29 s; causa não identificada). A comparação válida é a das rodadas feitas em sequência.
+
+| Trecho | P95 antes → depois (2 rodadas) | P99 antes → depois |
+|---|---|---|
+| Estrada | 3,78 → 3,57 e 4,09 ms | 6,21 → 5,22 e 6,28 ms |
+| Mata | 4,17 → 3,82 e 3,97 ms | 6,11 → 5,76 e 6,03 ms |
+| Instalação | 3,15 → 2,95 e 3,10 ms | 5,41 → 3,55 e 4,82 ms |
+| Travessia | 2,87 → 2,79 e 2,92 ms | 4,71 → 4,37 e 5,01 ms |
+
+Medianas por trecho. Máximo 17 → 22 ms, nenhum quadro acima de 50 ms; mesmas chamadas de desenho; carga 29,0 → 28,7 e 28,3 s. A leitura de piso custa ~3 µs por passo (8 a 18 ms na montagem); a consulta de troncos só roda acima de 7 m/s.
+
+### Limitações e pendências
+
+- Diversão, controle a 95–137 km/h, conforto da câmera, som e controle físico **não validados**; máquina modesta não medida.
+- O piloto automático dirige o plantão a até 15 m/s: alta velocidade nas curvas da Serra só foi exercitada em bancada e no corredor de árvores.
+- Capotar só no volante ou na derrapagem em terreno plano praticamente acabou; relevo e saltos continuam capotando. Reverter: `ROLL_LATERAL`.
+- Subidas fortes ficaram mais lentas no topo (30°: 80 → 74 km/h), embora a arrancada nelas esteja mais forte.
+- Soltar o acelerador abaixo de ~9 km/h agora freia e estaciona.
+- No controle, o gatilho pela metade agora dá meio empurrão (antes qualquer toque acelerava a fundo).
+- Protótipo de serviços e cenas legadas herdam a nova física e a quebra de árvores.
+- `serra_surfaces.gd` repete as fórmulas de cor do terreno: mudar o gerador exige atualizar os dois.
+- Exportação Windows não refeita neste pacote.
+
+### Roteiro de playtest (curto)
+
+1. Recarregar o projeto, F5 → `Explorar a Serra`.
+2. Na encosta ao lado da oficina: soltar tudo; segurar Espaço; rolar devagar e segurar Espaço; derrapar rápido e soltar.
+3. Em reta e descida: acelerar até estabilizar, turbo, soltar o turbo, soltar tudo. O embalo convence?
+4. Mata: encostar devagar numa árvore e sair de ré; atravessar várias em alta e com turbo. Diverte ou ainda pune?
+5. Comparar estrada, pasto, pedra, lama e vau; fazer curvas fechadas acima de 100 km/h.
+6. Completar o `Plantão da Serra`, parando no pátio e na captação. Conferir som do motor e controle físico.
+
+### Arquivos do WP-04A
+
+`game/scripts/van_controller.gd`, `game/scripts/nature_interactions.gd`, `game/scripts/serra_exploration.gd` (3 linhas; o resto é do WP-03E), `game/scripts/serra_surfaces.gd` (+`.uid`), `game/tests/driving_feel_test.gd` (+`.uid`), `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`.
+
+### Commits sugeridos
+
+Fazer antes os do WP-03E. Em `serra_exploration.gd`, deixar fora do commit do WP-03E o `const Surfaces` e a atribuição de `surface_source` (seleção de linhas no GitHub Desktop); os documentos podem ir juntos no último.
+
+1. `feat(driving): park on slopes, keep momentum and soften drift recovery` — `van_controller.gd`
+2. `feat(driving): tell grass and rock apart from the dirt road` — `serra_surfaces.gd` e `.uid`, `serra_exploration.gd` (depois do 1)
+3. `feat(trees): break trunks before contact and keep part of the speed` — `nature_interactions.gd`
+4. `test: cover parking, speed curve and tree impacts` — `driving_feel_test.gd` e `.uid`
+5. `docs: record WP-03E and WP-04A` — `docs/`
+
+Teste novo, na raiz: `godot --headless --path game --script res://tests/driving_feel_test.gd`.
+
+### Próximo passo
+
+Playtest humano do roteiro acima e um ajuste de calibração. Nenhum outro pacote foi iniciado.
