@@ -36,9 +36,9 @@ func start() -> void:
 	_active = true
 	_has_sample = false
 	for entry in _props:
-		var body: RigidBody3D = entry.body
-		# Só amplia o relatório de contatos; não muda monitor/contatos da van.
-		body.max_contacts_reported = maxi(entry.contacts, 8)
+		if is_instance_valid(entry.body):
+			# Só amplia o relatório de contatos; não muda monitor/contatos da van.
+			entry.body.max_contacts_reported = maxi(entry.contacts, 8)
 	set_physics_process(true)
 
 func stop() -> void:
@@ -63,8 +63,11 @@ func _physics_process(delta: float) -> void:
 	if eligible:
 		van_state = PhysicsServer3D.body_get_direct_state(_van.get_rid())
 	for entry in _props:
+		# Caixas destruídas saem da cena: conferir antes de tipar, ou a atribuição é um erro.
+		if not is_instance_valid(entry.body):
+			continue
 		var body: RigidBody3D = entry.body
-		if not is_instance_valid(body) or _seen.has(body.get_instance_id()):
+		if _seen.has(body.get_instance_id()):
 			continue
 		if eligible:
 			var id: int = body.get_instance_id()

@@ -101,6 +101,11 @@ func _ready() -> void:
 		_style_existing_vegetation()
 	if installations:
 		_place_installations()
+	# As rampas (serra_playground.gd) ficam livres de capim, moitas e pedras. Consultadas pelo nó, para
+	# esta camada não depender do script nas cenas sem elas.
+	var playground: Node = get_node_or_null("../Playground")
+	if playground != null:
+		keep_out.append_array(playground.keep_out_areas())
 	var dressing := Dressing.new()
 	dressing.keep_out = keep_out
 	if tree_variety:

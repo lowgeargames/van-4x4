@@ -206,6 +206,18 @@ Pedido do responsável antes do playtest de 02/12: a missão era "dirigir até o
 
 **Estado:** implementado e testado por automação na Godot; **aguarda playtest e aprovação**. [Handoff](DEMO_STATUS.md#handoff-do-wp-07).
 
+### WP-08A — Diversão emergente, turbo aéreo e destruição · P0 · 01/12
+
+Pedido do responsável, último pacote grande antes do candidato da demo: o caminho entre as missões precisa ser divertido por si só. "O objetivo não é realismo."
+
+- **Turbo no ar:** continua e acende sem rodas no chão, empurra de verdade, gasta carga; não vence a gravidade, não passa da velocidade do turbo, não age logo após o R nem preso à bomba.
+- **Rampas:** 4 a 6, artificiais e de terra, ao lado das estradas, ignoráveis e sem marcador; sem mexer no terreno nem no traçado.
+- **Destrutíveis:** caixas que quebram, barris e cones físicos, reaproveitando cenas, sons e efeitos; leve em desempenho; restaurados a cada partida.
+- **Integração:** pontos discretos (sequência e quebra no ar), cartões no resultado sem zeros, telemetria local (esquema 3).
+- **Fora do pacote:** limpeza geral, exportação, mapa novo, barris explosivos, façanhas ou avisos novos durante a condução.
+
+**Estado:** implementado e testado por automação na Godot; **aguarda playtest, escuta e aprovação**. [Handoff](DEMO_STATUS.md#handoff-do-wp-08a).
+
 ### WP-08 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 
 Era o WP-06 do plano original (as regras que citam "WP-06" para GDD/TDD se referem a este pacote).

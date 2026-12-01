@@ -208,7 +208,7 @@ func _check_restart() -> void:
 	await _bind()
 	var data: Dictionary = _summary(folder)
 	_check(data.get("status") == "restarted", "reinício encerra a sessão como restarted (%s)" % data.get("status"))
-	_check(data.schema == 2 and data.session_id.length() == 16 and folder.ends_with(data.session_id), "esquema e identificador aleatório")
+	_check(data.schema == 3 and data.session_id.length() == 16 and folder.ends_with(data.session_id), "esquema e identificador aleatório")
 	_check(absf(data.time.effective_s - elapsed) < 0.1 and data.time.pauses == 2 and data.time.paused_s > 0.4, "tempo efetivo e pausas (%.1f s, %d)" % [data.time.effective_s, data.time.pauses])
 	_check(data.mission.current_stage == "repetidor" and data.mission.stages_done == 0, "etapa em curso registrada")
 	_check(data.mission.tow.attaches == 1 and data.mission.tow.releases.get("jogador") == 1.0 and data.mission.tow.moved_m > 3.0, "reboque: engate, soltura e arrasto (%.1f m)" % data.mission.tow.moved_m)

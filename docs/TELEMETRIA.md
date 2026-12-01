@@ -1,8 +1,10 @@
 # Telemetria local de playtest
 
-Registro do que acontece nas partidas do plantão, para analisar os playtests. Implementada no WP-07 (`game/scripts/telemetry/`). **Esquema: 2** (compilação `demo-0.1-wp07.1`). Mudou um campo, aumente `SCHEMA` em `playtest_probe.gd` e atualize este documento. A versão da compilação fica em `BUILD`, no mesmo arquivo.
+Registro do que acontece nas partidas do plantão, para analisar os playtests. Implementada no WP-07 (`game/scripts/telemetry/`). **Esquema: 3** (compilação `demo-0.1-wp08a`). Mudou um campo, aumente `SCHEMA` em `playtest_probe.gd` e atualize este documento. A versão da compilação fica em `BUILD`, no mesmo arquivo.
 
 O esquema 1 (`demo-0.1-wp07`) interrompia o jogo ao fim da primeira façanha; as sessões dele ficam `incomplete`. No esquema 2, `stunts.rollovers` deu lugar a `roll_rotations`, `rollover_sequences` e `landings`, o evento `stunt` grava o pouso por nome e surgiu `data_issues`.
+
+O esquema 3 (WP-08A) só **acrescenta**: nenhum campo do esquema 2 mudou de nome ou de sentido. Novos: o bloco `playground`, `driving.turbo_air_s` e `turbo_air_uses`, `air` em `turbo_start`, os eventos `ramp_near`, `ramp_jump`, `ramp_land`, `destroyed` e `prop_hit`, `after_ramp` e `after_object` nas recuperações e cinco colunas no fim do CSV. Para analisar as duas versões juntas, trate os campos novos como ausentes no esquema 2. Duas ressalvas na comparação: desde o WP-08A o turbo funciona no ar (`turbo_s` tende a subir e `turbo_uses` a cair), e `stunts.props_moved` não inclui caixas destruídas.
 
 ## A telemetria nunca atrapalha a partida
 
@@ -85,14 +87,18 @@ As linhas ficam na memória e vão para o disco a cada 2 s e ao pausar; `session
 | `mission.tow` | `reach_entries` (vezes ao alcance de um olhal), `attaches`, `releases` por motivo, `attached_s`, `moved_m` (arrasto da caçamba preso), `yanks`, `jams`, `load_returns`, `first_clear_s` (segundos da etapa até abrir a baia), `attaches_to_clear` |
 | `mission.pump` | `engages`, `releases` por motivo, `bursts`, `engaged_s`, `solved` |
 | `mission.hints` | dicas mostradas: `olhal`, `folga`, `emperrada`, `presa` |
-| `driving` | `distance_m`, `max_speed_kmh`, `average_moving_kmh`, `moving_s` (acima de 3,6 km/h), `stopped_s` (abaixo de 1,8 km/h), `reverse_s`, `turbo_s`, `turbo_uses`, `handbrake_s`, `brake_s`, `brake_uses`, `drift_s`, `drifts`, `water_s`, `surface_s` (`dirt`, `grass`, `rock`, `mud`, `water`, `air`), `resets` (R), `rescues` (limites do mapa), `auto_resets` (queda fora do mundo), `collisions`, `hardest_collision_kmh`, `stuck_episodes`, `overturned_episodes` |
+| `driving` | `distance_m`, `max_speed_kmh`, `average_moving_kmh`, `moving_s` (acima de 3,6 km/h), `stopped_s` (abaixo de 1,8 km/h), `reverse_s`, `turbo_s`, `turbo_uses`, `turbo_air_s` (turbo sem nenhuma roda apoiada), `turbo_air_uses` (acionamentos que começaram no ar), `handbrake_s`, `brake_s`, `brake_uses`, `drift_s`, `drifts`, `water_s`, `surface_s` (`dirt`, `grass`, `rock`, `mud`, `water`, `air`), `resets` (R), `rescues` (limites do mapa), `auto_resets` (queda fora do mundo), `collisions`, `hardest_collision_kmh`, `stuck_episodes`, `overturned_episodes` |
 | `exploration` | `region_s` (tempo por região: os locais, `represa`, `campo`), `route` (sequência de regiões com `g`), `max_distance_from_start_m` |
 | `stunts` | `sequences`, `points`, `best_points`, `jumps`, `longest_jump_m`, `longest_air_s`, `rotations`, `best_combo`, `trees_broken`, `props_moved` por categoria (`crate`, `barrel`, `cone`) e os três abaixo |
 | `stunts.roll_rotations`, `pitch_rotations`, `spin_rotations` | voltas completas (as laterais são os "Capotamentos" do relatório) |
 | `stunts.rollover_sequences` | sequências com ao menos uma volta lateral |
 | `stunts.landings` | como cada sequência terminou: `soft`, `firm`, `brutal`, `rollover` (de lado ou de teto; são os "Pousos capotados" do relatório). A van pode terminar em `rollover` sem volta completa |
+| `playground.destroyed` | caixas destruídas por categoria (hoje só `crate`); `destroyed_airborne`: quantas com a van no ar |
+| `playground.hits` | objetos atingidos, uma vez cada, por categoria (`crate`, `barrel`, `cone`). Uma caixa quebrada sem contato anterior aparece só em `destroyed` |
+| `playground.ramps.<id>` | `approaches` (entradas a menos de 28 m da beirada; rearma além de 45 m), `jumps` (subiu a rampa e decolou), `turbo_jumps`, `longest_air_s`, `longest_m` (da decolagem ao apoio), `bad_landings` (tocou o chão de lado ou de teto). `id`: `oficina`, `serra`, `descida`, `represa`, `patio`, `contorno` |
+| `playground.recoveries_after_jump`, `recoveries_after_impact` | R, resgate ou reposicionamento até 6 s depois de um salto de rampa ou de bater num objeto |
 | `data_issues` | campos recusados, como `"stunt.landing_type": 1` (vazio no uso normal) |
-| `results` | o retrato do relatório do jogo (só em `completed`) |
+| `results` | o retrato do relatório do jogo (só em `completed`); inclui `crates_destroyed`, `best_destruction_chain`, `barrels_hit` e `prop_points` (pontos de objetos, com os bônus de sequência e de quebra no ar) |
 | `performance` | `frames`, `seconds`, `fps`, `frame_ms_p50/p95/p99/max`, `spikes` |
 | `errors` | `total`, `not_listed`, `items` (`kind`, `source`, `line`, `function`, `message`, `count`) |
 | `previous_unfinished` | pastas de sessões anteriores sem encerramento |
@@ -105,6 +111,7 @@ As linhas ficam na memória e vão para o disco a cada 2 s e ao pausar; `session
 - **Presa:** acelerador ou ré com a van abaixo de 1,4 km/h por 3 s (não vale na bomba).
 - **Tombada:** de lado ou de teto e quase parada por 2 s.
 - **Objeto deslocado:** caixa, barril ou cone a mais de 0,6 m do lugar original.
+- **Salto de rampa:** a van sobe a rampa a mais de 22 km/h e perde o apoio logo depois. Passar ao lado não conta.
 - No segundo seguinte a um R, resgate ou teleporte, nada entra nas somas de condução.
 
 ## `events.jsonl`
@@ -129,11 +136,13 @@ Toda linha tem `t`, `g`, `type`. Os eventos da missão e de condução trazem `p
 | `path_clear`, `path_blocked` (`since_stage_s`, `attaches`) | entrada da baia |
 | `pump_engage` (`progress`), `pump_release` (`reason`: `jogador`, `reposicionada`, `pronto`), `pump_burst` (`count`, `progress`), `pump_done` (`seconds`, `bursts`) | pressurização |
 | `hint` (`id`) | dica mostrada |
-| `reset` (`up`, `speed_kmh`), `rescue`, `auto_reset` | reposicionamentos |
-| `turbo_start`, `drift` (`speed_kmh`), `collision` (`lost_kmh`, `before_kmh`, `with`), `stuck` (`surface`, `up`), `overturned` | condução |
+| `reset` (`up`, `speed_kmh`), `rescue`, `auto_reset` | reposicionamentos; com `after_ramp` ou `after_object` quando vêm logo depois de um salto ou de uma batida |
+| `turbo_start` (`air`: começou no ar), `drift` (`speed_kmh`), `collision` (`lost_kmh`, `before_kmh`, `with`), `stuck` (`surface`, `up`), `overturned` | condução |
 | `region_enter` (`region`) | exploração |
 | `stunt` (`points`, `feats`, `jumps`, `longest_jump_m`, `air_s`, `pitch`, `roll`, `spin`, `landing`: `soft`, `firm`, `brutal` ou `rollover`; `end_reason`: `controle`, `parada`, `sem ação`, `reset R` ou outro motivo do monitor; `stars`) | façanhas |
 | `tree_broken` (`speed_kmh`), `prop_moved` (`category`) | destruição |
+| `destroyed` (`category`, `speed_kmh`, `air`), `prop_hit` (`category`, `speed_kmh`) | objetos: um por caixa quebrada e um por objeto atingido, na posição da van; estilhaços e o movimento dos barris não geram eventos |
+| `ramp_near` (`id`, `speed_kmh`), `ramp_jump` (`id`, `speed_kmh`, `turbo`), `ramp_land` (`id`, `air_s`, `distance_m`, `upright`) | rampas |
 | `data_issue` (`source`, `field`, `got`) | primeiro dado recusado de cada campo |
 | `engine_error`, `engine_warning` | erros e avisos do motor (primeira ocorrência de cada) |
 

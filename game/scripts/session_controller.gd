@@ -43,6 +43,7 @@ var _countdown_tween: Tween
 var _stats: SessionStats = SessionStats.new()
 
 @onready var _prop_tracker: Node = get_node_or_null("../PropImpactTracker")
+@onready var _playground: Node = get_node_or_null("../Playground")
 @onready var _results_ui: CanvasLayer = get_node_or_null("../SessionResults") as CanvasLayer
 @onready var _van: VanController = get_node_or_null("../VanPrototype") as VanController
 @onready var _engine_audio: VanAudio = (
@@ -97,6 +98,8 @@ func _ready() -> void:
 	_monitor.stunt_landed.connect(_on_stunt_landed)
 	if _prop_tracker != null:
 		_prop_tracker.prop_hit.connect(_on_prop_hit)
+	if _playground != null:
+		_playground.destroyed.connect(_on_object_destroyed)
 	_results_ui.restart_requested.connect(_restart_session)
 	_results_ui.menu_requested.connect(_return_to_menu)
 	_repair_was_active = _repair_objectives[0].active
@@ -231,6 +234,11 @@ func _on_prop_hit(instance_id: int, category: String, _approach_speed: float) ->
 		_stats.record_prop(instance_id, category)
 
 
+func _on_object_destroyed(instance_id: int, category: String, _speed: float, airborne: bool) -> void:
+	if state == State.RUNNING:
+		_stats.record_destroyed(instance_id, category, airborne, elapsed_time)
+
+
 ## Estatísticas das mecânicas da missão (cabo, bomba), somadas só com a partida em andamento.
 func record_extra(key: String, amount: float) -> void:
 	if state == State.RUNNING:
@@ -285,6 +293,7 @@ func _finish_session() -> void:
 	print("\nGiros frontais: %d\nGiros laterais: %d\nGiros totais: %d" % [result.pitch_rotations, result.roll_rotations, result.rotations])
 	print("\nPousos limpos: %d\nPousos brutais: %d\nCapotamentos após salto: %d" % [result.clean_landings, result.brutal_landings, result.rollovers])
 	print("\nÁrvores derrubadas: %d\nCaixas atingidas: %d\nBarris atingidos: %d\nCones atingidos: %d\nProps únicos: %d" % [result.trees_broken, result.crates_hit, result.barrels_hit, result.cones_hit, result.props_hit])
+	print("Caixas destruídas: %d (maior sequência: %d)" % [result.crates_destroyed, result.best_destruction_chain])
 	print("\nPontos de façanhas: %d\nPontos de árvores: %d\nPontos de props: %d\nPONTOS TOTAIS: %d\nEstrelas acumuladas: %d\n=======================================" % [result.points, result.tree_points, result.prop_points, result.total_points, result.stars])
 	_results_ui.present(result)
 	state = State.RESULTS

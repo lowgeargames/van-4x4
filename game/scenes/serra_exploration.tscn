@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/oficina_serra.tscn" id="10"]
 [ext_resource type="Shader" uid="uid://b8hph0pfsn6x1" path="res://assets/environment/serra/shaders/serra_sky.gdshader" id="11"]
 [ext_resource type="Script" uid="uid://6l8qgme602jg" path="res://scripts/serra_trees.gd" id="12"]
+[ext_resource type="Script" uid="uid://dvtlfmtvqhlaa" path="res://scripts/serra_playground.gd" id="13"]
+[ext_resource type="Script" uid="uid://f2ycn7ua3bwy" path="res://scripts/prop_impact_tracker.gd" id="14"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("11")
@@ -79,6 +81,12 @@ far = 1700.0
 
 [node name="StuntRewards" parent="." unique_id=647716968 instance=ExtResource("5")]
 show_session_total = false
+
+[node name="Playground" type="Node3D" parent="." unique_id=663289140]
+script = ExtResource("13")
+
+[node name="PropImpactTracker" type="Node" parent="." unique_id=347468843]
+script = ExtResource("14")
 
 [node name="VisualWarmup" type="Node" parent="." unique_id=175458823]
 script = ExtResource("7")

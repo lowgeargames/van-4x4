@@ -21,6 +21,10 @@ const CARDS: Array = [
 	["tow_distance", "Sucata arrastada", "meters", 1.0],
 	["relief_bursts", "Válvulas estouradas", "int", 1.0],
 	["trees_broken", "Árvores derrubadas", "int", 1.0],
+	["crates_destroyed", "Caixas destruídas", "int", 1.0],
+	["best_destruction_chain", "Maior quebradeira", "int", 3.0],
+	["barrels_hit", "Barris atingidos", "int", 1.0],
+	["prop_points", "Pontos de bagunça", "points", 1.0],
 	["longest_jump", "Maior salto", "meters", 1.0],
 	["jumps", "Saltos", "int", 1.0],
 	["best_combo", "Maior combo", "int", 2.0],
@@ -36,7 +40,6 @@ const CARDS: Array = [
 	["mud_time", "Tempo na lama", "time", 2.0],
 	["rollovers", "Pousos capotados", "int", 1.0],
 	["brutal_landings", "Pousos brutais", "int", 1.0],
-	["props_hit", "Objetos atingidos", "int", 1.0],
 ]
 const MAX_CARDS: int = 12
 const TOTAL_SIZE: int = 76
@@ -54,6 +57,7 @@ const REMARKS: Array = [
 	["best_combo", 5.0, "A garantia acabou de expirar."],
 	["relief_bursts", 2.0, "A válvula pediu demissão."],
 	["tow_distance", 40.0, "A caçamba agora mora longe."],
+	["crates_destroyed", 12.0, "O estoque não resistiu."],
 ]
 const QUIET_REMARK := "Nenhum arranhão. Quase suspeito."
 ## Intervalo mínimo entre dois estalos de contagem.
@@ -395,7 +399,8 @@ static func choose_remarks(results: Dictionary) -> Array[String]:
 	var chosen: Array[String] = []
 	for item: Array in ranked.slice(0, 2):
 		chosen.append(item[1])
-	if chosen.is_empty() and int(results.get("jumps", 0)) == 0 and int(results.get("trees_broken", 0)) == 0 and int(results.get("recoveries", 0)) == 0 and int(results.get("rotations", 0)) == 0:
+	if (chosen.is_empty() and int(results.get("jumps", 0)) == 0 and int(results.get("trees_broken", 0)) == 0
+			and int(results.get("crates_destroyed", 0)) == 0 and int(results.get("recoveries", 0)) == 0 and int(results.get("rotations", 0)) == 0):
 		chosen.append(QUIET_REMARK)
 	return chosen
 

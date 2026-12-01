@@ -7,6 +7,12 @@ const PROP_POINTS: int = 25
 const RESET_GRACE: float = 1.0
 ## Fora da água por menos que isto, a volta ainda é o mesmo mergulho (a beira oscila).
 const WATER_DRY_TIME: float = 1.5
+## Caixas quebradas com este intervalo ou menos formam uma sequência; da terceira em diante, e
+## quando quebradas no ar, rendem um pouco mais.
+const CHAIN_GAP: float = 1.5
+const CHAIN_BONUS_FROM: int = 3
+const CHAIN_BONUS: int = 25
+const AIR_BONUS: int = 25
 var _active: bool = false
 var _data: Dictionary = {
 	"elapsed_time": 0.0, "distance": 0.0, "jumps": 0,
@@ -19,7 +25,11 @@ var _data: Dictionary = {
 	"max_speed": 0.0, "water_entries": 0, "water_time": 0.0, "mud_time": 0.0,
 	"turbo_time": 0.0, "recoveries": 0, "best_sequence_points": 0, "best_sequence_feats": 0,
 	"tow_connections": 0, "tow_distance": 0.0, "relief_bursts": 0,
+	"crates_destroyed": 0, "best_destruction_chain": 0,
 }
+var _destroyed: Dictionary = {}
+var _chain: int = 0
+var _chain_time: float = -INF
 var _result: Dictionary = {}
 var _trees: Dictionary = {}
 var _props: Dictionary = {}
@@ -153,6 +163,21 @@ func record_prop(instance_id: int, category: String) -> void:
 	_data[field] += 1
 	_data.props_hit += 1
 	_data.prop_points += PROP_POINTS
+	_update_total()
+
+
+## Cada caixa quebrada conta uma vez; "time" é o relógio da partida.
+func record_destroyed(instance_id: int, category: String, airborne: bool, time: float) -> void:
+	if not _active or category != "crate" or _destroyed.has(instance_id):
+		return
+	_destroyed[instance_id] = true
+	# Quebrar também é atingir: os pontos do objeto entram uma vez só, tenha ela sido empurrada antes ou não.
+	record_prop(instance_id, category)
+	_data.crates_destroyed += 1
+	_chain = _chain + 1 if time - _chain_time <= CHAIN_GAP else 1
+	_chain_time = time
+	_data.best_destruction_chain = maxi(_data.best_destruction_chain, _chain)
+	_data.prop_points += (CHAIN_BONUS if _chain >= CHAIN_BONUS_FROM else 0) + (AIR_BONUS if airborne else 0)
 	_update_total()
 
 

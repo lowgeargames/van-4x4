@@ -32,6 +32,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **01/12/2026 · Claude Code local · WP-07 (missão com cabo de reboque e pressurização, e telemetria de playtest) implementado e testado na Godot 4.7.2 e numa exportação Windows. Aguarda playtest; sem commit.** [Handoff do WP-07](#handoff-do-wp-07)
 - **01/12/2026 · Responsável:** o playtest parou duas vezes antes da primeira etapa, com erro de execução na telemetria ao fim de uma façanha.
 - **01/12/2026 · Claude Code local · Hotfix da telemetria implementado e testado na Godot 4.7.2. Playtest a retomar; sem commit.** [Hotfix do WP-07](#hotfix-do-wp-07--telemetria)
+- **01/12/2026 · Responsável:** WP-07 e hotfix aprovados no playtest, commitados e publicados (`ab87902`).
+- **01/12/2026 · Claude Code local · WP-08A (turbo no ar, rampas e destruição) implementado e testado na Godot 4.7.2. Aguarda playtest e escuta; sem commit.** [Handoff do WP-08A](#handoff-do-wp-08a)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -55,7 +57,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-05.1 interface | Aprovado e commitado (`203bd28`). |
 | WP-06 interface | Aprovado no playtest e commitado (`cb31154`). Identidade visual oficial. |
 | WP-06.1 abertura e exibição | Aprovado e commitado (`e84c198`). Ruído da oficina, apresentação da van, tela cheia e Exibição. |
-| WP-07 gameplay e telemetria | **Implementado e testado na Godot e em exportação; aguarda playtest; sem commit.** Cabo de reboque, baia travada, pressurização na captação e registro local de playtest. |
+| WP-07 gameplay e telemetria | Aprovado no playtest, com o hotfix, e commitado (`ab87902`). Cabo de reboque, baia travada, pressurização na captação e registro local de playtest. |
+| WP-08A diversão pelo caminho | **Implementado e testado na Godot; aguarda playtest e escuta; sem commit.** Turbo no ar, seis rampas, caixas destrutíveis, barris e cones; resultado e telemetria. |
 
 ## WP-02: o que existe
 
@@ -1633,3 +1636,87 @@ Playtest de 02/12 com coleta da telemetria. Depois, ajustar a partir dos dados; 
 - Pelo editor, um erro de script ainda pausa uma vez antes de a telemetria se desligar.
 - A auditoria cobre os caminhos que a automação percorre. Lama, `tow_jam` e queda para fora do mundo não passaram pela sonda com produtor real; os campos deles são lidos com conferência.
 - As duas sessões interrompidas do playtest ficaram `incomplete` em `user://telemetry`.
+
+## Handoff do WP-08A
+
+**01/12/2026 · Claude Code local (Windows, Godot 4.7.2).** O editor estava aberto: **antes de jogar, recarregar o projeto do disco** (Projeto → Recarregar Projeto Atual), sem salvar `serra_exploration.tscn` nem scripts a partir de abas antigas. Os `.gd.uid` de `serra_playground.gd` e `diversao_test.gd` aparecem nesse recarregamento e entram no commit.
+
+### Turbo
+
+- Antes: desligava sempre que nenhuma roda estava apoiada (cortava em solavancos).
+- Agora: sem apoio, basta o botão; continua do chão ao ar e ao pouso numa só ativação e também acende em pleno voo. Fogo, som, câmera, tela, HUD e consumo seguem as regras de antes.
+- Empurrão no ar (`air_turbo_acceleration` 8 m/s², no centro, sem torque, para onde o nariz aponta; a parte para cima vale 70%): fica abaixo da gravidade e perde fôlego nos últimos 15% antes de 38 m/s.
+- Não age: preso à bomba, sem comando (apresentação), na pausa, de lado ou de teto encostada em algo, e depois do R até a van voltar a se apoiar. No chão nada mudou.
+
+### Rampas (`serra_playground.gd`, montadas na carga; terreno e estradas intactos)
+
+| `id` | Tipo | Beirada (x, z) | No ar a 14 / 24 / 30 m/s com turbo |
+|---|---|---|---|
+| `oficina` | madeira | −214, 346 | 0,80 / 1,20 / 1,63 s |
+| `serra` | terra | 229, −262 | 0,70 / 1,33 / 1,98 s |
+| `descida` | terra | 334, −61 | 0,52 / 1,18 / 0,97 s |
+| `represa` | madeira | 231, 106 | 0,97 / 1,67 / 1,95 s |
+| `patio` | metal | 335, 142 | 0,90 / 1,42 / 1,77 s |
+| `contorno` | madeira | 76, 195 | 0,77 / 1,13 / 1,52 s |
+
+Todas subiram sem prender nas três velocidades e a van terminou de pé. Na `represa`, o salto com turbo cai na água, inclinado (mínimo 0,46); a van se endireita e sai dirigindo em cerca de 9 s.
+
+### Objetos
+
+- 14 composições, 71 peças: 42 caixas (pirâmides, paredes e pilhas), 19 barris e 10 cones, ao lado das estradas e depois de quatro rampas. Cenas existentes de caixa, barril e cone; as caixas passam a dividir uma malha com o material das instalações.
+- Caixa quebra a partir de 5,5 m/s, com 1,5% de perda de velocidade; abaixo disso é empurrada. Barris e cones não quebram. Tudo fica congelado até a van chegar perto e volta a cada partida.
+- Sons da biblioteca do WP-05, sem arquivo novo e sem mudar a mixagem: caixa (`crate` + `wood_leaves`, conforme a velocidade) e batidas secundárias de barril (`barrel`); o primeiro toque e o loop de rolagem já existiam. **Não escutados.**
+- Efeitos: quatro conjuntos em rodízio (lascas, pedaços e serragem), preparados pelo `visual_warmup.gd`.
+
+### Pontos, resultado e telemetria
+
+- Caixa destruída: os 25 pontos de objeto, uma vez; +25 da terceira em diante numa sequência (até 1,5 s entre elas) e +25 se a van estava no ar. As façanhas não mudaram e não há aviso novo durante a condução.
+- Resultado: `Caixas destruídas`, `Maior quebradeira` (3 ou mais), `Barris atingidos`, `Pontos de bagunça`; saiu `Objetos atingidos`; comentário novo a partir de 12 caixas. Zeros não aparecem.
+- Telemetria no esquema 3 (`demo-0.1-wp08a`), só com acréscimos: [TELEMETRIA.md](TELEMETRIA.md).
+
+### Testes executados (automação, na Godot, sobre o código final)
+
+- Importação sem erros; 9 arquivos alterados sem avisos estritos.
+- `smoke_test` 117/0 (aviso conhecido de saída), `diversao_test` 43/0 (novo), `plantao_test` 100/0, `reboque_test` 38/0, `telemetria_test` 50/0, `telemetria_integracao_test` 62/0 (avisos provocados), `stunt_sequence_test` 41/0, `audio_test` 240/0, `ui_test` 60/0, `intro_test` 33/0, `display_test` 47/0.
+- Com janela (scripts fora do repositório): as seis rampas nas três velocidades; sobreposição das composições com o cenário (nenhuma); batida lenta e rápida, pilha atravessada, barris até parar, R junto das caixas, reinício (19/0, antes do último ajuste visual dos estilhaços; o primeiro estouro não passou de 10 ms).
+
+### Desempenho (1920 × 1080, VSync desligado, RX 9070 XT, duas rodadas, antes → depois)
+
+| Cena | FPS | p95 (ms) | Chamadas de desenho |
+|---|---|---|---|
+| Oficina | 484/433 → 429/440 | 3,2/4,0 → 4,2/3,5 | 406 → 443 |
+| Pátio | 367/354 → 346/342 | 4,8/4,5 → 4,3/4,5 | 547 → 665 |
+| Represa | 446/442 → 416/419 | 4,2/3,1 → 3,9/3,5 | 394 → 504 |
+| 9 travessias (42 caixas quebradas) | 422/421 → 379/388 | 4,2/4,1 → 4,6/4,4 | 407 → 454 |
+| Logo depois | 413/446 → 481/462 | 5,2/3,9 → 3,3/3,7 | 414 → 444 |
+
+Pior quadro nas travessias: 22/11 → 28/14 ms. Maior passo de física depois da quebradeira: 1,7/4,3 → 7,9/5,4 ms. Memória 182 → 185 MB. Preparo igual na mesma pasta de dados (cerca de 23 s nesta execução por script, antes e depois).
+
+### Limitações
+
+- Sensação do turbo e dos saltos, som e leitura dos estilhaços dependem do playtest.
+- Cabo de reboque preso com a van no ar não foi ensaiado diretamente (o reboque no chão passou).
+- Barril em ladeira pode continuar rolando devagar (um a 1,9 m/s depois de 12 s); o som dele para.
+- Os pontos de bagunça só aparecem no resultado.
+- Sem exportação neste pacote.
+
+### Roteiro de playtest (curto)
+
+1. Na saída da oficina: pular a rampa devagar, depois com turbo, segurando o botão do chão ao pouso.
+2. No ar, soltar e apertar o turbo; girar com A/D e apertar de novo. Procurar qualquer empurrão estranho no pouso.
+3. Atravessar uma pilha rápido e outra devagar; bater nos barris e esperar pararem. Escutar volume e repetição.
+4. Achar as outras rampas (serra, descida, represa, pátio, contorno); na represa, cair na água e sair sem R.
+5. R logo antes de uma pilha e no meio de um salto.
+6. Fazer o plantão inteiro: cabo na baia e pressurização com o turbo apertado.
+7. Conferir o resultado, reiniciar e ver os objetos de volta; copiar a pasta `telemetry`.
+
+### Commits sugeridos
+
+1. `feat(van): turbo funciona no ar` — `van_controller.gd`
+2. `feat(world): rampas e objetos destrutíveis na Serra` — `serra_playground.gd` e `.uid`, `serra_exploration.tscn`, `serra_art.gd`, `prop_impact_tracker.gd`
+3. `feat(demo): pontos, resultado e telemetria da destruição` — `session_stats.gd`, `session_controller.gd`, `plantao_results.gd`, `playtest_probe.gd`
+4. `test(demo): cobrir turbo no ar, rampas e destruição` — `diversao_test.gd` e `.uid`, `telemetria_test.gd`, `docs/`
+
+### Próximo passo
+
+Playtest do responsável. Aprovado, preparar o candidato da demo (WP-08), que não foi iniciado.

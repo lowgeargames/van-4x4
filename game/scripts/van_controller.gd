@@ -19,6 +19,9 @@ extends RigidBody3D
 @export_range(1.0, 4.0) var turbo_multiplier: float = 1.5
 ## Onde o motor com turbo empata com a resistência, somente à frente.
 @export_range(5.0, 60.0) var turbo_max_speed: float = 38.0
+## Empurrão do turbo no ar, em m/s², para onde o nariz aponta. Fica abaixo da gravidade: dá para
+## esticar o salto e fazer graça, não para voar.
+@export_range(0.0, 15.0) var air_turbo_acceleration: float = 8.0
 
 @export_category("Turbo Energy")
 ## Desativado por padrão para preservar o turbo ilimitado das cenas antigas.
@@ -33,8 +36,12 @@ var turbo_energy: float = 100.0
 var turbo_active: bool = false
 var turbo_recharging: bool = false
 var turbo_blocked: bool = false
+## Turbo empurrando sem apoio nas rodas.
+var turbo_airborne: bool = false
 var _turbo_idle_time: float = 0.0
 var _turbo_released_after_empty: bool = false
+# Falso depois de um reposicionamento, até a van se apoiar: o R não vira lançamento.
+var _air_boost_ready: bool = true
 
 @export_category("Handling")
 ## Velocidade máxima de giro em rad/s, reduzida conforme a velocidade.
@@ -97,6 +104,9 @@ const TURBO_RISE: float = 4.0
 const TURBO_FALL: float = 2.0
 # Trava de segurança para situações extremas; a condução normal fica bem abaixo.
 const SPEED_LIMIT: float = 55.0
+# Turbo no ar: parcela da força que pode apontar para cima e faixa final em que ele perde fôlego.
+const AIR_TURBO_LIFT: float = 0.7
+const AIR_TURBO_FADE: float = 0.15
 ## Velocidade aparente das rodas (m/s) quando o motor está ligado à bomba.
 const BENCH_WHEEL_SPEED: float = 14.0
 
@@ -189,11 +199,13 @@ func set_player_input_enabled(enabled: bool) -> void:
 		_reset_requested = false
 		_force_recovery = false
 		turbo_active = false
+		turbo_airborne = false
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if _reset_requested:
 		turbo_active = false
+		turbo_airborne = false
 		turbo_recharging = false
 		_apply_reset(state)
 		return
@@ -217,7 +229,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		supported and throttle > 0.0 and not (player_input_enabled and Input.is_action_pressed("handbrake"))
 		and state.linear_velocity.dot(forward) * throttle >= -0.15
 	)
-	_prepare_turbo(can_propulse)
+	# Sem apoio, o botão basta: um solavanco ou um salto não apagam o turbo, e dá para acendê-lo em
+	# pleno voo. De lado ou de teto encostada em algo, não; nem logo após o R, nem presa à bomba.
+	if supported:
+		_air_boost_ready = true
+	var can_fly: bool = (
+		not supported and _air_boost_ready and not drive_locked
+		and (state.get_contact_count() == 0 or state.transform.basis.y.y > 0.5)
+	)
+	_prepare_turbo(can_propulse or can_fly)
+	turbo_airborne = turbo_active and not supported
 	_turbo_weight = move_toward(
 		_turbo_weight, 1.0 if turbo_active else 0.0, (TURBO_RISE if turbo_active else TURBO_FALL) * delta
 	)
@@ -232,6 +253,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		# No ar, capotada ou sem apoio nada segura a van.
 		_parked = false
 		_hold_weight = 0.0
+		if turbo_airborne:
+			_apply_air_turbo(state)
 	_update_turbo_energy(delta)
 	_apply_manual_roll(state)
 	if in_water:
@@ -240,6 +263,18 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.apply_central_force(
 			-horizontal_velocity * mass * (1.0 - exp(-WATER_DRAG * delta)) / delta
 		)
+
+
+# Empurrão no centro, sem torque, ao longo do nariz: giros e mortais continuam do jeito do jogador.
+# Perde fôlego perto da velocidade máxima do turbo e nunca vence a gravidade.
+func _apply_air_turbo(state: PhysicsDirectBodyState3D) -> void:
+	var nose: Vector3 = -state.transform.basis.z
+	var along: float = state.linear_velocity.dot(nose)
+	var breath: float = clampf((turbo_max_speed - along) / (turbo_max_speed * AIR_TURBO_FADE), 0.0, 1.0)
+	var thrust: Vector3 = nose * (air_turbo_acceleration * _turbo_weight * breath)
+	if thrust.y > 0.0:
+		thrust.y *= AIR_TURBO_LIFT
+	state.apply_central_force(thrust * mass)
 
 
 func _prepare_turbo(can_propulse: bool) -> void:
@@ -558,6 +593,7 @@ func _apply_reset(state: PhysicsDirectBodyState3D) -> void:
 	_reset_requested = false
 	_force_recovery = false
 	_recovering = false
+	_air_boost_ready = false
 	reset_physics_interpolation()
 
 

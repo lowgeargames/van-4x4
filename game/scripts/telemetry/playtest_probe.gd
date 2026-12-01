@@ -17,10 +17,11 @@ const Mission = preload("res://scripts/plantao_mission.gd")
 const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const DisplaySettings = preload("res://scripts/display_settings.gd")
 const StuntMonitor = preload("res://scripts/stunt_monitor.gd")
+const Playground = preload("res://scripts/serra_playground.gd")
 
-const SCHEMA: int = 2
+const SCHEMA: int = 3
 ## Versão da demo gravada em cada sessão; mudar a cada compilação distribuída.
-const BUILD := "demo-0.1-wp07.1"
+const BUILD := "demo-0.1-wp08a"
 ## Gravações falhas seguidas antes de desistir do registro.
 const STORAGE_LIMIT: int = 3
 const DEFAULT_ROOT := "user://telemetry"
@@ -56,6 +57,11 @@ const PROPS := {"physics_crate": "crate", "physics_barrel": "barrel", "physics_c
 ## Um objeto solto conta como deslocado além desta distância do lugar; conferido neste intervalo.
 const PROP_MOVED: float = 0.6
 const PROP_INTERVAL: float = 0.5
+## Rampa: aproximação conta ao entrar neste raio da beirada e rearma além do segundo.
+const RAMP_NEAR: float = 28.0
+const RAMP_FAR: float = 45.0
+## Recuperação até este tempo depois de um salto de rampa ou de bater num objeto é ligada a ele.
+const AFTER_WINDOW: float = 6.0
 
 ## Testes: grava também sem janela e com --script, nesta raiz.
 static var test_root: String = ""
@@ -105,6 +111,12 @@ var _region: String = ""
 var _reach: bool = false
 var _zone_since: Dictionary = {}
 var _jumped_since_sample: bool = false
+var _play: Playground
+var _near_ramps: Dictionary = {}
+var _jump_id: String = ""
+var _jump_at: float = -1000.0
+var _impact_kind: String = ""
+var _impact_at: float = -1000.0
 
 var _last_frame_usec: int = 0
 var _settle: float = SETTLE_TIME
@@ -195,7 +207,7 @@ func _new_summary(session_id: String, now: String) -> Dictionary:
 		},
 		"driving": {
 			"distance_m": 0.0, "max_speed_kmh": 0.0, "average_moving_kmh": 0.0, "moving_s": 0.0, "stopped_s": 0.0,
-			"reverse_s": 0.0, "turbo_s": 0.0, "turbo_uses": 0, "handbrake_s": 0.0, "brake_s": 0.0, "brake_uses": 0,
+			"reverse_s": 0.0, "turbo_s": 0.0, "turbo_uses": 0, "turbo_air_s": 0.0, "turbo_air_uses": 0, "handbrake_s": 0.0, "brake_s": 0.0, "brake_uses": 0,
 			"drift_s": 0.0, "drifts": 0, "water_s": 0.0,
 			"surface_s": {"dirt": 0.0, "grass": 0.0, "rock": 0.0, "mud": 0.0, "water": 0.0, "air": 0.0},
 			"resets": 0, "rescues": 0, "auto_resets": 0, "collisions": 0, "hardest_collision_kmh": 0.0,
@@ -208,6 +220,9 @@ func _new_summary(session_id: String, now: String) -> Dictionary:
 			"longest_air_s": 0.0, "rotations": 0, "roll_rotations": 0, "pitch_rotations": 0, "spin_rotations": 0,
 			"rollover_sequences": 0, "landings": {"soft": 0, "firm": 0, "brutal": 0, "rollover": 0},
 			"best_combo": 0, "trees_broken": 0, "props_moved": {}},
+		# Objetos quebrados e atingidos (por tipo) e uso de cada rampa.
+		"playground": {"destroyed": {}, "destroyed_airborne": 0, "hits": {}, "ramps": {},
+			"recoveries_after_jump": 0, "recoveries_after_impact": 0},
 		"results": null, "performance": {}, "errors": {}, "data_issues": {}, "previous_unfinished": [],
 	}
 
@@ -257,6 +272,14 @@ func _connect() -> void:
 	for source: Node in get_parent().find_children("*", "Node3D", true, false):
 		if source.has_signal("tree_broken"):
 			source.tree_broken.connect(_on_tree)
+	_play = get_node_or_null("../Playground") as Playground
+	if _play != null:
+		_play.destroyed.connect(_on_destroyed)
+		_play.ramp_jumped.connect(_on_ramp_jumped)
+		_play.ramp_landed.connect(_on_ramp_landed)
+	var tracker: Node = get_node_or_null("../PropImpactTracker")
+	if tracker != null:
+		tracker.prop_hit.connect(_on_prop_hit)
 	var warmup: Node = get_node_or_null("../VisualWarmup")
 	if warmup != null and not warmup.is_prepared:
 		warmup.prepared.connect(_on_prepared, CONNECT_ONE_SHOT)
@@ -501,6 +524,7 @@ func _physics_process(delta: float) -> void:
 	if _sample_left <= 0.0:
 		_sample_left += SAMPLE_INTERVAL
 		_sample(position_now, velocity)
+		_watch_ramps(position_now)
 	_last_position = position_now
 	_last_velocity = velocity
 	_have_motion = true
@@ -528,9 +552,12 @@ func _drive(delta: float, position_now: Vector3, velocity: Vector3, moved: float
 		data.reverse_s += delta
 	if _van.turbo_active:
 		data.turbo_s += delta
+		if _van.turbo_airborne:
+			data.turbo_air_s += delta
 		if not _turbo_on:
 			data.turbo_uses += 1
-			_event("turbo_start", {"pos": _round_vector(position_now)})
+			data.turbo_air_uses += int(_van.turbo_airborne)
+			_event("turbo_start", {"pos": _round_vector(position_now), "air": _van.turbo_airborne})
 	_turbo_on = _van.turbo_active
 	if handbrake:
 		data.handbrake_s += delta
@@ -641,14 +668,14 @@ func _count_resets(position_now: Vector3, pending: bool) -> void:
 	var pressed: bool = _van.player_input_enabled and Input.is_action_just_pressed("reset_vehicle")
 	if rescues > _rescues:
 		summary.driving.rescues += rescues - _rescues
-		_event("rescue", {"pos": _round_vector(position_now)})
+		_event("rescue", _recovery_context({"pos": _round_vector(position_now)}))
 	elif pressed:
 		summary.driving.resets += 1
-		_event("reset", {"pos": _round_vector(position_now), "up": snappedf(_van.global_basis.y.y, 0.01),
-			"speed_kmh": roundi(_van.linear_velocity.length() * 3.6)})
+		_event("reset", _recovery_context({"pos": _round_vector(position_now), "up": snappedf(_van.global_basis.y.y, 0.01),
+			"speed_kmh": roundi(_van.linear_velocity.length() * 3.6)}))
 	elif pending and not _was_pending and not Input.is_action_pressed("reset_vehicle"):
 		summary.driving.auto_resets += 1
-		_event("auto_reset", {"pos": _round_vector(position_now)})
+		_event("auto_reset", _recovery_context({"pos": _round_vector(position_now)}))
 	_rescues = rescues
 	_was_pending = pending
 
@@ -853,6 +880,115 @@ func _on_tree(_index: Variant, impact_speed: Variant) -> void:
 	_event("tree_broken", {"pos": _round_vector(_van.global_position), "speed_kmh": roundi(_real(speed) * 3.6)})
 
 
+# ---------------------------------------------------------------- rampas e objetos
+# Chegar perto de uma rampa conta uma aproximação; só afastar-se libera a contagem seguinte.
+func _watch_ramps(position_now: Vector3) -> void:
+	if not is_instance_valid(_play):
+		return
+	for ramp: Dictionary in _play.ramps:
+		var offset: Vector3 = position_now - (ramp.lip as Vector3)
+		var away: float = Vector2(offset.x, offset.z).length()
+		var id: String = ramp.id
+		if away < RAMP_NEAR and not _near_ramps.has(id):
+			_near_ramps[id] = true
+			_ramp_entry(id).approaches += 1
+			_event("ramp_near", {"id": id, "pos": _round_vector(position_now),
+				"speed_kmh": roundi(_van.linear_velocity.length() * 3.6)})
+		elif away > RAMP_FAR:
+			_near_ramps.erase(id)
+
+
+func _ramp_entry(id: String) -> Dictionary:
+	var ramps: Dictionary = summary.playground.ramps
+	if not ramps.has(id):
+		ramps[id] = {"approaches": 0, "jumps": 0, "turbo_jumps": 0, "longest_air_s": 0.0, "longest_m": 0.0, "bad_landings": 0}
+	return ramps[id]
+
+
+## serra_playground.gd: ramp_jumped(id: String, speed: float, turbo: bool).
+func _on_ramp_jumped(id: Variant, speed: Variant, turbo: Variant) -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	var data := {"id": id, "speed": speed, "turbo": turbo}
+	var ramp: String = _text(data, "id", "ramp_jumped")
+	var fast: float = _amount(data, "speed", "ramp_jumped")
+	var boosted: bool = _flag(data, "turbo", "ramp_jumped")
+	if ramp.is_empty():
+		return
+	var entry: Dictionary = _ramp_entry(ramp)
+	entry.jumps += 1
+	entry.turbo_jumps += int(boosted)
+	_jump_id = ramp
+	_jump_at = _game_time()
+	_event("ramp_jump", {"id": ramp, "pos": _round_vector(_van.global_position), "speed_kmh": roundi(fast * 3.6),
+		"turbo": boosted})
+
+
+## serra_playground.gd: ramp_landed(id: String, air_time: float, distance: float, upright: bool).
+func _on_ramp_landed(id: Variant, air_time: Variant, distance: Variant, upright: Variant) -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	var data := {"id": id, "air_time": air_time, "distance": distance, "upright": upright}
+	var ramp: String = _text(data, "id", "ramp_landed")
+	var air: float = _amount(data, "air_time", "ramp_landed")
+	var far: float = _amount(data, "distance", "ramp_landed")
+	var standing: bool = _flag(data, "upright", "ramp_landed")
+	if ramp.is_empty():
+		return
+	var entry: Dictionary = _ramp_entry(ramp)
+	entry.longest_air_s = snappedf(maxf(entry.longest_air_s, air), 0.01)
+	entry.longest_m = snappedf(maxf(entry.longest_m, far), 0.1)
+	entry.bad_landings += int(not standing)
+	_jump_id = ramp
+	_jump_at = _game_time()
+	_event("ramp_land", {"id": ramp, "pos": _round_vector(_van.global_position), "air_s": snappedf(air, 0.01),
+		"distance_m": snappedf(far, 0.1), "upright": standing})
+
+
+## serra_playground.gd: destroyed(instance_id: int, category: String, speed: float, airborne: bool).
+func _on_destroyed(_id: Variant, category: Variant, speed: Variant, airborne: Variant) -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	var data := {"category": category, "speed": speed, "airborne": airborne}
+	var kind: String = _text(data, "category", "destroyed")
+	var fast: float = _amount(data, "speed", "destroyed")
+	var air: bool = _flag(data, "airborne", "destroyed")
+	if kind.is_empty():
+		return
+	_tally(summary.playground.destroyed, kind)
+	summary.playground.destroyed_airborne += int(air)
+	_impact_kind = kind
+	_impact_at = _game_time()
+	_event("destroyed", {"category": kind, "pos": _round_vector(_van.global_position), "speed_kmh": roundi(fast * 3.6),
+		"air": air})
+
+
+## prop_impact_tracker.gd: prop_hit(instance_id: int, category: String, approach_speed: float).
+func _on_prop_hit(_id: Variant, category: Variant, speed: Variant) -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	var data := {"category": category, "approach_speed": speed}
+	var kind: String = _text(data, "category", "prop_hit")
+	var fast: float = _amount(data, "approach_speed", "prop_hit")
+	if kind.is_empty():
+		return
+	_tally(summary.playground.hits, kind)
+	_impact_kind = kind
+	_impact_at = _game_time()
+	_event("prop_hit", {"category": kind, "pos": _round_vector(_van.global_position), "speed_kmh": roundi(fast * 3.6)})
+
+
+# O que aconteceu pouco antes de a van precisar voltar: salto de rampa ou batida num objeto.
+func _recovery_context(record: Dictionary) -> Dictionary:
+	if _game_time() - _jump_at <= AFTER_WINDOW:
+		record["after_ramp"] = _jump_id
+		summary.playground.recoveries_after_jump += 1
+	if _game_time() - _impact_at <= AFTER_WINDOW:
+		record["after_object"] = _impact_kind
+		summary.playground.recoveries_after_impact += 1
+	return record
+
+
 # ---------------------------------------------------------------- leitura de dados de fora
 # Número vindo de outro sistema. Ausente, de outro tipo ou não finito: anota e devolve null.
 func _number(data: Dictionary, key: String, source: String) -> Variant:
@@ -885,6 +1021,15 @@ func _text(data: Dictionary, key: String, source: String) -> String:
 		return String(value)
 	_data_issue(source, key, value)
 	return ""
+
+
+# Sim ou não vindo de outro sistema; inválido vale não.
+func _flag(data: Dictionary, key: String, source: String) -> bool:
+	var value: Variant = data.get(key)
+	if value is bool:
+		return value
+	_data_issue(source, key, value)
+	return false
 
 
 # Conta cada campo recusado; o acontecimento é registrado só na primeira vez.
@@ -997,6 +1142,10 @@ func _append_csv() -> void:
 	var mission: Dictionary = summary.mission
 	var driving: Dictionary = summary.driving
 	var stunts: Dictionary = summary.stunts
+	var play: Dictionary = summary.playground
+	var ramp_jumps: int = 0
+	for id: String in play.ramps:
+		ramp_jumps += int(play.ramps[id].jumps)
 	var columns: Array = [
 		["schema", SCHEMA], ["build", BUILD], ["session_id", summary.session_id], ["start_utc", summary.start_utc],
 		["status", summary.status], ["editor", summary.source.editor], ["effective_s", summary.time.effective_s],
@@ -1015,6 +1164,8 @@ func _append_csv() -> void:
 		["fps", summary.performance.get("fps")], ["frame_ms_p95", summary.performance.get("frame_ms_p95")],
 		["spikes", _spikes], ["load_ms", summary.loading.load_ms], ["graphics_prep_ms", summary.loading.graphics_prep_ms],
 		["gpu", summary.system.gpu], ["errors", summary.errors.get("total", 0)],
+		["turbo_air_s", driving.turbo_air_s], ["turbo_air_uses", driving.turbo_air_uses], ["ramp_jumps", ramp_jumps],
+		["crates_destroyed", play.destroyed.get("crate", 0)], ["barrels_hit", play.hits.get("barrel", 0)],
 	]
 	var header := PackedStringArray()
 	var row := PackedStringArray()
