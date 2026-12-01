@@ -18,6 +18,7 @@ var _data: Dictionary = {
 	"tree_points": 0, "prop_points": 0, "total_points": 0,
 	"max_speed": 0.0, "water_entries": 0, "water_time": 0.0, "mud_time": 0.0,
 	"turbo_time": 0.0, "recoveries": 0, "best_sequence_points": 0, "best_sequence_feats": 0,
+	"tow_connections": 0, "tow_distance": 0.0, "relief_bursts": 0,
 }
 var _result: Dictionary = {}
 var _trees: Dictionary = {}
@@ -120,6 +121,15 @@ func record_stunt(result: Dictionary) -> void:
 	_data.points = int(result.session_points) - _baseline_points
 	_data.stars = int(result.session_stars) - _baseline_stars
 	_update_total()
+
+
+## Contadores das mecânicas da missão (só as chaves já previstas).
+func record_extra(key: String, amount: float) -> void:
+	if _active and key in ["tow_connections", "tow_distance", "relief_bursts"]:
+		if _data[key] is int:
+			_data[key] += roundi(amount)
+		else:
+			_data[key] += amount
 
 
 func record_tree(source_id: int, index: int) -> void:

@@ -97,6 +97,8 @@ const TURBO_RISE: float = 4.0
 const TURBO_FALL: float = 2.0
 # Trava de segurança para situações extremas; a condução normal fica bem abaixo.
 const SPEED_LIMIT: float = 55.0
+## Velocidade aparente das rodas (m/s) quando o motor está ligado à bomba.
+const BENCH_WHEEL_SPEED: float = 14.0
 
 # Derrapagem: entra depressa, devolve a aderência aos poucos e só vale em movimento.
 const DRIFT_RISE: float = 10.0
@@ -127,6 +129,9 @@ var in_mud: bool = false
 var in_water: bool = false
 var ground_contacts: int = 0
 var player_input_enabled: bool = true
+## Motor ligado a outra máquina (a bomba da captação): a van fica presa pelo atrito de
+## estacionamento, mas acelerador e turbo continuam vivos para som, escape e rodas girando.
+var drive_locked: bool = false
 var _ground_normal: Vector3 = Vector3.UP
 var _steering: float = 0.0
 var _mud_weight: float = 0.0
@@ -178,6 +183,7 @@ func set_player_input_enabled(enabled: bool) -> void:
 	player_input_enabled = enabled
 	if not enabled:
 		# Neutraliza comandos armazenados, sem mudar velocidades ou apoio físico.
+		drive_locked = false
 		_steering = 0.0
 		_recovering = false
 		_reset_requested = false
@@ -199,10 +205,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		_steering, Input.get_axis("steer_right", "steer_left") if player_input_enabled else 0.0, steering_response * delta
 	)
 	_mud_weight = move_toward(_mud_weight, 1.0 if in_mud else 0.0, 3.0 * delta)
-	_wheel_spin = wrapf(
-		_wheel_spin + state.linear_velocity.dot(-state.transform.basis.z)
-		* delta / WHEEL_RADIUS, -PI, PI
-	)
+	var rolling_speed: float = state.linear_velocity.dot(-state.transform.basis.z)
+	if drive_locked and player_input_enabled:
+		rolling_speed = Input.get_action_strength("accelerate") * BENCH_WHEEL_SPEED
+	_wheel_spin = wrapf(_wheel_spin + rolling_speed * delta / WHEEL_RADIUS, -PI, PI)
 
 	var supported: bool = _update_suspension(state)
 	var forward: Vector3 = (-state.transform.basis.z).slide(_ground_normal).normalized()
@@ -326,7 +332,7 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 	var right: Vector3 = forward.cross(_ground_normal).normalized()
 	var speed: float = state.linear_velocity.dot(forward)
 	var side_speed: float = state.linear_velocity.dot(right)
-	var throttle: float = Input.get_axis("reverse", "accelerate") if player_input_enabled else 0.0
+	var throttle: float = Input.get_axis("reverse", "accelerate") if player_input_enabled and not drive_locked else 0.0
 	var handbrake: bool = player_input_enabled and Input.is_action_pressed("handbrake")
 	var ground_speed: float = state.linear_velocity.slide(_ground_normal).length()
 	var next_speed: float = speed

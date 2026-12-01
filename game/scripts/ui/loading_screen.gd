@@ -10,6 +10,8 @@ const FADE_OUT: float = 0.35
 static var _current: CanvasLayer
 ## Verdadeiro quando a cena em curso veio de um reinício (a apresentação encurta).
 static var restarted: bool = false
+## Instante (ms desde a abertura do jogo) da última troca pedida; 0 sem troca. Medição de carga.
+static var requested_msec: int = 0
 
 var _path: String = ""
 var _view: Control
@@ -29,6 +31,7 @@ static func change_scene(tree: SceneTree, path: String, again: bool = false) -> 
 	if is_active():
 		return
 	restarted = again
+	requested_msec = Time.get_ticks_msec()
 	var loader: CanvasLayer = (load("res://scripts/ui/loading_screen.gd") as GDScript).new()
 	loader.name = "LoadingScreen"
 	loader._path = path

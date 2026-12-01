@@ -352,6 +352,8 @@ func _check_game() -> void:
 	for id: String in ["repetidor", "patio", "captacao"]:
 		plantao.points[id]._complete_repair()
 		await _wait(0.4)
+	# A captação tem um segundo passo (pressurizar a linha).
+	plantao.points.captacao.finish()
 	await _wait(2.4)
 	_check(mission.played == ["pump_start"], "chegada e troca de etapa mudas; só a bomba soa (%s)" % str(mission.played))
 	_check(ambience.get_place_sound("Captacao") == "intake_ok.wav", "bomba volta a funcionar")

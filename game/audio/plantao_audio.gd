@@ -1,12 +1,13 @@
 extends Node
 ## Sons do mundo na missão: a catraca enquanto o módulo é instalado e a bomba voltando a girar.
 ## Chegada, troca de etapa e confirmações não têm som (WP-06). Observa; não muda regra nenhuma.
+## Cabo, caçamba e pressão têm os próprios sons nos componentes deles.
 
 const Kit = preload("res://audio/audio_kit.gd")
 const SessionController = preload("res://scripts/session_controller.gd")
 const Point = preload("res://scripts/plantao_point.gd")
 
-## Atraso entre a instalação concluída e a bomba arrancar.
+## Atraso entre a pressão restabelecida e a bomba arrancar.
 const PUMP_DELAY: float = 0.5
 
 @export_range(-30.0, 6.0) var volume_db: float = -4.0
@@ -55,6 +56,6 @@ func _repair_loop() -> void:
 	var progress: float = 0.0
 	if controller.state == SessionController.State.RUNNING and not get_tree().paused:
 		for point: Point in mission.points.values():
-			if point.kind == Point.Kind.HOLD and point.active and not point.repaired:
+			if point.kind == Point.Kind.HOLD and point.active and not point.repaired and not point.waiting:
 				progress = maxf(progress, point.get_repair_progress() / 100.0)
 	Kit.drive(_loop, 1.0 if progress > 0.0 and progress < 1.0 else 0.0, volume_db - 3.0, 0.85 + 0.55 * progress)

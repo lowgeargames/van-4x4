@@ -18,6 +18,8 @@ const STUDIO_LOGO: Texture2D = preload("res://assets/ui/brand/low_gear_games.png
 
 ## Estatísticas das façanhas, em ordem de interesse: [chave, rótulo, formato, mínimo para aparecer].
 const CARDS: Array = [
+	["tow_distance", "Sucata arrastada", "meters", 1.0],
+	["relief_bursts", "Válvulas estouradas", "int", 1.0],
 	["trees_broken", "Árvores derrubadas", "int", 1.0],
 	["longest_jump", "Maior salto", "meters", 1.0],
 	["jumps", "Saltos", "int", 1.0],
@@ -50,6 +52,8 @@ const REMARKS: Array = [
 	["water_time", 15.0, "Anfíbia, aparentemente."],
 	["recoveries", 3.0, "A assistência técnica agradece."],
 	["best_combo", 5.0, "A garantia acabou de expirar."],
+	["relief_bursts", 2.0, "A válvula pediu demissão."],
+	["tow_distance", 40.0, "A caçamba agora mora longe."],
 ]
 const QUIET_REMARK := "Nenhum arranhão. Quase suspeito."
 ## Intervalo mínimo entre dois estalos de contagem.

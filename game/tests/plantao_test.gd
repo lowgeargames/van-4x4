@@ -1,16 +1,18 @@
 extends SceneTree
-## Teste focal do Plantão da Serra (WP-03E), sem frameworks:
+## Teste focal do Plantão da Serra (WP-03E, missão do WP-07), sem frameworks:
 ##   godot --headless --path game --script res://tests/plantao_test.gd
-## Dirige a van de verdade nos volumes. Sem janela não há colisão confiável da mata nem preparo
-## gráfico: aqui valem ordem, ações, cancelamento, conclusão única, pausa, reinício, resgate,
-## relatório e menu. Conferir também o log por ERROR e WARNING.
+## Joga a missão inteira dirigindo a van de verdade: ordem, cabo e caçamba, coleta, instalação,
+## pressurização, pausa, reinício, resgate, relatório e menu. Sem janela não há colisão confiável da
+## mata nem preparo gráfico. Conferir também o log por ERROR e WARNING.
 
 const PLANTAO := "res://scenes/serra_plantao.tscn"
 const MENU := "res://scenes/main_menu.tscn"
 const State := preload("res://scripts/session_controller.gd").State
 const FINAL_MESSAGE := preload("res://scripts/plantao_mission.gd").FINAL_MESSAGE
+const Pump := preload("res://scripts/pump_challenge.gd")
 # Partidas fora de cada volume, relativas ao ponto de serviço (x, z).
-const STARTS := {"repetidor": Vector2(-9.9, 5.1), "patio": Vector2(-3.5, -10.4), "captacao": Vector2(-10.6, 6.6)}
+const STARTS := {"repetidor": Vector2(-9.9, 5.1), "captacao": Vector2(-10.6, 6.6)}
+const ACTIONS: Array[String] = ["accelerate", "reverse", "steer_left", "steer_right", "interact", "reset_vehicle", "turbo"]
 
 var _failures: Array[String] = []
 var _messages: Array[String] = []
@@ -69,7 +71,7 @@ func _point(id: String) -> Node3D:
 
 
 func _release() -> void:
-	for action in ["accelerate", "reverse", "steer_left", "steer_right", "interact", "reset_vehicle"]:
+	for action: String in ACTIONS:
 		Input.action_release(action)
 
 
@@ -88,6 +90,20 @@ func _place(at: Vector3, towards: Vector3) -> void:
 	await physics_frame
 	van.freeze = false
 	van.sleeping = false
+	await _frames(40)
+
+
+# Diante do olhal da caçamba, no lado aberto da baia (sem consultar o chão: a caçamba está no meio).
+func _face_skip() -> void:
+	var pad: Vector3 = mission.bay.global_position
+	_release()
+	van.freeze = true
+	van.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), pad + Vector3(-1.2, 0.55, -6.0))
+	van.linear_velocity = Vector3.ZERO
+	van.angular_velocity = Vector3.ZERO
+	van.reset_physics_interpolation()
+	await physics_frame
+	van.freeze = false
 	await _frames(40)
 
 
@@ -130,10 +146,23 @@ func _drive(target: Vector3, speed_limit: float, stop: bool, seconds: float = 12
 
 
 func _press_reset() -> void:
-	Input.action_press("reset_vehicle")
+	await _tap("reset_vehicle")
+	await _frames(38)
+
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
 	await _frames(2)
-	Input.action_release("reset_vehicle")
-	await _frames(40)
+	Input.action_release(action)
+	await _frames(2)
+
+
+func _prompt() -> Node:
+	return scene.get_node("ObjectiveUI/Action")
+
+
+func _objective() -> String:
+	return scene.get_node("ObjectiveUI")._objective.text
 
 
 func _run() -> void:
@@ -141,11 +170,15 @@ func _run() -> void:
 	await _check_scene()
 	await _check_repeater()
 	await _check_yard()
-	await _check_intake_and_results()
+	await _check_intake()
+	await _check_results()
 	await _check_restart_and_rescue()
 	await _check_menu()
 	_release()
+	# Nada tocando na saída, para o motor não acusar recursos presos.
 	preload("res://audio/ui_audio.gd").silence_all(self)
+	for player: Node in root.find_children("*", "AudioStreamPlayer", true, false):
+		(player as AudioStreamPlayer).stop()
 	await create_timer(0.4).timeout
 	print("== %d falha(s) ==" % _failures.size())
 	quit(1 if not _failures.is_empty() else 0)
@@ -153,28 +186,31 @@ func _run() -> void:
 
 func _check_scene() -> void:
 	_check(await _open(), "a cena abre direto e libera a van")
-	for path in ["World", "ArtLayer/Instalacoes", "MapLimits/Walls", "PauseMenu", "DrivingHUD", "StuntRewards/StuntMonitor", "ObjectiveUI/Panel", "ObjectiveUI/ObjectiveMarker", "ObjectiveUI/Action", "SessionResults", "Plantao/Efeitos"]:
+	for path in ["World", "ArtLayer/Instalacoes", "MapLimits/Walls", "PauseMenu", "DrivingHUD", "StuntRewards/StuntMonitor", "ObjectiveUI/Panel", "ObjectiveUI/ObjectiveMarker", "ObjectiveUI/Action", "SessionResults", "Plantao/Efeitos", "Plantao/Baia/Cacamba", "Plantao/Cabo", "Plantao/Bomba", "Telemetria"]:
 		_check(scene.get_node_or_null(path) != null, "plantão contém " + path)
 	var paths: Array = controller.repair_objective_paths
 	_check(paths.size() == 3 and str(paths[0]).ends_with("Repetidor") and str(paths[1]).ends_with("Patio") and str(paths[2]).ends_with("Captacao"), "sequência repetidor, pátio, captação")
 	_check(_point("repetidor").active and not _point("patio").active and not _point("captacao").active, "só o primeiro ponto ativo")
 	_check(_point("repetidor").kind != _point("patio").kind and _point("patio").kind != _point("captacao").kind and _point("repetidor").kind != _point("captacao").kind, "três ações distintas")
+	_check(_point("captacao").two_steps, "a captação pede um segundo passo")
 	_check(van.player_input_enabled, "entrada liberada pelo controlador")
 	var engines: Array = scene.find_children("*", "Node", true, false).filter(func(n: Node) -> bool: return n.has_method("set_vehicle"))
 	_check(engines.size() == 1 and engines[0].engine_enabled, "um único som de van, ligado")
 	_check(scene.get_node("PauseMenu").session_controller_path == NodePath("../SessionController") and scene.get_node("PauseMenu").can_pause(), "pausa segue o controlador")
 	_check(scene.get_node("ObjectiveUI/Panel").visible, "objetivo visível ao liberar")
 	var hud: Node = scene.get_node("ObjectiveUI")
-	_check(hud._objective.text == "Vá até o repetidor" and hud._step.text == "01 / 03", "primeiro objetivo curto, 01 / 03")
-	_check(hud._note.text == "A captação de água parou de responder.", "contexto inicial discreto, sem bloquear")
-	_check(scene.get_node("ObjectiveUI/ObjectiveMarker").visible and not scene.get_node("ObjectiveUI/Action").is_shown(), "destino marcado e nenhuma ação ainda")
+	_check(_objective() == "Vá até o repetidor" and hud._step.text == "01 / 03", "primeiro objetivo curto, 01 / 03")
+	_check(hud._note.text == "Chamado: o abastecimento de água parou.", "chamado curto, sem bloquear")
+	_check(scene.get_node("ObjectiveUI/ObjectiveMarker").visible and not _prompt().is_shown(), "destino marcado e nenhuma ação ainda")
 	_check(hud.find_children("*", "PanelContainer", true, false).is_empty(), "sem caixas de aviso no HUD")
+	_check(not scene.get_node("Telemetria").recording, "teste automatizado não grava telemetria")
+	_check(not mission.bay.clear and mission.bay.has_module(), "pátio começa com a baia travada e o módulo no fundo")
 
 
 func _check_repeater() -> void:
-	# Fora de ordem: parar no pátio antes do repetidor não avança.
-	await _start_of("patio")
-	await _drive(_point("patio").global_position, 5.0, true)
+	# Fora de ordem: entrar na baia do pátio antes do repetidor não avança.
+	var bay_spot: Vector3 = _point("patio").global_position
+	await _place(bay_spot, bay_spot + Vector3.RIGHT * 5.0)
 	await _frames(90)
 	_check(controller.get_results().services_completed == 0 and not _point("patio").repaired, "ponto fora de ordem não avança")
 	# Teleporte para dentro do volume e R não concedem a passagem.
@@ -189,54 +225,96 @@ func _check_repeater() -> void:
 	await _drive(target + Vector3(-9.0, 0.0, -2.5), 4.0, true, 5.0)
 	_check(not _point("repetidor").repaired, "fora do acesso, junto à cerca, não dispara")
 	await _start_of("repetidor")
+	_messages.clear()
 	await _drive(target, 8.0, false, 8.0, func() -> bool: return _point("repetidor").repaired)
 	_check(_point("repetidor").repaired and controller.get_results().services_completed == 1, "passagem pelo acesso lê o diagnóstico")
-	_check(_messages == ["Diagnóstico concluído"], "só a confirmação do diagnóstico: %s" % str(_messages))
+	_check(_messages == ["Falta um módulo na captação. Há um reserva no pátio."], "o diagnóstico diz o que buscar: %s" % str(_messages))
 	await process_frame
 	var hud: Node = scene.get_node("ObjectiveUI")
-	_check(hud._objective.text == "Pegue o módulo reserva" and hud._step.text == "02 / 03", "objetivo e progresso atualizam na hora")
+	_check(_objective() == "Busque o módulo no pátio" and hud._step.text == "02 / 03", "objetivo e progresso atualizam na hora")
 	_check(mission.get_current_service() == "patio" and _point("patio").active, "próximo destino: pátio")
+	_check(mission.effects.is_diagnosed(), "lâmpada do repetidor muda")
 	_point("repetidor")._complete_repair()
 	_check(controller.get_results().services_completed == 1, "conclusão repetida é ignorada")
 
 
 func _check_yard() -> void:
-	var target: Vector3 = _point("patio").global_position
-	# Teleporte para a vaga não embarca sozinho.
-	await _place(target, target + Vector3(0.0, 0.0, 5.0))
-	await _frames(120)
-	_check(not _point("patio").repaired, "teleporte para a vaga não embarca o módulo")
-	# Passar rápido não embarca.
-	await _start_of("patio")
-	await _drive(target + Vector3(3.5, 0.0, 10.0) , 9.0, false, 4.0, func() -> bool: return van.global_position.distance_to(target) < 2.0)
-	_check(not _point("patio").repaired, "passar pela vaga em velocidade não embarca")
-	await _start_of("patio")
-	var module_visible: bool = mission.effects._module.visible
-	await _drive(target, 7.0, true)
+	var bay: Node3D = mission.bay
+	var pad: Vector3 = bay.global_position
+	var spot: Vector3 = _point("patio").global_position
+	var skip: RigidBody3D = bay.skip
+	var home: Vector3 = skip.global_position
+	_messages.clear()
+	# Diante da caçamba: objetivo, dica única e a ação de engatar.
+	await _face_skip()
+	await process_frame
+	_check(_objective() == "Tire a caçamba da frente", "perto da baia o objetivo fala da caçamba: " + _objective())
+	_check(_messages == ["A van tem um cabo: encoste num olhal amarelo."], "uma dica sobre o cabo: %s" % str(_messages))
+	# Empurrar não resolve.
+	Input.action_press("accelerate")
+	await _frames(150)
+	_release()
+	await _frames(40)
+	_check(skip.global_position.distance_to(home) < 0.4 and not bay.clear and not _point("patio").repaired, "empurrar a caçamba não abre a baia")
+	# Engatar, puxar de ré e soltar.
+	await _face_skip()
+	await process_frame
+	_check(mission.cable.can_attach() and _prompt().is_shown() and _prompt().get_text() == "Engatar cabo", "ação de engatar junto ao olhal")
+	await _tap("interact")
+	await process_frame
+	_check(mission.cable.is_attached() and _prompt().get_text() == "Soltar cabo", "E engata e passa a soltar")
+	Input.action_press("reverse")
+	var cleared: bool = await _until(func() -> bool: return bay.clear, 9.0)
+	_release()
+	await _frames(40)
+	_check(cleared and skip.global_position.distance_to(home) > 3.0, "puxar de ré tira a caçamba do caminho (%.1f m)" % skip.global_position.distance_to(home))
+	_check(skip.global_basis.y.y > 0.98 and absf(skip.global_position.y - home.y) < 0.2, "a caçamba arrasta sem tombar nem voar")
+	_check("Passagem liberada" in _messages, "a passagem liberada é anunciada")
+	await _tap("interact")
+	var after: Dictionary = controller.get_results()
+	_check(not mission.cable.is_attached() and after.tow_connections == 1 and after.tow_distance > 3.0, "E solta; o arrasto entra no relatório (%.1f m)" % after.tow_distance)
+	# Teleporte para a vaga não embarca.
+	await _place(spot, spot + Vector3.RIGHT * 5.0)
+	await _frames(90)
+	_check(not _point("patio").repaired, "teleporte para dentro da baia não embarca o módulo")
+	# Entrar dirigindo, como um jogador (a caçamba sai de lado para o piloto automático).
+	skip.global_position = pad + Vector3(1.0, 1.07, 3.0)
+	skip.linear_velocity = Vector3.ZERO
+	await _frames(20)
+	await _place(pad + Vector3(0.5, 0.7, -6.0), spot)
+	await process_frame
+	_check(_objective() == "Pare junto ao módulo", "baia livre: o objetivo pede para parar no módulo")
+	Input.action_press("accelerate")
+	await _until(func() -> bool: return van.global_position.x < pad.x - 6.8, 5.0)
+	_release()
+	var collected: bool = await _until(func() -> bool: return _point("patio").repaired, 5.0)
 	await _frames(60)
-	_check(module_visible and _point("patio").repaired, "parar na vaga embarca o módulo")
-	_check(not mission.effects._module.visible and "Módulo coletado" in _messages, "módulo some e é confirmado")
-	await _frames(300)
-	_check(_messages == ["Diagnóstico concluído", "Módulo coletado"], "nenhuma dica de caminho: %s" % str(_messages))
+	_check(collected and not bay.has_module() and mission.effects.carries_module(), "entrar na baia embarca o módulo no teto")
+	_check("Módulo amarrado no teto" in _messages, "coleta confirmada")
+	_check(van.global_basis.y.y > 0.9, "a van para de pé no fundo da baia (%.2f)" % van.global_basis.y.y)
+	Input.action_press("reverse")
+	var out: bool = await _until(func() -> bool: return van.global_position.x > pad.x - 3.0, 6.0)
+	_release()
+	_check(out, "dá para sair da baia de ré")
 
 
-func _check_intake_and_results() -> void:
+func _check_intake() -> void:
 	var point: Node3D = _point("captacao")
 	var target: Vector3 = point.global_position
+	var pump: Node3D = mission.pump
 	await _start_of("captacao")
 	await _drive(target, 6.0, true)
 	await _frames(60)
 	_check(not point.repaired and point.get_repair_progress() == 0.0, "parar não instala sem segurar E")
-	var prompt: Node = scene.get_node("ObjectiveUI/Action")
+	var prompt: Node = _prompt()
 	_check(prompt.is_shown() and prompt.get_text() == "Instalar módulo" and prompt.get_ratio() == 0.0, "ação contextual na vaga")
-	_check(scene.get_node("ObjectiveUI")._objective.text == "Instale o módulo" and not scene.get_node("ObjectiveUI/ObjectiveMarker").visible, "chegada: objetivo muda e o losango some")
+	_check(_objective() == "Instale o módulo" and not scene.get_node("ObjectiveUI/ObjectiveMarker").visible, "chegada: objetivo muda e o losango some")
 	Input.action_press("interact")
 	await _frames(45)
 	var partial: float = point.get_repair_progress()
 	Input.action_release("interact")
 	await _frames(10)
 	_check(partial > 20.0 and point.get_repair_progress() == 0.0 and "o botão foi solto" in _interruptions, "soltar E interrompe")
-	_check(prompt.get_ratio() == 0.0 and _messages.size() == 2, "anel zera sem mensagem: %s" % str(_messages))
 	# Sair da vaga no meio.
 	Input.action_press("interact")
 	await _frames(30)
@@ -245,7 +323,7 @@ func _check_intake_and_results() -> void:
 	_release()
 	await _frames(20)
 	_check(not point.repaired and point.get_repair_progress() == 0.0 and _interruptions.size() >= 2, "mover ou sair da vaga interrompe")
-	_check(not scene.get_node("ObjectiveUI/Action").is_shown(), "fora da vaga a ação some")
+	_check(not prompt.is_shown(), "fora da vaga a ação some")
 	await _start_of("captacao")
 	await _drive(target, 6.0, true)
 	# Pausa congela o progresso e o relógio; R no meio o zera.
@@ -262,40 +340,92 @@ func _check_intake_and_results() -> void:
 	await _frames(2)
 	Input.action_release("reset_vehicle")
 	await _frames(3)
-	_check(not point.repaired and point.get_repair_progress() < before_pause, "R no meio da instalação não a conclui")
+	_check(not point.waiting and point.get_repair_progress() < before_pause, "R no meio da instalação não a conclui")
 	Input.action_release("interact")
 	await _frames(40)
-	# Instalação completa: exige um segundo e meio seguido.
+	# Instalação completa: abre o segundo passo, sem encerrar a partida.
 	Input.action_press("interact")
 	await _frames(75)
-	_check(not point.repaired and point.get_repair_progress() > 60.0, "antes de 1,5 s ainda não concluiu")
-	var ring: float = scene.get_node("ObjectiveUI/Action").get_ratio()
+	_check(not point.waiting and point.get_repair_progress() > 60.0, "antes de 1,5 s ainda não instalou")
+	var ring: float = prompt.get_ratio()
 	_check(absf(ring - point.get_repair_progress() / 100.0) < 0.03, "anel segue a duração real (%.2f)" % ring)
-	var done: bool = await _until(func() -> bool: return point.repaired, 2.0)
+	var done: bool = await _until(func() -> bool: return point.waiting, 2.0)
 	_release()
-	_check(done, "segurar E parado instala o módulo")
+	_check(done and not point.repaired and controller.state == State.RUNNING and not mission.effects.carries_module(), "segurar E instala e a missão continua")
+	var started: bool = await _until(func() -> bool: return pump.running, 3.0)
+	await _frames(5)
+	await process_frame
+	_check(started and van.drive_locked and _objective() == "Pressurize a linha", "a mangueira liga a van à bomba")
+	_check(prompt.get_text() == "Acelere até o verde", "a ação diz o que fazer: " + prompt.get_text())
+	# Pé embaixo: a válvula estoura, a van não sai do lugar e dá para tentar de novo.
+	var place: Vector3 = van.global_position
+	Input.action_press("accelerate")
+	var burst: bool = await _until(func() -> bool: return pump.bursts > 0, 8.0)
+	_release()
+	_check(burst and pump.running and not pump.done and pump.pressure < Pump.BAND.x, "excesso estoura a válvula e a pressão cai")
+	_check(van.global_position.distance_to(place) < 0.1, "a van fica presa enquanto bombeia")
+	# S solta; voltar e apertar E religa.
+	Input.action_press("reverse")
+	await _frames(40)
+	_release()
+	await process_frame
+	_check(not pump.running and not van.drive_locked and van.global_position.distance_to(place) > 1.0 and _objective() == "Ligue a van à bomba", "S solta a mangueira e devolve a van")
+	await _start_of("captacao")
+	await _drive(target, 6.0, true)
+	await _tap("interact")
+	_check(pump.running, "E na vaga religa a bomba")
+	await _tap("reset_vehicle")
+	await _frames(30)
+	_check(not pump.running and not van.drive_locked and point.waiting, "R solta a mangueira sem perder a instalação")
+	await _frames(30)
+	await _tap("interact")
+	_check(pump.running, "religa depois do R")
+	Input.action_press("accelerate")
+	await _frames(70)
+	var held: float = pump.progress
+	pause_menu.open()
+	await create_timer(0.5).timeout
+	_check(held > 0.0 and pump.progress == held, "pausa congela a bomba")
+	pause_menu.resume()
+	# Modulando o acelerador, a linha pressuriza.
+	for i in 900:
+		if pump.done:
+			break
+		if pump.pressure < 0.66:
+			Input.action_press("accelerate")
+		else:
+			Input.action_release("accelerate")
+		await physics_frame
+	_release()
+	_check(pump.done and point.repaired, "manter na faixa verde restabelece o abastecimento")
+
+
+func _check_results() -> void:
+	var pump: Node3D = mission.pump
 	_check(controller.state == State.FINISHED and not scene.get_node("SessionResults").visible, "efeito visível antes do relatório")
-	_check(FINAL_MESSAGE in _messages, "confirmação do abastecimento")
+	_check(FINAL_MESSAGE in _messages and not van.drive_locked, "confirmação do abastecimento e van solta")
 	var results: Node = scene.get_node("SessionResults")
 	var shown: bool = await _until(func() -> bool: return results.visible, 8.0)
 	_check(shown and controller.state == State.RESULTS, "relatório apresentado")
-	_check(mission.effects.is_restored() and mission.effects.get_lit_segments() == 8, "manômetro cheio e aceso")
+	_check(pump._lamp_ready.visible and pump._water.emitting, "lâmpada verde e água correndo")
 	var data: Dictionary = controller.get_results()
 	_check(data.services_completed == 3 and data.services_total == 3 and data.elapsed_time > 5.0 and data.distance > 3.0, "relatório com etapas, tempo e distância")
+	_check(data.relief_bursts == pump.bursts and data.tow_distance > 3.0, "estouros e arrasto no relatório")
+	_check("tow_distance" in results.get_card_keys() and "relief_bursts" in results.get_card_keys(), "o resultado mostra as mecânicas usadas: %s" % str(results.get_card_keys()))
 	_check(results._restart.text == "Jogar novamente" and results._menu.text == "Menu principal", "botões do resultado")
 	_check(results.has_entry("elapsed_time") and results.has_entry("distance"), "tempo e distância no resultado")
 	_check(results.get_card_keys().all(func(key: String) -> bool: return float(data.get(key, 0)) > 0.0), "nenhuma estatística zerada: %s" % str(results.get_card_keys()))
 	_check(results.has_entry("points") == (data.points > 0), "pontos só quando houve façanha")
 	_check(data.max_speed > 5.0 and data.recoveries >= 1, "velocidade máxima e resgates reais (%.0f km/h, %d)" % [data.max_speed, data.recoveries])
 	results.show_all()
-	_check(not van.player_input_enabled and not pause_menu.can_pause(), "fim: sem entrada e sem pausa")
+	_check(not van.player_input_enabled and not scene.get_node("PauseMenu").can_pause(), "fim: sem entrada e sem pausa")
 	var old: int = scene.get_instance_id()
 	results._restart.pressed.emit()
 	await scene_changed
 	_check(await _bind() and scene.get_instance_id() != old, "jogar novamente abre nova partida")
-	_check(controller.get_results().services_completed == 0 and mission.get_current_service() == "repetidor" and mission.effects._module.visible and mission.effects.get_lit_segments() == 0 and not paused, "segunda partida limpa")
+	_check(controller.get_results().services_completed == 0 and mission.get_current_service() == "repetidor" and mission.bay.has_module() and not mission.pump.done and mission.pump.bursts == 0 and not mission.cable.is_attached() and not van.drive_locked and not paused, "segunda partida limpa")
 	var fresh: Dictionary = controller.get_results()
-	_check(fresh.recoveries == 0 and fresh.trees_broken == 0 and fresh.points == 0 and fresh.max_speed < 5.0, "contadores reiniciados")
+	_check(fresh.recoveries == 0 and fresh.trees_broken == 0 and fresh.points == 0 and fresh.max_speed < 5.0 and fresh.tow_connections == 0 and fresh.relief_bursts == 0, "contadores reiniciados")
 
 
 func _check_restart_and_rescue() -> void:
@@ -303,20 +433,26 @@ func _check_restart_and_rescue() -> void:
 	await _start_of("repetidor")
 	await _drive(target, 8.0, false, 8.0, func() -> bool: return _point("repetidor").repaired)
 	_check(mission.get_current_service() == "patio", "segunda partida chega à etapa 2")
-	# Resgate dos limites: sem progresso e de volta ao mapa.
+	# Resgate dos limites: sem progresso, cabo solto e de volta ao mapa.
+	await _face_skip()
+	await _tap("interact")
+	_check(mission.cable.is_attached(), "cabo preso antes do resgate")
 	var limits: Node = scene.get_node("MapLimits")
 	var rescues: int = limits.rescue_count
 	van.global_position = Vector3(600.0, 80.0, 0.0)
 	await _frames(40)
-	_check(limits.rescue_count == rescues + 1 and absf(van.global_position.x) < 495.0, "resgate devolve a van ao mapa")
-	_check(controller.get_results().services_completed == 1, "resgate não concede progresso")
+	_check(limits.rescue_count == rescues + 1 and absf(van.global_position.x) < 495.0, "o resgate devolve a van ao mapa")
+	_check(not mission.cable.is_attached(), "o resgate solta o cabo")
+	_check(controller.get_results().services_completed == 1, "o resgate não concede progresso")
 	var pause_menu: Node = scene.get_node("PauseMenu")
+	await _face_skip()
+	await _tap("interact")
 	var old: int = scene.get_instance_id()
 	pause_menu.open()
 	pause_menu.restart_session()
 	await scene_changed
-	_check(await _bind() and scene.get_instance_id() != old and not paused, "reiniciar pela pausa na etapa 2")
-	_check(controller.get_results().services_completed == 0 and mission.get_current_service() == "repetidor", "reinício volta à etapa 1")
+	_check(await _bind() and scene.get_instance_id() != old and not paused, "reiniciar pela pausa na etapa 2, com o cabo preso")
+	_check(controller.get_results().services_completed == 0 and mission.get_current_service() == "repetidor" and not mission.cable.is_attached(), "o reinício volta à etapa 1")
 
 
 func _check_menu() -> void:

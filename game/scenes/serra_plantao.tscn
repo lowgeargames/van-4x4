@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/plantao_mission.gd" id="5_mission"]
 [ext_resource type="Script" path="res://scripts/plantao_hud.gd" id="6_hud"]
 [ext_resource type="Script" path="res://scripts/session_controller.gd" id="7_session"]
+[ext_resource type="Script" path="res://scripts/telemetry/playtest_probe.gd" id="8_probe"]
 
 [node name="SerraPlantao" instance=ExtResource("1_serra")]
 session_controller_path = NodePath("SessionController")
@@ -28,3 +29,6 @@ manage_recovery = false
 countdown_seconds = 0
 intro_camera_path = NodePath("../CameraRig")
 results_delay = 3.5
+
+[node name="Telemetria" type="Node" parent="."]
+script = ExtResource("8_probe")

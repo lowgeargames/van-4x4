@@ -7,6 +7,7 @@ const MenuItem = preload("res://scripts/ui/menu_item.gd")
 const OptionRow = preload("res://scripts/ui/option_row.gd")
 const ConfirmVideo = preload("res://scripts/ui/confirm_video.gd")
 const DisplaySettings = preload("res://scripts/display_settings.gd")
+const PlaytestSettings = preload("res://scripts/telemetry/playtest_settings.gd")
 
 ## Escolhas na tela, ainda não aplicadas.
 var pending: Dictionary = {}
@@ -17,6 +18,8 @@ var vsync_row: Button
 var fps_row: Button
 var apply_button: Button
 var restore_button: Button
+## Registro local de playtest (WP-07): vale na hora, sem Aplicar.
+var record_row: Button
 var dialog: CanvasLayer
 
 var _monitors: Array[Dictionary] = []
@@ -42,6 +45,10 @@ func _init() -> void:
 	add_child(apply_button)
 	restore_button = MenuItem.create("Restaurar padrões", 38)
 	add_child(restore_button)
+	record_row = _add_row("Registro de playtest")
+	var privacy := ArcadeUi.make_label("Dados da partida gravados só neste computador, sem identificar você.", 22, ArcadeUi.CREAM_DIM)
+	add_child(privacy)
+	record_row.changed.connect(func(index: int) -> void: PlaytestSettings.set_enabled(index == 0))
 	mode_row.changed.connect(_on_mode)
 	monitor_row.changed.connect(_on_monitor)
 	resolution_row.changed.connect(func(index: int) -> void: _set_value("resolution", _resolutions[index]))
@@ -62,6 +69,7 @@ func refresh() -> void:
 		DisplaySettings.current = DisplaySettings.load_saved()
 	pending = DisplaySettings.current.duplicate()
 	_monitors = DisplaySettings.monitors()
+	record_row.set_choices(PackedStringArray(["Ligado", "Desligado"]), 0 if PlaytestSettings.is_enabled() else 1)
 	_show()
 
 

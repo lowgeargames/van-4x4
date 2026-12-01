@@ -5,6 +5,8 @@ extends "res://scripts/repair_antenna.gd"
 
 ## A instalação manual parou antes do fim.
 signal interrupted(reason: String)
+## Ponto em duas etapas (WP-07): a instalação terminou e falta o segundo passo.
+signal installed
 
 ## PASS conclui na passagem; STOP ao parar por um instante; HOLD ao parar e segurar a interação.
 enum Kind { PASS, STOP, HOLD }
@@ -22,6 +24,10 @@ var half_extents := Vector2.ZERO
 var zone_yaw: float = 0.0
 ## Centro do volume em relação ao ponto (o marcador continua sendo o destino na tela).
 var zone_offset := Vector3.ZERO
+## Em duas etapas, completar a parte da van não conclui o serviço: espera finish().
+var two_steps: bool = false
+## Instalado e aguardando o segundo passo.
+var waiting: bool = false
 
 var _armed: bool = false
 var _driven: float = 0.0
@@ -31,6 +37,7 @@ var _last_speed: float = 0.0
 
 func set_active(enabled: bool) -> void:
 	super(enabled)
+	waiting = false
 	_armed = false
 	_driven = 0.0
 	if _van != null and _van.is_inside_tree():
@@ -58,7 +65,7 @@ func get_horizontal_speed() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if repaired or not active:
+	if repaired or waiting or not active:
 		return
 	var position_now: Vector3 = _van.global_position
 	var speed: float = _van.linear_velocity.length()
@@ -112,8 +119,20 @@ func _cancel(reason: String) -> void:
 	_repair_elapsed = 0.0
 
 
+## Segundo passo cumprido.
+func finish() -> void:
+	if waiting:
+		_complete_repair()
+
+
 # Uma conclusão só, mesmo que o evento chegue repetido.
 func _complete_repair() -> void:
 	if repaired:
 		return
+	if two_steps and not waiting:
+		waiting = true
+		set_physics_process(false)
+		installed.emit()
+		return
+	waiting = false
 	super()

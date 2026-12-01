@@ -377,6 +377,8 @@ func _check_session_wiring() -> void:
 	for id: String in ["repetidor", "patio", "captacao"]:
 		scene.get_node("Plantao").points[id]._complete_repair()
 		await _frames(3)
+	# A captação tem um segundo passo (pressurizar a linha).
+	scene.get_node("Plantao").points.captacao.finish()
 	var results: Node = scene.get_node("SessionResults")
 	for i in 900:
 		if results.visible:

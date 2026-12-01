@@ -231,6 +231,12 @@ func _on_prop_hit(instance_id: int, category: String, _approach_speed: float) ->
 		_stats.record_prop(instance_id, category)
 
 
+## Estatísticas das mecânicas da missão (cabo, bomba), somadas só com a partida em andamento.
+func record_extra(key: String, amount: float) -> void:
+	if state == State.RUNNING:
+		_stats.record_extra(key, amount)
+
+
 func get_results() -> Dictionary:
 	var result: Dictionary = _stats.get_snapshot()
 	if _repair_objectives.size() > 1:

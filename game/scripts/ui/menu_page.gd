@@ -28,7 +28,7 @@ const BINDINGS: Array = [
 	["Girar no ar e desvirar", &"steer"],
 	["Freio de mão", &"handbrake"],
 	["Turbo", &"turbo"],
-	["Instalar (segure)", &"interact"],
+	["Cabo, bomba e instalar", &"interact"],
 	["Reposicionar a van", &"reset_vehicle"],
 	["Pausar", &"pause"],
 ]

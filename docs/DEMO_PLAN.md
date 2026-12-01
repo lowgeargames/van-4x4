@@ -191,7 +191,22 @@ Ajustes pedidos pelo responsável antes da reformulação das missões.
 
 **Estado:** implementado e testado na Godot e no executável Windows; **aguarda playtest e escuta**. [Handoff](DEMO_STATUS.md#handoff-do-wp-061).
 
-### WP-07 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
+### WP-07 — Gameplay da demo, puzzles veiculares e telemetria de playtest · P0 · 01/12
+
+Pedido do responsável antes do playtest de 02/12: a missão era "dirigir até o marcador e segurar um botão". A van passa a ser a ferramenta que resolve os problemas, sem personagem a pé, e cada partida deixa dados locais para análise. Experiência principal de 5 a 10 minutos para quem nunca jogou, sem duração imposta.
+
+- **Missão:** oficina (chamado curto) → repetidor (diagnóstico de passagem) → pátio industrial (uma caçamba trava a baia do módulo: engatar o cabo e puxar; coletar) → travessia livre com o módulo no teto → captação (instalar e pressurizar a linha com o motor da van) → relatório.
+- **Decisões:**
+  - Cabo arcade (mola amortecida, sem corda por segmentos), reutilizável por qualquer `tow_load`; E/X engata e solta.
+  - A caçamba sai pela física do cabo ou do motor: um encosto impede empurrá-la para dentro; grades impedem pular a baia; uma barreira de pneus segura quem entra embalado.
+  - O segundo desafio usa o acelerador (faixa verde, válvula que estoura), em vez de outro marcador com botão: é o mesmo comando da direção, com resposta no som, no volante da bomba, na coluna de pressão e na água. Nada de tela de minijogo.
+  - Os três serviços e o `SessionController` continuam; o relatório ganha só o que as mecânicas produziram.
+  - Telemetria isolada num nó observador, local, desligável, sem identificação ([TELEMETRIA.md](TELEMETRIA.md)).
+- **Fora do pacote:** mapa maior, regiões, clima, dia e noite, personagem a pé, economia, upgrades, multijogador, GPS, redesenho da van ou da interface, limpeza de legados, painel de análise.
+
+**Estado:** implementado e testado por automação na Godot; **aguarda playtest e aprovação**. [Handoff](DEMO_STATUS.md#handoff-do-wp-07).
+
+### WP-08 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 
 Era o WP-06 do plano original (as regras que citam "WP-06" para GDD/TDD se referem a este pacote).
 

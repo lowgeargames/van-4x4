@@ -28,6 +28,10 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **30/11/2026 · Claude Code local · WP-06 (redesign da interface) implementado, testado por automação e conferido por capturas na Godot 4.7.2. Aguarda playtest e aprovação artística; sem commit.** [Handoff do WP-06](#handoff-do-wp-06)
 - **30/11/2026 · Responsável:** WP-06 aprovado no playtest e commitado (`cb31154`).
 - **30/11/2026 · Claude Code local · WP-06.1 (ruído da oficina, apresentação da van e exibição) implementado e testado na Godot 4.7.2 e numa exportação Windows. Aguarda playtest e escuta; sem commit.** [Handoff do WP-06.1](#handoff-do-wp-061)
+- **01/12/2026 · Responsável:** WP-06.1 aprovado e commitado (`e84c198`).
+- **01/12/2026 · Claude Code local · WP-07 (missão com cabo de reboque e pressurização, e telemetria de playtest) implementado e testado na Godot 4.7.2 e numa exportação Windows. Aguarda playtest; sem commit.** [Handoff do WP-07](#handoff-do-wp-07)
+- **01/12/2026 · Responsável:** o playtest parou duas vezes antes da primeira etapa, com erro de execução na telemetria ao fim de uma façanha.
+- **01/12/2026 · Claude Code local · Hotfix da telemetria implementado e testado na Godot 4.7.2. Playtest a retomar; sem commit.** [Hotfix do WP-07](#hotfix-do-wp-07--telemetria)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -50,7 +54,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-05 áudio | Aprovado no playtest de 30/11 e commitado (`203bd28`). Licença do Pixabay pendente. |
 | WP-05.1 interface | Aprovado e commitado (`203bd28`). |
 | WP-06 interface | Aprovado no playtest e commitado (`cb31154`). Identidade visual oficial. |
-| WP-06.1 abertura e exibição | **Implementado e testado na Godot e em exportação; aguarda playtest e escuta; sem commit.** Ruído da oficina, apresentação da van, tela cheia e Exibição. |
+| WP-06.1 abertura e exibição | Aprovado e commitado (`e84c198`). Ruído da oficina, apresentação da van, tela cheia e Exibição. |
+| WP-07 gameplay e telemetria | **Implementado e testado na Godot e em exportação; aguarda playtest; sem commit.** Cabo de reboque, baia travada, pressurização na captação e registro local de playtest. |
 
 ## WP-02: o que existe
 
@@ -1494,3 +1499,137 @@ Publicar o 2 e o 3 juntos (`loading_screen.gd` e os testes dependem dos dois).
 ### Próximo passo
 
 Playtest e escuta. A reformulação das missões não foi iniciada.
+
+## Handoff do WP-07
+
+**01/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Branch `feat/demo-world-redesign`, a partir de `e84c198` (árvore limpa). Editor aberto: testes em cópia isolada, com outro nome de projeto para não tocar nas preferências salvas (conferidas intactas ao fim). **Recarregar o projeto antes de jogar** (sem salvar por cima). Terreno, instalações, câmera, apresentação, áudio de condução, façanhas, pontuação e identidade visual não mudaram.
+
+### A missão
+
+| Etapa | O que o jogador faz |
+|---|---|
+| Oficina | Apresentação da van e o chamado: "o abastecimento de água parou". |
+| 1/3 Repetidor | Passa pelo acesso; o diagnóstico diz que há um módulo reserva no pátio. |
+| 2/3 Pátio | Uma caçamba de sucata trava a baia do módulo. Encosta num olhal amarelo, **E / X** engata o cabo, puxa (de ré ou de frente), solta e entra na baia; parar embarca o módulo, que vai no teto da van. |
+| Travessia | Livre, sem dica de caminho. |
+| 3/3 Captação | Segura **E / X** para instalar. A mangueira liga a van à bomba: **acelerar** sobe a pressão, aliviar derruba; 3 s somados na faixa verde restabelecem a água. Passar do limite estoura a válvula e é só tentar de novo. **S / LT** solta a mangueira; **E / X** religa. |
+| Relatório | Ganha "Sucata arrastada" e "Válvulas estouradas" quando aconteceram. |
+
+### Como funciona
+
+- **Cabo** (`scripts/tow/`): mola amortecida que só puxa (55 kN/m, teto 22 kN), aplicada à van e ao corpo; comprimento de 3 a 6,5 m conforme a distância no engate; troca sozinho de engate quando frouxo. Solta no E, no R, no resgate, com a van tombada, num tranco absurdo (3 m além do comprimento), se o objeto sair do mundo e no fim da partida. Puxando forte sem andar, o atrito cede aos poucos (e uma dica sugere puxar mais reto). Qualquer `tow_load` com olhais serve.
+- **Baia** (`patio_bay.gd`): caçamba de 900 kg; um encosto de mão única do próprio corpo (calços pintados) impede empurrá-la para dentro, mesmo com turbo; grades sobre os muros impedem pular; barreira de pneus por script freia a van antes do muro do fundo.
+- **Bomba** (`pump_challenge.gd`): `van_controller.drive_locked` prende a van pelo atrito de estacionamento e mantém acelerador, turbo, som, escape e rodas.
+- **Objetivo, destino e ação** passaram para a missão (`get_objective_text`, `get_marker_target`, `get_prompt`); o HUD só desenha. A missão publica `logged(tipo, dados)`.
+- **Telemetria** (`scripts/telemetry/`, nó `Telemetria` em `serra_plantao.tscn`): só observa. Formato, campos, privacidade e cópia em [TELEMETRIA.md](TELEMETRIA.md). `%APPDATA%\Godot\app_userdata\Van 4x4\telemetry\`. Desligável em Exibição.
+
+### Problemas achados na validação e corrigidos
+
+- A van tropeçava na bancada do módulo e capotava dentro da baia: o módulo foi para o alto do muro do fundo.
+- Entrando embalada, subia pelo muro do fundo e ficava em pé, presa: barreira de pneus.
+- Saindo de ré torta, o muro lateral de 1,7 m a derrubava de lado: muros de 1,35 m. Baixos demais, davam para pular: grades por cima, recuadas.
+- A traseira enganchava nos pilares de encosto na saída (a van ficava presa dentro): pilares trocados por encosto no próprio corpo, sem colisor no caminho.
+- "Passagem liberada" saía com a caçamba ainda colada na boca: a faixa conferida passou a ir 4,5 m além dela.
+- O cabo engatava num olhal lateral encostado no muro e a ré empatava com o atrito: olhais só nas faces compridas e alívio a partir de 5,2 kN.
+- Cabo e mangueira ficavam escondidos pela carroceria; o jato da válvula, atrás da coluna: engates e olhais mais altos, válvula no topo.
+- Aviso de engate piscando perto de 4 m/s: folga para manter a oferta.
+- Telemetria: não via os limites do mapa (criados depois), não registrava o destino ao sair e apagava `res://` junto com os caminhos pessoais.
+- ~190 chamadas de desenho a mais no pátio: peças fixas fundidas (+21 agora).
+- Depois de um tombo a van pode ficar atravessada na baia: o primeiro R não basta, o segundo volta a um ponto seguro (comportamento que já existia). O jogo agora lembra disso, uma vez, a quem acelera 4 s sem sair do lugar.
+
+### Testes (automação, na Godot)
+
+- Importação sem erros; 20 scripts tocados sem avisos estritos.
+- `smoke_test` 117/0, `plantao_test` 100/0 (joga a missão inteira dirigindo), novo `reboque_test` 38/0, novo `telemetria_test` 50/0, `ui_test` 60/0, `display_test` 47/0, `intro_test` 33/0, `audio_test` 240/0, `stunt_sequence_test` 41/0. `ui_test` e `audio_test` passaram a chamar o segundo passo da captação ao concluir as etapas à força.
+- Aviso conhecido `ObjectDB instances were leaked at exit` em `smoke_test`, `ui_test` e `intro_test`, como na versão anterior.
+- Partida inteira com janela, pelo menu, com o código final menos a dica de "presa" (acrescentada depois e coberta pelo `reboque_test`), dirigida pelas ações do jogo, pelo vau: 3/3 em 6 min 11 s, com o relatório e a volta ao menu. O piloto automático gasta tempo manobrando no pátio, acabou atravessado dentro da baia depois da coleta e foi reposicionado uma vez pelo script (o que dois R fazem no jogo). Uma rodada anterior, também completa (5 min 51 s), não precisou disso. O tempo de uma pessoa não foi medido. A estrada sul não foi concluída nesta etapa (o piloto não terminou o pátio naquela rodada).
+- Na rodada final, a própria telemetria registrou 66.504 quadros a 1600 × 900 com V-Sync em 180 Hz: P99 6,5 ms, maior quadro 33 ms, nenhum pico.
+- Exportação final sem erros; o pacote, aberto direto no plantão pelo executável do editor, gravou os arquivos de uma sessão sem erros (os modelos oficiais não aceitam abrir uma cena nem scripts de teste). O executável de release abriu o menu sem avisos novos numa compilação anterior desta etapa; a partida inteira no executável exportado não foi jogada.
+- Sondas headless: entrada e saída da baia em várias velocidades e ângulos, tentativa de pular os muros, cabo, bomba com ritmos de teclado e posições de gatilho (completa entre 4 e 8 s com o gatilho de 50% a 75% ou toques regulares no W).
+
+### Desempenho (1920 × 1080, VSync desligado, duas rodadas alternadas, antes → depois)
+
+| Vista | FPS antes | FPS depois | P99 depois |
+|---|---|---|---|
+| Oficina parada | 628 / 624 | 623 / 624 | 2,1 ms |
+| Pátio | 680 / 684 | 682 / 674 (687 com as malhas fundidas) | 2,1 ms |
+| Rebocando | — | 650 | 2,2 ms |
+| Captação | 660 / 657 | 657 / 659 | 2,2 ms |
+| Bombeando | — | 619 | 2,2 ms |
+
+Preparo ≈16 s, igual ao anterior neste computador (i5-14600KF, RX 9070 XT). Máquina modesta não testada.
+
+### Limitações
+
+- Diversão, ritmo, sensação do cabo e da pressão, escuta, controle Xbox físico e mouse real dependem do playtest.
+- A barreira de pneus e o encosto da caçamba são regras por script, não colisões.
+- A van pode ficar atravessada na baia depois de um tombo (resolve com dois R). Vale observar no playtest.
+- Quem for muito criativo ainda pode achar outro jeito de entrar na baia; se acontecer, a coleta vale.
+- Com a caçamba puxada por trás, ela pode ficar entre a câmera e a van.
+- Sessões que travaram não entram no `sessions.csv`; o FPS registrado respeita V-Sync e limite; tempo de GPU não é medido.
+- O relatório do jogo continua sem contar caixas, barris e cones na Serra (não há `PropImpactTracker` na cena, como antes); a telemetria registra os que saem do lugar.
+
+### Roteiro de playtest (sem orientar o jogador)
+
+1. Apagar a pasta `telemetry`, recarregar o projeto (ou exportar) e entregar o menu.
+2. Observar sem falar: achou o repetidor? Entendeu o que travava a baia? Achou o olhal e o botão? Em quanto tempo?
+3. Reparar na bomba: entendeu o acelerador? Estourou a válvula? Quantas vezes? Riu ou irritou?
+4. Anotar onde travou, capotou ou usou R, e se pediu ajuda.
+5. Ao fim, perguntar só: o que foi mais divertido? O que confundiu? Jogaria de novo?
+6. Com teclado e, em outra pessoa, controle Xbox.
+7. Conferir uma vez: pausa no meio do reboque, reiniciar, menu, puxar a caçamba de lado, tentar pular para dentro da baia, R na bomba.
+8. Copiar a pasta `telemetry` de cada computador, com um rótulo.
+
+### Arquivos
+
+- Novos: `game/scripts/{mission_parts,patio_bay,pump_challenge}.gd`, `game/scripts/tow/{strap_visual,tow_cable,tow_load}.gd`, `game/scripts/telemetry/{playtest_probe,playtest_log,playtest_settings,engine_log}.gd`, `game/tests/{reboque_test,telemetria_test}.gd` (com `.uid`), `docs/TELEMETRIA.md`.
+- Alterados: `game/scripts/{plantao_mission,plantao_effects,plantao_point,plantao_hud,plantao_results,session_controller,session_stats,van_controller}.gd`, `game/scripts/ui/{display_panel,loading_screen,menu_page}.gd`, `game/audio/plantao_audio.gd`, `game/scenes/serra_plantao.tscn`, `game/tests/{plantao_test,ui_test,audio_test}.gd`, `docs/{DEMO_PLAN,DEMO_STATUS}.md`.
+
+### Commits sugeridos
+
+1. `feat(mission): add the tow cable, blocked loading bay and pump pressure challenge`: tudo de `game/` que não está no 2.
+2. `feat(telemetry): record local playtest sessions`: `game/scripts/telemetry/`, `game/scripts/ui/{display_panel,loading_screen}.gd`, `game/scenes/serra_plantao.tscn`, `game/tests/telemetria_test.gd` e `.uid`, `docs/TELEMETRIA.md`.
+3. `docs: record WP-07`: `docs/{DEMO_PLAN,DEMO_STATUS}.md`.
+
+Publicar o 1 e o 2 juntos (`plantao_test` confere o nó da telemetria).
+
+### Próximo passo
+
+Playtest de 02/12 com coleta da telemetria. Depois, ajustar a partir dos dados; o WP-08 não foi iniciado.
+
+## Hotfix do WP-07 — telemetria
+
+**01/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Só telemetria e testes. Física, dirigibilidade, câmera, interface, áudio, partículas, terreno, missões, puzzles e pontuação não mudaram. **Recarregar o projeto antes de jogar**; se o editor avisar que `playtest_probe.gd` tem alterações não salvas, escolher **recarregar do disco**.
+
+### Causa confirmada
+
+`playtest_probe.gd:731`, em `_on_stunt()`: `result.landing_type == "rollover"`. O monitor emite `landing_type` como o enum `LandingType` (inteiro). Comparar `int` com `String` é erro de execução: o depurador pausava o jogo ao fim de **qualquer** façanha, não só de um capotamento. A conta também estava errada de origem: misturava "teve volta lateral" com "terminou tombada".
+
+### Por que os 726 testes não pegaram
+
+- Nenhum teste ligava o monitor real à sonda gravando. `telemetria_test` dirigia no chão plano e nunca completava uma façanha; `ui_test` e `audio_test` emitem resultados montados à mão, com a telemetria desligada.
+- As partidas automáticas completas também não saltaram (`sequences: 0` no resumo).
+- A checagem de avisos estritos não vê tipos de valores lidos de um `Dictionary`.
+- O teste contava condições; um erro de script não derruba a execução headless, e esse caminho nunca rodou.
+
+### Correções
+
+- `_on_stunt` segue o contrato do monitor; o pouso é gravado pelo nome do enum. Voltas (`roll_rotations`), sequências com volta (`rollover_sequences`) e forma do pouso (`landings`) são campos separados. Esquema 2, compilação `demo-0.1-wp07.1`.
+- Da mesma família: `playtest_settings.gd` comparava a preferência com `false` mesmo se viesse de outro tipo, e a leitura de resumos antigos comparava qualquer `status` com texto (e registrava erro com um JSON cortado).
+- Blindagem: dados de fora conferidos e anotados em `data_issues`; objeto removido da cena e nós fora da árvore ignorados; erro interno desliga o registro; falha de disco encerra só o registro; CSV de outro esquema guardado à parte; números não finitos viram `null`.
+
+### Testes executados (automação, na Godot)
+
+- Falha reproduzida antes da correção pelo novo `telemetria_integracao_test`, com o mesmo erro e linha.
+- Importação sem erros; os quatro scripts de telemetria sem avisos estritos.
+- `telemetria_integracao_test` 62/0: salto, giro sem capotar, volta completa, parada de cabeça para baixo, duas voltas, R depois do toque e em pleno voo, telemetria desligada, evento gravado igual ao resultado do monitor, HUD e pontos, dados inválidos, disco com falha, erro interno. Os três avisos e o erro de pasta no fim são provocados.
+- `telemetria_test` 50/0, `stunt_sequence_test` 41/0, `smoke_test` 117/0 (aviso conhecido de saída).
+- Auditoria: missão, cabo, áudio, interface e apresentação rodados numa cópia **com a telemetria gravando** (14 sessões, produtores reais): nenhum erro; a única falha foi a esperada (o teste que exige não gravar). Um `data_issue` veio do resultado artificial do `ui_test`, sem `end_reason`.
+- Com janela, pelo menu: capotamento com A/D no ar (impulso no lugar de rampa), 6 s de cabeça para baixo, R, volta completa, pausa e menu. Nenhum erro; eventos iguais aos do monitor.
+- Não repetidos: partidas completas, desempenho, exportação.
+
+### Riscos que restam
+
+- Pelo editor, um erro de script ainda pausa uma vez antes de a telemetria se desligar.
+- A auditoria cobre os caminhos que a automação percorre. Lama, `tow_jam` e queda para fora do mundo não passaram pela sonda com produtor real; os campos deles são lidos com conferência.
+- As duas sessões interrompidas do playtest ficaram `incomplete` em `user://telemetry`.

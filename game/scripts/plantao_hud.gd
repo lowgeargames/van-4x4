@@ -99,19 +99,18 @@ func _process(delta: float) -> void:
 		_briefed = true
 		show_message(Mission.BRIEFING, BRIEFING_TIME)
 	_update_note(delta)
-	var point: Point = _mission.get_current_point() as Point
+	var point: Point = _mission.get_current_point()
 	if finished:
 		_set_objective(Mission.ORDER.size(), Mission.FINAL_MESSAGE)
 		_note.modulate.a = 0.0
 	elif point != null:
-		var inside: bool = point.kind == Point.Kind.HOLD and point.is_van_nearby()
-		_set_objective(Mission.ORDER.find(_mission.get_current_service()), Mission.INSTALL_OBJECTIVE if inside else String(_mission.get_stage().objective))
+		_set_objective(Mission.ORDER.find(_mission.get_current_service()), _mission.get_objective_text())
 	if not playing or point == null:
 		_marker.hide()
 		_prompt.dismiss()
 		return
-	_update_marker(point, delta)
-	_update_prompt(point)
+	_update_marker(delta)
+	_update_prompt()
 
 
 func _set_objective(done: int, text: String) -> void:
@@ -141,12 +140,17 @@ func _update_note(delta: float) -> void:
 		_note_tween.tween_property(_note, "modulate:a", 0.0, 0.4)
 
 
-func _update_marker(point: Point, delta: float) -> void:
+func _update_marker(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	var flat: Vector3 = point.global_position - _van.global_position
+	var target: Variant = _mission.get_marker_target()
+	if camera == null or target == null:
+		_marker.hide()
+		return
+	var spot: Vector3 = target
+	var flat: Vector3 = spot - _van.global_position
 	var distance: float = Vector2(flat.x, flat.z).length()
 	var strength: float = clampf((distance - MARKER_NEAR) / (MARKER_FAR - MARKER_NEAR), 0.0, 1.0)
-	if camera == null or strength <= 0.0 or point.is_van_nearby():
+	if strength <= 0.0:
 		_marker.hide()
 		return
 	var service: String = _mission.get_current_service()
@@ -158,21 +162,16 @@ func _update_marker(point: Point, delta: float) -> void:
 	var reserved: Array[Rect2] = [_panel.get_global_rect()]
 	if _speedometer != null and _speedometer.is_visible_in_tree():
 		reserved.append(_speedometer.get_global_rect())
-	_marker.track(camera, point.global_position + Vector3.UP * float(_mission.get_stage().marker_height), reserved, delta)
+	_marker.track(camera, spot, reserved, delta)
 
 
-func _update_prompt(point: Point) -> void:
-	if point.kind == Point.Kind.PASS or not point.is_van_nearby():
+func _update_prompt() -> void:
+	var action: Dictionary = _mission.get_prompt()
+	if action.is_empty():
 		_prompt.dismiss()
 		return
-	var slow: bool = point.get_horizontal_speed() <= point.stopped_speed
-	var ratio: float = point.get_repair_progress() / 100.0
-	if point.kind == Point.Kind.STOP:
-		_prompt.present("Pegando o módulo" if slow else "Pare para pegar o módulo", &"", false, ratio if slow else 0.0)
-	elif slow:
-		_prompt.present("Instalar módulo", &"interact", InputDevice.gamepad, ratio)
-	else:
-		_prompt.present("Pare para instalar", &"", false, 0.0)
+	var key: StringName = action.key
+	_prompt.present(action.text, key, key != &"" and InputDevice.gamepad, action.ratio)
 
 
 func _build_panel(theme: Theme) -> void:
