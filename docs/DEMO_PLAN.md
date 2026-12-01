@@ -179,7 +179,17 @@ Pedido do responsável após o playtest: a interface ainda parecia protótipo. S
 - **Mudanças de comportamento:** o menu não oferece mais a exploração nem o protótipo (as cenas continuam no projeto); a pausa não tem mais "Sair"; o HUD some durante a pausa; reiniciar passa pela tela de preparo.
 - **Fora do pacote:** minimapa, GPS, novas missões ou modos, medalhas, recordes, limpeza de legados, exportação e licenças de áudio.
 
-**Estado:** implementado e testado por automação e capturas na Godot; **aguarda playtest e aprovação artística**. [Handoff](DEMO_STATUS.md#handoff-do-wp-06).
+**Estado:** **aprovado pelo responsável no playtest de 30/11** e commitado; a identidade visual passa a ser a oficial. [Handoff](DEMO_STATUS.md#handoff-do-wp-06).
+
+### WP-06.1 — Abertura da partida, ruído da oficina e exibição · P0 · 30/11
+
+Ajustes pedidos pelo responsável antes da reformulação das missões.
+
+- **Entregue:** o ruído de cano batendo removido na origem; "Vai!" substituído por uma apresentação da van de 5,6 s (2,2 s nos reinícios), pulável; tela cheia por padrão; página Exibição no menu e na pausa (modo, monitor, resolução, V-Sync, limite de FPS), com gravação, validação e confirmação de 15 s; proporções além de 16:9 sem faixas pretas.
+- **Mudanças de comportamento:** a van nasce já apoiada (sem o baque de pouso na largada); a tela se expande em outras proporções em vez de mostrar faixas.
+- **Fora do pacote:** missões, presets gráficos, sombras, anti-aliasing, troca da frequência do monitor, condução, terreno, façanhas e demais sons.
+
+**Estado:** implementado e testado na Godot e no executável Windows; **aguarda playtest e escuta**. [Handoff](DEMO_STATUS.md#handoff-do-wp-061).
 
 ### WP-07 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 

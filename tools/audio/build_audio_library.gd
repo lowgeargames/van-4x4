@@ -511,16 +511,16 @@ func _ambience() -> void:
 		[norm.call(D.multiply(_bed(12.0, 920, band.call(620.0, 0.7)), D.wobble(shore, [3, 4, 7], 921), 0.08)), 0.7],
 		[norm.call(D.multiply(D.bubbles(12.0, 14.0, Vector2(250.0, 900.0), Vector2(0.03, 0.12), 0.9, 922), D.wobble(shore, [3, 4, 7], 921), 0.2)), 0.5]]), -24.0)
 
-	# Oficina: compressor, ferramentas e um rádio baixo.
+	# Oficina: compressor, ar comprimido e um rádio baixo. Sem batidas de ferramenta: repetidas a
+	# cada volta do loop junto à partida, soavam como um cano batendo (WP-06.1).
 	var workshop: PackedFloat32Array = _mix([
 		[D.multiply(D.tone(16.0, func(_t: float) -> float: return 50.0, [0.7, 1.0, 0.35, 0.2]), D.wobble(16 * RATE, [2, 3], 930), 0.35), 0.18],
 		[norm.call(D.multiply(_bed(16.0, 931, band.call(1100.0, 2.0)), D.wobble(16 * RATE, [29, 43, 71], 932), 0.0)), 0.05]], 16.0)
-	for k in 9:
-		workshop = D.add(workshop, _clank(520.0 + (k * 137) % 640, 0.5, 0.08), 0.7 + k * 1.63 + (k % 3) * 0.2, 0.22)
 	for k in 3:
 		workshop = D.add(workshop, D.envelope(_burst(0.9, 2500.0, 7000.0, 2.0, 933 + k), [[0.0, 0.0], [0.05, 1.0], [0.7, 0.8], [0.9, 0.0]]), 2.4 + k * 5.1, 0.12)
 	workshop.resize(16 * RATE)
-	_loop("ambience/workshop.wav", workshop, -23.0)
+	# O nível acompanha o que as batidas somavam (-0,18 dB): o resto soa como antes.
+	_loop("ambience/workshop.wav", workshop, -23.18)
 
 	var repeater: PackedFloat32Array = _mix([
 		[D.tone(8.0, func(_t: float) -> float: return 100.0, [1.0, 0.55, 0.4, 0.18, 0.12]), 0.3],

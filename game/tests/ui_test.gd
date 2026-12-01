@@ -11,6 +11,7 @@ const InputDevice := preload("res://scripts/ui/input_device.gd")
 const LoadingScreen := preload("res://scripts/ui/loading_screen.gd")
 const State := preload("res://scripts/session_controller.gd").State
 
+const SETTINGS := "user://settings.cfg"
 const MENU := "res://scenes/main_menu.tscn"
 const PLANTAO := "res://scenes/serra_plantao.tscn"
 const STEP: float = 1.0 / 60.0
@@ -48,6 +49,8 @@ func _frames(count: int) -> void:
 
 func _run() -> void:
 	print("== Interface (Godot %s) ==" % Engine.get_version_info().string)
+	# O teste mexe nos volumes: as preferências de quem roda voltam no fim.
+	var saved: PackedByteArray = FileAccess.get_file_as_bytes(SETTINGS)
 	await _check_stats()
 	_check_marker()
 	await _check_results()
@@ -55,6 +58,12 @@ func _run() -> void:
 	await _check_session_wiring()
 	preload("res://audio/ui_audio.gd").silence_all(self)
 	await _wait(0.4)
+	if saved.is_empty():
+		DirAccess.remove_absolute(SETTINGS)
+	else:
+		var file := FileAccess.open(SETTINGS, FileAccess.WRITE)
+		file.store_buffer(saved)
+		file.close()
 	print("Interface: %d verificações, %d falhas." % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -301,7 +310,9 @@ func _check_navigation() -> void:
 	await _tap_pad(JOY_BUTTON_B)
 	_check(_focused() == "Controles", "B volta para a opção de origem")
 	await _tap_key(KEY_DOWN)
-	_check(_focused() == "Áudio" and not InputDevice.gamepad, "seta desce e o teclado é reconhecido")
+	_check(_focused() == "Exibição" and not InputDevice.gamepad, "seta desce e o teclado é reconhecido")
+	await _tap_key(KEY_DOWN)
+	_check(_focused() == "Áudio", "Áudio vem depois de Exibição")
 	await _tap_key(KEY_ENTER)
 	var slider := root.gui_get_focus_owner() as HSlider
 	_check(slider != null, "Áudio abre no primeiro volume")
@@ -315,8 +326,8 @@ func _check_navigation() -> void:
 		_check(_focused() == "Voltar", "direcional chega a Voltar")
 	await _tap_key(KEY_ESCAPE)
 	_check(_focused() == "Áudio", "ESC fecha a página")
-	await _tap_pad(JOY_BUTTON_DPAD_UP)
-	await _tap_pad(JOY_BUTTON_DPAD_UP)
+	for i in 3:
+		await _tap_pad(JOY_BUTTON_DPAD_UP)
 	_check(_focused() == "Jogar", "sobe até Jogar")
 	await _tap_pad(JOY_BUTTON_A)
 	_check(LoadingScreen.is_active(), "A em Jogar começa a carregar")
@@ -324,7 +335,9 @@ func _check_navigation() -> void:
 
 # O menu leva à missão; aqui se confere se o resultado recebe os eventos reais, uma vez só.
 func _check_session_wiring() -> void:
-	for i in 1200:
+	# A apresentação da van leva alguns segundos antes de liberar.
+	var deadline: int = Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline:
 		if current_scene != null and current_scene.name == "SerraPlantao" and current_scene.get_node("SessionController").state == State.RUNNING:
 			break
 		await process_frame

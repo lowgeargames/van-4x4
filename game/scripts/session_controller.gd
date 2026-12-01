@@ -7,6 +7,7 @@ const RepairEquipment = preload("res://scripts/repair_antenna.gd")
 const SessionStats = preload("res://scripts/session_stats.gd")
 const VanAudio = preload("res://audio/van_audio.gd")
 const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
+const IntroOverlay = preload("res://scripts/ui/intro_overlay.gd")
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 enum State { PREPARATION, COUNTDOWN, RUNNING, FINISHED, RESULTS }
 
@@ -20,8 +21,10 @@ enum State { PREPARATION, COUNTDOWN, RUNNING, FINISHED, RESULTS }
 ## Reposicionamento no último serviço concluído (protótipo). Na Serra quem manda na recuperação é
 ## o MapLimits, e o plantão desliga isto.
 @export var manage_recovery: bool = true
-## Contagem regressiva em segundos; 0 libera a van direto, só com o "VAI!".
+## Contagem regressiva em segundos; 0 libera a van sem contagem.
 @export_range(0, 5) var countdown_seconds: int = 3
+## Câmera que apresenta a van antes de liberar o controle (vazio = sem apresentação).
+@export var intro_camera_path: NodePath
 ## Espera entre o último serviço e o relatório, para o efeito no mundo ser visto.
 @export_range(0.0, 10.0) var results_delay: float = 0.0
 
@@ -56,10 +59,13 @@ func _ready() -> void:
 		"VanPrototype": _van,
 		"SessionResults": _results_ui,
 		"StuntRewards/StuntMonitor": _monitor,
-		"SessionUI/Center": _countdown,
-		"SessionUI/Center/Panel": _panel,
-		"SessionUI/Center/Panel/Margin/Message": _label,
 	}
+	if countdown_seconds > 0:
+		required_nodes.merge({
+			"SessionUI/Center": _countdown,
+			"SessionUI/Center/Panel": _panel,
+			"SessionUI/Center/Panel/Margin/Message": _label,
+		})
 	var valid: bool = true
 	for path in required_nodes:
 		if not is_instance_valid(required_nodes[path]):
@@ -103,23 +109,53 @@ func _ready() -> void:
 	_van.set_player_input_enabled(false)
 	_monitor_was_processing = _monitor.is_physics_processing()
 	_monitor.set_physics_process(false)
-	_countdown.hide()
+	if _countdown != null:
+		_countdown.hide()
 	var warmup: Node = get_node_or_null("../VisualWarmup")
 	if warmup != null and not warmup.is_prepared:
 		await warmup.prepared
-	_countdown.show()
 	state = State.COUNTDOWN
+	# A apresentação faz parte da espera: van sem comando, relógio e contadores parados.
+	var camera: Node = get_node_or_null(intro_camera_path) if not intro_camera_path.is_empty() else null
+	if camera != null:
+		await _present_van(camera)
+	if countdown_seconds <= 0:
+		_start_session()
+		return
+	_countdown.show()
 	_countdown_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	if countdown_seconds > 0:
-		_show_countdown("Prepare-se", 64)
+	_show_countdown("Prepare-se", 64)
+	_countdown_tween.tween_interval(1.0)
+	for number in range(countdown_seconds, 0, -1):
+		_countdown_tween.tween_callback(_show_countdown.bind(str(number), 132))
 		_countdown_tween.tween_interval(1.0)
-		for number in range(countdown_seconds, 0, -1):
-			_countdown_tween.tween_callback(_show_countdown.bind(str(number), 132))
-			_countdown_tween.tween_interval(1.0)
 	_countdown_tween.tween_callback(_start_session)
-	_countdown_tween.tween_interval(0.55)
-	_countdown_tween.tween_property(_panel, "modulate:a", 0.0, 0.2)
 	_countdown_tween.tween_callback(_countdown.hide)
+
+
+## Órbita em volta da van, com o HUD guardado até a entrega do controle.
+func _present_van(camera: Node) -> void:
+	camera.prepare_intro(LoadingScreen.restarted)
+	if not camera.is_intro_active():
+		return
+	var hidden: Array[CanvasLayer] = []
+	for path: String in ["../DrivingHUD", "../ObjectiveUI", "../StuntRewards"]:
+		var layer := get_node_or_null(path) as CanvasLayer
+		if layer != null and layer.visible:
+			layer.hide()
+			hidden.append(layer)
+	var overlay := IntroOverlay.new()
+	overlay.name = "IntroOverlay"
+	overlay.camera = camera
+	overlay.short = LoadingScreen.restarted
+	add_child(overlay)
+	await overlay.done
+	for layer: CanvasLayer in hidden:
+		layer.show()
+		var panel := layer.get_node_or_null("Panel") as Control
+		if panel != null:
+			panel.modulate.a = 0.0
+			create_tween().tween_property(panel, "modulate:a", 1.0, 0.35)
 
 
 ## O motor só soa com a sessão em contagem ou corrida: não toca no aquecimento
@@ -144,7 +180,6 @@ func _show_countdown(message: String, font_size: int) -> void:
 func _start_session() -> void:
 	if state != State.COUNTDOWN:
 		return
-	_show_countdown("Vai!", 112)
 	session_started_at_usec = Time.get_ticks_usec()
 	elapsed_time = 0.0
 	_stats.start(_van, _monitor.total_points, _monitor.total_stars)
@@ -219,7 +254,8 @@ func _finish_session() -> void:
 	_van.set_player_input_enabled(false)
 	if _countdown_tween != null and _countdown_tween.is_valid():
 		_countdown_tween.kill()
-	_countdown.hide()
+	if _countdown != null:
+		_countdown.hide()
 	if results_delay > 0.0:
 		# O relógio já parou e a van não recebe comandos: só se assiste ao efeito.
 		await get_tree().create_timer(results_delay, false, true).timeout

@@ -1,6 +1,6 @@
 extends VBoxContainer
-## Página secundária (controles, áudio ou créditos), mostrada no lugar da lista de opções no menu
-## principal e na pausa. Montada uma vez; abrir e fechar só alterna a visibilidade.
+## Página secundária (controles, exibição, áudio ou créditos), mostrada no lugar da lista de opções
+## no menu principal e na pausa. Montada uma vez; abrir e fechar só alterna a visibilidade.
 
 ## O jogador pediu para voltar (pelo botão; ESC e B são tratados pelo dono da tela).
 signal back_requested
@@ -9,11 +9,15 @@ const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const MenuItem = preload("res://scripts/ui/menu_item.gd")
 const KeyChip = preload("res://scripts/ui/key_chip.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
+const DisplayPanel = preload("res://scripts/ui/display_panel.gd")
 
 const CONTROLS: StringName = &"controles"
+const DISPLAY: StringName = &"exibicao"
 const AUDIO: StringName = &"audio"
 const CREDITS_PAGE: StringName = &"creditos"
-const TITLES: Dictionary = {CONTROLS: "Controles", AUDIO: "Áudio", CREDITS_PAGE: "Créditos"}
+const TITLES: Dictionary = {CONTROLS: "Controles", DISPLAY: "Exibição", AUDIO: "Áudio", CREDITS_PAGE: "Créditos"}
+## Ordem das páginas no menu principal.
+const MENU_ORDER: Array[StringName] = [CONTROLS, DISPLAY, AUDIO, CREDITS_PAGE]
 const SCROLL_SPEED: float = 620.0
 
 ## Linhas da tela de controles: [o que faz, ação do Input Map]. Só comandos que existem no jogo.
@@ -73,6 +77,8 @@ var kind: StringName = CONTROLS
 ## Quem recebe o foco ao abrir.
 var first_focus: Control
 var back_button: Button
+## Só na página Exibição.
+var display_panel: VBoxContainer
 
 var _scroll: ScrollContainer
 
@@ -90,6 +96,10 @@ func _build() -> void:
 	match kind:
 		CONTROLS:
 			_build_controls()
+		DISPLAY:
+			display_panel = DisplayPanel.new()
+			add_child(display_panel)
+			first_focus = display_panel.first_row()
 		AUDIO:
 			first_focus = AudioSettings.add_volume_rows(self)
 		CREDITS_PAGE:
@@ -109,6 +119,8 @@ func _ready() -> void:
 func focus_first() -> void:
 	if _scroll != null:
 		_scroll.scroll_vertical = 0
+	if display_panel != null:
+		display_panel.refresh()
 	first_focus.grab_focus()
 
 

@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://ckwx6pqir8da7" path="res://scenes/serra_exploration.tscn" id="1_serra"]
-[ext_resource type="PackedScene" path="res://scenes/session_countdown.tscn" id="2_countdown"]
 [ext_resource type="Script" path="res://scripts/plantao_results.gd" id="4_report"]
 [ext_resource type="Script" path="res://scripts/plantao_mission.gd" id="5_mission"]
 [ext_resource type="Script" path="res://scripts/plantao_hud.gd" id="6_hud"]
@@ -12,8 +11,6 @@ session_controller_path = NodePath("SessionController")
 
 [node name="StuntRewards" parent="." index="9"]
 mission_panel_path = NodePath("../ObjectiveUI/Panel")
-
-[node name="SessionUI" parent="." instance=ExtResource("2_countdown")]
 
 [node name="SessionResults" type="CanvasLayer" parent="."]
 script = ExtResource("4_report")
@@ -29,4 +26,5 @@ script = ExtResource("7_session")
 engine_audio_path = NodePath("../VanPrototype/VanAudio")
 manage_recovery = false
 countdown_seconds = 0
+intro_camera_path = NodePath("../CameraRig")
 results_delay = 3.5

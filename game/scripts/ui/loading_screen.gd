@@ -8,6 +8,8 @@ const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 const FADE_OUT: float = 0.35
 
 static var _current: CanvasLayer
+## Verdadeiro quando a cena em curso veio de um reinício (a apresentação encurta).
+static var restarted: bool = false
 
 var _path: String = ""
 var _view: Control
@@ -18,9 +20,15 @@ static func is_active() -> bool:
 	return is_instance_valid(_current) and not _current._done
 
 
-static func change_scene(tree: SceneTree, path: String) -> void:
+## Ainda há algo da tela de preparo na frente, mesmo que esteja saindo.
+static func is_covering() -> bool:
+	return is_instance_valid(_current)
+
+
+static func change_scene(tree: SceneTree, path: String, again: bool = false) -> void:
 	if is_active():
 		return
+	restarted = again
 	var loader: CanvasLayer = (load("res://scripts/ui/loading_screen.gd") as GDScript).new()
 	loader.name = "LoadingScreen"
 	loader._path = path
@@ -31,7 +39,7 @@ static func change_scene(tree: SceneTree, path: String) -> void:
 ## Recomeça a cena atual passando pela mesma tela.
 static func restart(tree: SceneTree) -> void:
 	if tree.current_scene != null:
-		change_scene(tree, tree.current_scene.scene_file_path)
+		change_scene(tree, tree.current_scene.scene_file_path, true)
 
 
 func _ready() -> void:

@@ -1,5 +1,5 @@
 extends Control
-## Menu principal: Jogar, Controles, Áudio, Créditos e Sair sobre uma foto da van na Serra,
+## Menu principal: Jogar, Controles, Exibição, Áudio, Créditos e Sair sobre uma foto da van na Serra,
 ## tirada na própria Godot por tools/art/build_menu_backdrop.gd (o menu não carrega o mundo).
 
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
@@ -9,6 +9,7 @@ const Livery = preload("res://scripts/ui/livery.gd")
 const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const InputDevice = preload("res://scripts/ui/input_device.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
+const DisplaySettings = preload("res://scripts/display_settings.gd")
 const AudioKit = preload("res://audio/audio_kit.gd")
 const UiAudio = preload("res://audio/ui_audio.gd")
 
@@ -18,6 +19,9 @@ const STUDIO_LOGO: Texture2D = preload("res://assets/ui/brand/low_gear_games.png
 const GAME_SCENE := "res://scenes/serra_plantao.tscn"
 const VERSION_TEXT := "Demo 0.1"
 const MARGIN: float = 132.0
+## Onde a van está na foto e onde deve ficar na tela quando há corte, em frações.
+const VAN_IN_PHOTO := Vector2(0.72, 0.62)
+const VAN_ON_SCREEN: float = 0.68
 ## Aproximação lenta da foto, em direção à van.
 const DRIFT_SCALE: float = 1.05
 const DRIFT_TIME: float = 26.0
@@ -36,6 +40,7 @@ var _starting: bool = false
 func _ready() -> void:
 	# Garante um menu sempre ativo, venha ele de uma pausa ou de um fim de sessão.
 	get_tree().paused = false
+	DisplaySettings.start(get_tree())
 	AudioSettings.load_and_apply()
 	theme = ArcadeUi.build_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -70,13 +75,13 @@ func _build_backdrop() -> void:
 	_backdrop = TextureRect.new()
 	_backdrop.texture = BACKDROP
 	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Mipmaps: a foto não cintila reduzida durante a aproximação.
 	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_backdrop)
-	_backdrop.resized.connect(func() -> void: _backdrop.pivot_offset = _backdrop.size * Vector2(0.72, 0.62))
+	resized.connect(_frame_backdrop)
+	_frame_backdrop()
 	var drift := create_tween().set_loops()
 	drift.tween_property(_backdrop, "scale", Vector2.ONE * DRIFT_SCALE, DRIFT_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	drift.tween_property(_backdrop, "scale", Vector2.ONE, DRIFT_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -93,6 +98,17 @@ func _build_backdrop() -> void:
 	_page_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page_shade.modulate.a = 0.0
 	add_child(_page_shade)
+
+
+# Cobre a tela sem esticar e, quando precisa cortar, corta de modo a manter a van à vista.
+func _frame_backdrop() -> void:
+	var art: Vector2 = BACKDROP.get_size()
+	var fill: float = maxf(size.x / art.x, size.y / art.y)
+	_backdrop.size = art * fill
+	_backdrop.position = Vector2(
+		clampf(size.x * VAN_ON_SCREEN - _backdrop.size.x * VAN_IN_PHOTO.x, size.x - _backdrop.size.x, 0.0),
+		(size.y - _backdrop.size.y) * 0.5)
+	_backdrop.pivot_offset = _backdrop.size * VAN_IN_PHOTO
 
 
 func _build_home() -> void:
@@ -122,10 +138,10 @@ func _build_home() -> void:
 	column.add_child(list)
 	_play_button = _add_item(list, "Jogar", 68)
 	_play_button.pressed.connect(_start)
-	for entry: Array in [["Controles", MenuPage.CONTROLS], ["Áudio", MenuPage.AUDIO], ["Créditos", MenuPage.CREDITS_PAGE]]:
-		var item: Button = _add_item(list, entry[0])
-		item.pressed.connect(_open_page.bind(entry[1]))
-		_openers[entry[1]] = item
+	for kind: StringName in MenuPage.MENU_ORDER:
+		var item: Button = _add_item(list, MenuPage.TITLES[kind])
+		item.pressed.connect(_open_page.bind(kind))
+		_openers[kind] = item
 	_add_item(list, "Sair").pressed.connect(_on_quit_pressed)
 
 
@@ -136,7 +152,7 @@ func _add_item(list: Control, label: String, font_size: int = 44) -> Button:
 
 
 func _build_pages() -> void:
-	for kind: StringName in [MenuPage.CONTROLS, MenuPage.AUDIO, MenuPage.CREDITS_PAGE]:
+	for kind: StringName in MenuPage.MENU_ORDER:
 		var page: VBoxContainer = MenuPage.create(kind)
 		page.position = Vector2(MARGIN, 110.0)
 		page.visible = false

@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Pausa da sessão: Continuar, Reiniciar, Controles, Áudio e Menu principal, com o cenário ao fundo.
+## Pausa da sessão: Continuar, Reiniciar, Controles, Exibição, Áudio e Menu principal, com o
+## cenário ao fundo.
 ## Usa a SessionController existente só para saber se a pausa é permitida. Na exploração livre
 ## (caminho do controlador vazio) vale assim que o preparo gráfico termina.
 
@@ -11,6 +12,7 @@ const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const InputDevice = preload("res://scripts/ui/input_device.gd")
 const SessionController = preload("res://scripts/session_controller.gd")
 const AudioSettings = preload("res://scripts/audio_settings.gd")
+const DisplaySettings = preload("res://scripts/display_settings.gd")
 
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 const MARGIN: float = 132.0
@@ -40,6 +42,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 80
 	# Também vale ao abrir a cena direto (F6), sem passar pelo menu principal.
+	DisplaySettings.start(get_tree())
 	AudioSettings.load_and_apply()
 	if _controller == null and not session_controller_path.is_empty():
 		push_error("PauseMenu: SessionController não encontrado em " + str(session_controller_path))
@@ -166,7 +169,7 @@ func _build_ui() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(shade)
 	_main_view = VBoxContainer.new()
-	_main_view.position = Vector2(MARGIN, 150.0)
+	_main_view.position = Vector2(MARGIN, 130.0)
 	_main_view.add_theme_constant_override("separation", 6)
 	_root.add_child(_main_view)
 	_main_view.add_child(ArcadeUi.make_title("Pausa", 118))
@@ -177,16 +180,16 @@ func _build_ui() -> void:
 	_resume_button = _add_item("Continuar", 58)
 	_resume_button.pressed.connect(resume)
 	_add_item("Reiniciar").pressed.connect(restart_session)
-	for entry: Array in [["Controles", MenuPage.CONTROLS], ["Áudio", MenuPage.AUDIO]]:
-		var item: Button = _add_item(entry[0])
-		item.pressed.connect(_open_page.bind(entry[1]))
-		_openers[entry[1]] = item
-		var page: VBoxContainer = MenuPage.create(entry[1])
-		page.position = Vector2(MARGIN, 150.0)
+	for kind: StringName in [MenuPage.CONTROLS, MenuPage.DISPLAY, MenuPage.AUDIO]:
+		var item: Button = _add_item(MenuPage.TITLES[kind])
+		item.pressed.connect(_open_page.bind(kind))
+		_openers[kind] = item
+		var page: VBoxContainer = MenuPage.create(kind)
+		page.position = Vector2(MARGIN, 130.0)
 		page.visible = false
 		page.back_requested.connect(_close_page)
 		_root.add_child(page)
-		_pages[entry[1]] = page
+		_pages[kind] = page
 	_add_item("Menu principal").pressed.connect(return_to_menu)
 
 

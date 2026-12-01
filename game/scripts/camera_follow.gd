@@ -1,5 +1,9 @@
 extends Node3D
 
+## A apresentação da van terminou (ou foi pulada) e a lente está na pose de condução.
+signal intro_finished
+
+const CameraIntro = preload("res://scripts/camera_intro.gd")
 
 @export_category("Follow")
 
@@ -111,6 +115,10 @@ var _reversal_time: float = 0.0
 var _reveal: float = 0.0
 var _shake_time: float = 0.0
 var _shake_cooldown: float = 0.0
+## Abertura da lente de condução, à parte da apresentação.
+var _fov: float = 75.0
+var _intro: CameraIntro
+var _intro_running: bool = false
 
 @onready var target: Node3D = get_node_or_null("../VanPrototype") as Node3D
 @onready var _camera: Camera3D = get_node_or_null("FollowCamera") as Camera3D
@@ -130,6 +138,7 @@ func _ready() -> void:
 		var axis: Vector3 = -_camera.transform.basis.z
 		_rest_look = _rest_offset + axis * (_rest_offset.z / maxf(-axis.z, 0.01))
 		_base_fov = _camera.fov
+		_fov = _base_fov
 	_heading = target.global_rotation.y
 	# Os troncos entram no grupo no _ready de outros nós; a lista é montada depois.
 	_collect_excluded.call_deferred()
@@ -196,6 +205,52 @@ func _process(delta: float) -> void:
 	follow_rotation(delta)
 	_protect_camera(delta)
 	_update_fov(delta)
+	if _intro != null:
+		_apply_intro(delta)
+
+
+## Enquadra o começo da apresentação e espera start_intro(). "short" é a volta curta dos reinícios.
+func prepare_intro(short: bool) -> void:
+	if _camera == null or target == null:
+		return
+	_snap_to_target()
+	var ignored: Array[RID] = []
+	if target is CollisionObject3D:
+		ignored.append((target as CollisionObject3D).get_rid())
+	_intro = CameraIntro.new()
+	_intro.setup(get_world_3d().direct_space_state, target.global_transform, ignored, short)
+	_intro_running = false
+	_apply_intro(0.0)
+
+
+func start_intro() -> void:
+	_intro_running = true
+
+
+## Encurta o caminho até a pose de condução, sem corte.
+func skip_intro() -> void:
+	if _intro != null:
+		_intro_running = true
+		_intro.skip()
+
+
+func is_intro_active() -> bool:
+	return _intro != null
+
+
+func get_intro() -> CameraIntro:
+	return _intro
+
+
+# A pose de condução do quadro já está na câmera; a apresentação parte dela e volta a ela.
+func _apply_intro(delta: float) -> void:
+	var rig: Transform3D = _camera.global_transform
+	var pose: Array = _intro.advance(delta if _intro_running else 0.0, rig, _fov)
+	_camera.global_transform = pose[0]
+	_camera.fov = pose[1]
+	if _intro.is_done():
+		_intro = null
+		intro_finished.emit()
 
 
 # Só a abertura da lente muda com a velocidade real; o acompanhamento e a proteção ficam iguais.
@@ -209,7 +264,8 @@ func _update_fov(delta: float) -> void:
 		goal += fov_speed_boost * smoothstep(fov_speed_range.x, fov_speed_range.y, speed)
 		if body.get(&"turbo_active") == true:
 			goal += fov_turbo_boost * smoothstep(fov_speed_range.x * 0.6, fov_speed_range.x * 2.2, speed)
-	_camera.fov = lerpf(_camera.fov, goal, 1.0 - exp(-fov_response * delta))
+	_fov = lerpf(_fov, goal, 1.0 - exp(-fov_response * delta))
+	_camera.fov = _fov
 
 
 func follow_target(delta: float) -> void:

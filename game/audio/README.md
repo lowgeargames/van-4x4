@@ -23,6 +23,10 @@ Os demais arquivos de `mission/` (chamado, contagem, diagnóstico, confirmação
 interrupção e encerramento) continuam sendo gerados, mas o jogo não os usa; ficam para a limpeza.
 A tela de resultados reaproveita `ui/slider.wav` na contagem e `stunt/` nos impactos e fechos.
 
+WP-06.1: `ambience/workshop.wav` perdeu as nove batidas metálicas do loop de 16 s (soavam como um
+cano batendo junto à partida). Ficam o compressor, o ar comprimido e o rádio. O pátio
+(`ambience/yard.wav`) tem batidas parecidas, mais graves e abafadas, mantidas.
+
 Regenerar os sons (as fontes baixadas ficam fora do repositório; ver `CREDITS.md`):
 
 ```text

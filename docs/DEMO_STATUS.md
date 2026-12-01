@@ -26,6 +26,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **30/11/2026 · Claude Code local · WP-05.1 (interface) implementado e testado; aguarda escuta e decisão de licença; sem commit.** [Handoff do WP-05.1](#handoff-do-wp-051)
 - **30/11/2026 · Responsável:** playtest do WP-05 e do WP-05.1 aprovado; os dois commitados (`203bd28`). A pendência de licença do Pixabay continua aberta.
 - **30/11/2026 · Claude Code local · WP-06 (redesign da interface) implementado, testado por automação e conferido por capturas na Godot 4.7.2. Aguarda playtest e aprovação artística; sem commit.** [Handoff do WP-06](#handoff-do-wp-06)
+- **30/11/2026 · Responsável:** WP-06 aprovado no playtest e commitado (`cb31154`).
+- **30/11/2026 · Claude Code local · WP-06.1 (ruído da oficina, apresentação da van e exibição) implementado e testado na Godot 4.7.2 e numa exportação Windows. Aguarda playtest e escuta; sem commit.** [Handoff do WP-06.1](#handoff-do-wp-061)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -47,7 +49,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-04C câmera e façanhas | Commitado (`7fe45cc`). Câmera de acrobacia, janela de visão, sequências até o fim, combos, impacto de pouso e três warnings. |
 | WP-05 áudio | Aprovado no playtest de 30/11 e commitado (`203bd28`). Licença do Pixabay pendente. |
 | WP-05.1 interface | Aprovado e commitado (`203bd28`). |
-| WP-06 interface | **Implementado e testado na Godot; aguarda playtest e aprovação artística; sem commit.** Menu, preparo, HUD, missão, façanhas, pausa e resultados. |
+| WP-06 interface | Aprovado no playtest e commitado (`cb31154`). Identidade visual oficial. |
+| WP-06.1 abertura e exibição | **Implementado e testado na Godot e em exportação; aguarda playtest e escuta; sem commit.** Ruído da oficina, apresentação da van, tela cheia e Exibição. |
 
 ## WP-02: o que existe
 
@@ -1408,3 +1411,86 @@ Os commits 1 a 4 dependem uns dos outros: publicar juntos.
 ### Próximo passo
 
 Playtest e aprovação artística. Nenhum outro pacote foi iniciado.
+
+## Handoff do WP-06.1
+
+**30/11/2026 · Claude Code local (Windows, Godot 4.7.2).** Branch `feat/demo-world-redesign`, a partir de `cb31154` (árvore limpa). Editor aberto: testes em cópia isolada, com outro nome de projeto para não tocar nas preferências salvas. **Recarregar o projeto antes de jogar** (sem salvar por cima). Física, dirigibilidade, terreno, van, partículas, câmera de condução, façanhas, pontuação, missão e identidade visual não mudaram.
+
+### Ruído junto à partida
+
+- **Som:** `audio/ambience/workshop.wav`, tocado pelo emissor 3D da oficina (`SomDaSerra`, marcador `World/Sites/Oficina`), a 8 m da câmera na largada.
+- **Causa:** o loop de 16 s tinha nove pancadas metálicas sintéticas (520 a 1160 Hz), uma a cada 1,6 s em média.
+- **Como foi identificado:** gravação da saída do jogo com cada suspeito isolado em um barramento. Só a oficina mostrava ataques periódicos no mesmo intervalo (11 em 18 s); repetidor e pátio ficam abaixo de −73 dBFS ali.
+- **Correção:** as nove pancadas saíram do gerador e só esse arquivo foi regerado (os outros nove do ambiente saíram idênticos). Fora das pancadas o sinal é igual ao anterior (diferença a −70 dB); o nível do loop caiu 0,18 dB, o que elas somavam. Depois: 0 ataques no grupo da oficina; os que restam na mistura vêm do campo e dos pássaros gravados.
+- **Observação:** `ambience/yard.wav` (pátio industrial) tem batidas metálicas periódicas parecidas, mais graves e abafadas. Não foram alteradas.
+- **Não ouvi nada:** identificação por medição; a escuta é do responsável.
+
+### Apresentação da van
+
+- 5,6 s: lado esquerdo, frente (grade, faróis e emblema), lado direito e traseira, medidos na orientação da van; a lente usa de 44° a 52° na volta e termina na abertura e na pose exatas da condução. Reinício e "Jogar novamente": 2,2 s, pelo lado direito.
+- A trajetória é calculada antes: raios contra o cenário encurtam a distância (mínimo 4,2 m do centro) ou sobem a lente. Na largada: nenhuma obstrução, nunca a menos de 6,4 m da van nem de 1,6 m do chão.
+- Enter, Espaço, A ou clique pulam (0,5 s até a traseira, sem corte); o controle só passa depois de soltar. Esc/Start pausam; a câmera espera.
+- Durante ela: estado de contagem do controlador, sem comando, HUD, relógio, estatísticas nem monitor de façanhas; motor e ambiente ligados.
+- O "Vai!" saiu do controlador e o `SessionUI` saiu de `serra_plantao.tscn`; o protótipo continua contando 3, 2, 1, sem o "Vai!".
+- A van nasce a 0,55 m do marcador (repouso da suspensão): não cai mais ao ser liberada, e o baque de pouso da largada deixou de existir.
+- `camera_follow.gd` ganhou a apresentação (`camera_intro.gd` só calcula a trajetória); a condução usa o mesmo código de antes.
+
+### Exibição
+
+| Opção | Valores | Padrão |
+|---|---|---|
+| Modo | Tela cheia (exclusiva) · Janela sem bordas · Janela | Tela cheia |
+| Monitor | os detectados (linha escondida com um só) | principal |
+| Resolução do 3D (telas cheias) | 720, 900, 1080, 1200, 1440 que fechem na proporção, até a nativa | nativa |
+| Tamanho da janela | 1280×720 a 3840×2160 (16:9 ou proporção do monitor) que caibam na área útil | maior até 85% da altura |
+| V-Sync | Ligado · Desligado | Ligado |
+| Limite de FPS | 30, 60, 75, 90, 120, 144, 165, 240, igual ao monitor, sem limite | Sem limite |
+
+- Frequência do monitor: só informada. A Godot não troca o modo de vídeo; nada altera o Windows.
+- Em tela cheia e sem bordas, a resolução é a **do 3D** (escala bilinear); a interface fica na nativa.
+- Mudanças só valem em **Aplicar**. Modo, monitor ou resolução pedem confirmação de 15 s (foco em "Reverter"; Esc, B ou Start revertem). V-Sync e limite gravam direto.
+- Arquivo: `user://settings.cfg`, seção `[display]`, ao lado de `[audio]`: `mode`, `resolution`, `monitor`, `monitor_size`, `monitor_position`, `vsync`, `fps`. Valor inválido cai no padrão; monitor ausente volta ao principal.
+- Executável: abre em tela cheia (`window/size/mode.template=4`) e aplica o salvo no menu. No editor, sem preferência salva ou com a janela embutida, a janela não é alterada; opções de janela na linha de comando têm prioridade na abertura.
+- `window/stretch/aspect="expand"`: outras proporções mostram mais cenário em vez de faixas; a foto do menu é cortada mantendo a van.
+
+### Testes (automação, na Godot)
+
+- Importação sem erros nem avisos; 18 scripts tocados sem avisos estritos.
+- `smoke_test` 117/0, `plantao_test` 69/0, `ui_test` 60/0, novo `display_test` 47/0, novo `intro_test` 33/0, `audio_test` 240/0, `stunt_sequence_test` 41/0.
+- Aviso conhecido `ObjectDB instances were leaked at exit` (carregamento em linha separada) em `smoke_test`, `ui_test` e `intro_test`.
+- Com janela: os três modos, dois monitores (2560×1440 a 180 Hz e 1350×2400 em pé a 144 Hz), reversão automática em 15,0 s, persistência ao fechar e abrir, monitor ausente; V-Sync a 181 qps num monitor de 180 Hz; limites 30, 60, 90, 144 e 180 exatos com a janela visível, 3.194 qps sem limite; física em 60 passos.
+- HUD, marcador e resultados dentro da tela em 16:10, 21:9, 5:4, 720p, 1080p e 1440p; menu também em proporção em pé.
+- Exportação Windows (release, sem erros no log): primeira abertura em tela cheia 2560×1440; preferência de janela respeitada ao reabrir; janela sem bordas; arquivo inválido e monitor ausente caem no seguro; o arquivo não é regravado ao abrir. O pacote exportado percorreu menu, Jogar, apresentação e entrega do controle (rodado pelo executável do editor com `--main-pack`; os modelos oficiais não aceitam scripts de teste).
+- Quadros na apresentação (1920×1080): P95 6,2 ms; quadro mais longo de 8 a 12 ms, com picos isolados de 23 e 43 ms em duas das seis rodadas. Carregamento igual ao anterior (≈15,6 s); a primeira execução de um pacote novo levou 24 s.
+
+### Limitações
+
+- Aparência, ritmo da apresentação, escuta, controle Xbox físico e mouse real dependem do playtest.
+- O limite de FPS é o da engine. Em janelas escondidas o Windows reduz a precisão das esperas e limites acima de 60 saem irregulares (visto nos testes em segundo plano; com a janela visível foi exato).
+- Quem salvou "Janela" deve ver um instante de tela cheia ao abrir o executável (consequência do padrão; não observado a olho).
+- Não testados: janela embutida no editor, troca de monitor com o jogo aberto (desconectar cabo), escala do Windows diferente de 100% por monitor, 4K, máquina modesta, Linux e macOS.
+- A resolução do 3D não foi medida em ganho de desempenho.
+- Em monitor em pé o menu aproxima a foto e corta parte da van.
+
+### Roteiro de playtest (curto)
+
+1. Recarregar o projeto, F5 → Jogar. Ouvir a largada e a oficina: o cano sumiu? O resto soa igual?
+2. Assistir à apresentação; pular numa segunda vez (Espaço e A). Reiniciar e conferir a volta curta.
+3. Exibição no menu: trocar modo e resolução, confirmar, reverter e deixar o tempo esgotar.
+4. Escolher o segundo monitor e voltar.
+5. V-Sync desligado com 60 e 144; observar a fluidez.
+6. Pausa → Exibição, trocar a resolução do 3D e continuar.
+7. Exportar, abrir o executável, mudar para janela, fechar e abrir de novo.
+
+### Commits sugeridos
+
+1. `fix(audio): remove the repeating metal clanks from the workshop ambience` — `tools/audio/build_audio_library.gd`, `game/audio/ambience/workshop.wav`, `game/audio/README.md`
+2. `feat(session): introduce the van with a short skippable camera orbit` — `game/scripts/{camera_follow,camera_intro,session_controller,serra_exploration}.gd`, `game/scripts/ui/{intro_overlay,loading_screen}.gd`, `game/scenes/serra_plantao.tscn`, `game/tests/intro_test.gd` e `.uid`
+3. `feat(display): add display settings with safe apply and fullscreen by default` — `game/scripts/display_settings.gd`, `game/scripts/ui/{option_row,confirm_video,display_panel,menu_page}.gd`, `game/scripts/{main_menu,pause_menu}.gd`, `game/audio/ui_audio.gd`, `game/project.godot`, `game/tests/{display_test,smoke_test,ui_test}.gd`, com `.uid`
+4. `docs: record WP-06.1` — `docs/`
+
+Publicar o 2 e o 3 juntos (`loading_screen.gd` e os testes dependem dos dois).
+
+### Próximo passo
+
+Playtest e escuta. A reformulação das missões não foi iniciada.

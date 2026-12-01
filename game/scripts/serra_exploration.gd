@@ -20,7 +20,8 @@ func _enter_tree() -> void:
 	var route: Curve3D = $World/Routes/Circuito.curve
 	var direction: Vector3 = route.sample_baked(8.0) - route.get_point_position(0)
 	var van: RigidBody3D = $VanPrototype
-	van.position = pad.position + Vector3.UP * 1.3
+	# Já na altura de repouso da suspensão: nasce parada, sem o baque de um tombo.
+	van.position = pad.position + Vector3.UP * 0.55
 	van.rotation.y = atan2(-direction.x, -direction.z)
 	# O espelho da represa só apareceria no meio do passeio, travando para compilar.
 	$VisualWarmup.preview_paths = [NodePath("../World/Reservoir/Surface")] as Array[NodePath]

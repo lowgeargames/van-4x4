@@ -138,6 +138,9 @@ func _navigate(control: Control) -> void:
 
 
 func _on_pressed(button: BaseButton) -> void:
+	# Linhas de opção soam pela troca do valor.
+	if button.has_meta(&"quiet_press"):
+		return
 	# As telas escrevem em caixa baixa; as listas daqui valem para qualquer grafia.
 	var text: String = (button as Button).text.to_upper() if button is Button else ""
 	_quiet = QUIET_TIME

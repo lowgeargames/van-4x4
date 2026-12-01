@@ -15,7 +15,7 @@ const REQUIRED_BUSES: Array[String] = ["Vehicle", "SFX", "UI", "Ambient", "Surfa
 const AudioSettings = preload("res://scripts/audio_settings.gd")
 const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const LoadingView = preload("res://scripts/ui/loading_view.gd")
-const PUBLIC_ITEMS: Array[String] = ["Jogar", "Controles", "Áudio", "Créditos", "Sair"]
+const PUBLIC_ITEMS: Array[String] = ["Jogar", "Controles", "Exibição", "Áudio", "Créditos", "Sair"]
 const MAX_WAIT_FRAMES: int = 1200
 const SERVICE_NAMES: Array[String] = ["Antenna", "WaterPump", "Generator", "Station"]
 const EXPECTED_PROPS: int = 39
@@ -281,7 +281,7 @@ func _check_play_button() -> void:
 	var pause_menu: Node = current_scene.get_node("PauseMenu")
 	_check(pause_menu.open(), "pausa abre na missão")
 	var items: Array = pause_menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree()).map(func(b: Button) -> String: return b.text)
-	_check(items == ["Continuar", "Reiniciar", "Controles", "Áudio", "Menu principal"], "opções da pausa: %s" % str(items))
+	_check(items == ["Continuar", "Reiniciar", "Controles", "Exibição", "Áudio", "Menu principal"], "opções da pausa: %s" % str(items))
 	pause_menu.return_to_menu()
 	await _wait_frames(8)
 	_check(current_scene.name == "MainMenu" and not paused, "missão volta ao menu principal")
