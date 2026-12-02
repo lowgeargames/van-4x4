@@ -40,3 +40,10 @@ Desktop.ini
 *.dmg
 *.apk
 *.aab
+*.x86_64
+
+# Dados locais de playtest copiados do computador de quem jogou (docs/TELEMETRIA.md): não vão para o Git
+/telemetry/
+/telemetry-*/
+sessions*.csv
+*.jsonl

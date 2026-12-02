@@ -34,6 +34,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **01/12/2026 · Claude Code local · Hotfix da telemetria implementado e testado na Godot 4.7.2. Playtest a retomar; sem commit.** [Hotfix do WP-07](#hotfix-do-wp-07--telemetria)
 - **01/12/2026 · Responsável:** WP-07 e hotfix aprovados no playtest, commitados e publicados (`ab87902`).
 - **01/12/2026 · Claude Code local · WP-08A (turbo no ar, rampas e destruição) implementado e testado na Godot 4.7.2. Aguarda playtest e escuta; sem commit.** [Handoff do WP-08A](#handoff-do-wp-08a)
+- **01/12/2026 · Responsável:** WP-08A aprovado no playtest e commitado (`36fbb32`).
+- **01/12/2026 · Claude Code local · WP-08C (duas capturas promocionais, 3840×2160) entregues fora do repositório; nada no Git mudou.**
+- **01/12/2026 · Claude Code local · WP-08B (auditoria geral, limpeza e otimização) concluído: correções seguras aplicadas, recomendações aguardam a revisão do responsável; sem commit.** [Handoff do WP-08B](#handoff-do-wp-08b)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -58,7 +61,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-06 interface | Aprovado no playtest e commitado (`cb31154`). Identidade visual oficial. |
 | WP-06.1 abertura e exibição | Aprovado e commitado (`e84c198`). Ruído da oficina, apresentação da van, tela cheia e Exibição. |
 | WP-07 gameplay e telemetria | Aprovado no playtest, com o hotfix, e commitado (`ab87902`). Cabo de reboque, baia travada, pressurização na captação e registro local de playtest. |
-| WP-08A diversão pelo caminho | **Implementado e testado na Godot; aguarda playtest e escuta; sem commit.** Turbo no ar, seis rampas, caixas destrutíveis, barris e cones; resultado e telemetria. |
+| WP-08A diversão pelo caminho | Aprovado no playtest e commitado (`36fbb32`). Turbo no ar, seis rampas, caixas destrutíveis, barris e cones; resultado e telemetria. |
+| WP-08B auditoria e limpeza | **Auditoria concluída, correções seguras aplicadas; aguarda a revisão das recomendações; sem commit.** Nenhuma mudança de jogo. |
 
 ## WP-02: o que existe
 
@@ -1720,3 +1724,122 @@ Pior quadro nas travessias: 22/11 → 28/14 ms. Maior passo de física depois da
 ### Próximo passo
 
 Playtest do responsável. Aprovado, preparar o candidato da demo (WP-08), que não foi iniciado.
+
+## Handoff do WP-08B
+
+**01/12/2026 · Claude Code local (Windows, Godot 4.7.2).** HEAD inicial `36fbb32`, branch `feat/demo-world-redesign`, árvore limpa. Nenhuma regra do jogo, física, arte, áudio, telemetria ou missão mudou. O editor estava aberto: **recarregar o projeto do disco** antes de continuar (`project.godot` e `lab_ui.gd` mudaram). Medições em MiB, fora do Git; scripts de apoio ficaram fora do repositório.
+
+### Métricas (não confundir)
+
+| O quê | Valor |
+|---|---|
+| Árvore versionada | 894 arquivos, 102,3 MiB: `game/assets/environment` 35,2 · `game/audio` 23,5 · `output/pdf` 14,3 · `docs/gdd` 13,1 · capturas em `docs/wp*` e `van-lg01` 9,4 · `tools` 3,1 |
+| Por tipo | png 30,3 · wav 25,7 · pdf 14,3 · jpg 11,4 · `serra_world.scn` 9,6 · scripts 115 (1,1) · cenas 40 |
+| Git | `.git` 168 MiB: 1988 objetos soltos (154 MiB) e um pacote (9,5 MiB); 89 commits. Um `git gc` compacta sem mexer no histórico (não executado) |
+| Disco local | `game/.godot` (cache, ignorado) 51 · `build/` (exportação de 28/11, ignorada) 111 |
+| Necessário para rodar | 283 arquivos de `game/` (50,5 MiB de origem) ligados ao menu e ao plantão; o resto é legado (45 arquivos, 2,5), testes (18, 1,0), ferramentas (5) ou carregado por nome (veja abaixo) |
+| Exportação Windows de diagnóstico (preset atual, `all_resources`) | `.pck` 29,5 · executável 104,2 (modelo da Godot) · zip 62,0 |
+| Com o filtro recomendado | `.pck` 27,7 (−1,8; −6%) · zip 60,6 |
+| Execução (RX 9070 XT, 1080p, sem VSync) | motor → menu 1,3 s · menu: 1950 objetos, 157 nós, RAM 302 MB, VRAM 46 MB · sessão: 11,5 mil objetos, 6687 nós, RAM 540 a 616 MB, VRAM 152 MB, textura 95 MB · 625 a 790 FPS, p95 1,8 a 2,4 ms, p99 2,0 a 2,9 ms nos pontos medidos · preparo de 7 a 27 s |
+
+Remover imagens de documentação reduz só a árvore versionada: não altera o executável, a RAM, o FPS nem o histórico.
+
+### Correções executadas (categoria A)
+
+| Problema | Evidência | Correção | Arquivo |
+|---|---|---|---|
+| Caminho pessoal de outra máquina versionado | `movie_writer/movie_file="/Users/…/Movies/Godot"` | Seção `[editor]` removida (preferência do editor, sem efeito no jogo) | `game/project.godot` |
+| Warning no editor | `unused_parameter` em `_refresh_texts` (verificação estrita em 108 scripts: só 2 avisos, os dois em legado) | Parâmetro `_state` | `game/audio/demo/lab_ui.gd` |
+| README ensinava cenas legadas | Mandava abrir `mission_level` e `session_trial`; F5 abre o menu | Reescrito: menu, plantão, testes, documentação | `README.md` |
+| Dados de playtest poderiam ser commitados | Pasta `telemetry` copiada para a raiz iria para o Git | `/telemetry/`, `/telemetry-*/`, `sessions*.csv`, `*.jsonl`, `*.x86_64` (os scripts em `game/scripts/telemetry` continuam fora da regra) | `.gitignore` |
+| Divergências da telemetria sem explicação | Ver abaixo | Documentadas | `docs/TELEMETRIA.md` |
+
+Nada mais foi alterado: não havia duplicatas (nenhum arquivo igual acima de 2 KB), temporários ou backups versionados, metadados órfãos ou referências quebradas (596 referências `res://` e 32 nomes relativos de áudio conferidos com a grafia exata; as 4 sem correspondência são de testes que verificam a ausência).
+
+### Aviso `ObjectDB instances were leaked at exit`
+
+- **Causa:** `AudioStreamPlayback` (e o `AudioStreamWAV` correspondente) de sons ainda tocando quando o processo termina. O servidor de áudio os segura em outra thread. Provas: script vazio, 0; menu fechado com o som tocando, 4 objetos e 2 recursos; menu com os sons parados e 0,3 s de espera, 0; parar e sair na hora, 4 de novo. Em sessão sobram os loops da Serra (`countryside`, `birds`, `breeze`), que se reiniciam sozinhos, e a lista de "recursos em uso" cita só esses WAVs.
+- **Não é** o carregamento assíncrono (o caminho direto e o da tela de preparo vazam igual, em números parecidos), não cresce com as sessões e não aparece como gameplay. Também aparece fechando a janela pelo X; o botão Sair já para o som e espera 0,15 s, e por isso não vaza.
+- **Repetição:** 4 sessões, 3 reinícios e voltas ao menu: objetos, nós, recursos, memória estática, textura e VRAM da engine ficam estáveis (menu 2229 a 2231 objetos; sessão 11 549 a 11 551). O conjunto de trabalho do processo sobe de forma lenta: no menu 307 → 467 → 464 → 463 → 481 → 503 MB; em sessão 566 → 616 MB em oito cargas. Origem não determinada (provável retenção do driver ou do alocador); sem efeito em poucas sessões.
+- **Decisão:** não corrigido. Exigiria desligamento ordenado do áudio ao fechar a janela, mudando o comportamento de saída na véspera, por um aviso que só aparece no console ao encerrar. Os testes que mostram 2 a 6 objetos (smoke, ui, intro) seguem como "avisos conhecidos de saída".
+
+### Telemetria
+
+- Independente do jogo, sem rede (nenhuma API de rede em `game/`), dados em `user://`, caminhos portáveis, `BUILD` e `SCHEMA` gravados; `telemetria_test` 50/0 e `telemetria_integracao_test` 62/0.
+- Sessão de 224 s: o registro tinha 2417,3 m e o relatório 2509,0 m (3,7%). **Definições diferentes:** a telemetria soma o deslocamento horizontal, o relatório soma em 3D. Pelas amostras de 4 Hz: 2416,7 m (horizontal) e 2504,8 m (3D). Nada a corrigir.
+- Cobertura de desempenho de 197 s em 224 s: a janela ficou sem foco (`focus_lost` em t=7,7 s, `focus_back` com 26,0 s de partida); só quadros em foco entram, mais 1 s de acomodação: 26,0 + 1,0 s = 27,0 s, a diferença exata. Na sessão de 42 s a diferença foi de 1,05 s. Nada a corrigir.
+- Sessão 51bbc… do WP-08A: `schema 3`, `completed`, sem erros.
+- Para o dia da apresentação, trocar `BUILD` (hoje `demo-0.1-wp08a`) na build oficial, para separar as sessões.
+
+### Desempenho em execução
+
+- Custo por quadro de cada sistema (desligado um a um, van parada e andando, 2 rodadas): playground, rastreador de props, áudio da van, partículas, monitor de façanhas, limites do mapa, HUDs, missão e telemetria ficaram **dentro do ruído (±0,03 ms de 1,1 a 1,3 ms)**. O custo é de desenho (cerca de 450 a 660 chamadas). Nenhuma otimização de script se justifica; nada foi alterado.
+- Colisão de árvores já é por células (só as vizinhas processam). O `camera_ignore` é coletado uma vez.
+- Antes → depois deste pacote (mesmo código de jogo): oficina 630 → 626 FPS, pátio 688 → 687, represa 763 → 763, travessias 697 → 700, p99 2,3 → 2,3 / 2,3 → 2,3 / 2,0 → 2,1 / 2,9 → 2,9 ms; chamadas de desenho e memória iguais. Sem ganho a declarar: nenhum código executado em jogo mudou.
+
+### Carregamento e a roda
+
+- O preparo varia entre 7 e 27 s na mesma máquina e no mesmo código (cache de shaders do driver). Em 15 a 22 s medidos, cerca de 2 s são a montagem da cena e o resto, o primeiro desenho do mundo.
+- **Causa da roda parada:** a roda é um `_process` na thread principal. O primeiro desenho bloqueia essa thread enquanto o driver compila os programas do OpenGL e envia texturas e malhas. Sem thread própria não há como animá-la. O "baker" de shaders da Godot não existe para o renderizador Compatibility ([documentação](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html)). Atenuar exigiria fatiar o primeiro desenho (reestruturar o carregamento): categoria C. Preservado; o warm-up não tem etapa duplicada nem recurso antigo (os 12 emissores novos não aumentaram o tempo).
+
+### Exportação (presets e filtros)
+
+- Só existe o preset **Windows Desktop**, com `export_filter="all_resources"` e filtros vazios: o pacote leva `tests/`, `tools/`, o laboratório de áudio, sons antigos e cenas legadas. Modelos 4.7.2 instalados: só Windows. Não há preset nem modelos para Linux.
+- **Estratégia recomendada:** manter `all_resources` e acrescentar `exclude_filter` com **arquivos exatos**, não por pasta. Exportar "cenas e dependências" não é seguro: há cargas por nome (`ArtLayer.raw_mesh` abre `quaternius_nature/<modelo>.gltf` quando falta o `.res`; `TEXTURES + camada + ".jpg"`; `Kit.sound("pasta/%s.wav")`; `GameplaySfx` lista pastas), e foi o que derrubou o `main_menu.gd` antes. Um filtro por pasta já falhou no ensaio: `terrain_showcase/*.tres` excluía o `ground_surface.tres` usado pelo mundo.
+- **Filtro validado** (lista completa e medidas em [EXPORTACAO.md](EXPORTACAO.md); 57 arquivos mais `audio/demo/*`, `audio/engine_bench.*` e `tests/*`): cenas e recursos exclusivos do legado, `tools/*`, laboratório e motor antigo de áudio, `audio/sfx/*.wav` antigos (inclui o `v8_idle_loop.wav` do Pixabay), 8 sons de `audio/mission` sem uso e 4 loops antigos de turbo e motor.
+- **Validação do pacote:** o binário do editor roda os testes lendo só o `.pck` (`--main-pack`): com o filtro (testes incluídos), `plantao_test` 100/0, `reboque_test` 38/0, `diversao_test` 43/0, `telemetria_integracao_test` 62/0, `telemetria_test` 50/0, `ui_test` 60/0, `intro_test` 33/0, `display_test` 47/0, `audio_test` 240/0, `stunt_sequence_test` 41/0, `driving_feel_test` 13/0, `serra_terrain_test` 0 falhas. O `smoke_test` falhou em 9 verificações, todas sobre `game_session.tscn`, `session_results.tscn` e `van_engine_audio.tscn`, que o filtro retira de propósito (são fixtures de teste). Os executáveis exportados não aceitam `--script` nem cena por linha de comando (modelos sem `path overrides`): a verificação final é abrir a build e jogar.
+- **Preset Linux:** criar com o mesmo filtro. Depende dos modelos de exportação 4.7.2 para Linux (download grande; não instalado sem autorização).
+- O executável (104 MiB) é o modelo oficial da Godot: o `.pck` é só 27 MiB. A maior textura do pacote é a foto do menu (`serra_van.webp`, origem de 0,4 MiB, 3,0 MiB importada): trocar a compressão é decisão de arte (categoria B).
+
+### Linux (análise estática; nada testado em Linux)
+
+- Sem diferença de caixa nos nomes (596 referências e 32 nomes de áudio), sem nomes com espaço ou acento, sem biblioteca nativa nem GDExtension, sem chamada de sistema do Windows, sem caminho `C:\`; telemetria e preferências em `user://`; fontes dentro do projeto; shaders do Compatibility; monitores por `DisplayServer`. Pendente de teste real: controle Xbox via SDL, tela cheia e detecção de monitor, OpenGL 3.3 do driver do laboratório, permissões de escrita em `user://`, áudio.
+
+### Licenças
+
+- Atribuições presentes e conferidas (Quaternius CC0, Kenney, fontes OFL, `game/audio/CREDITS.md` e tela de Créditos). Nenhuma foi removida.
+- **Pendência do Pixabay continua aberta e não resolvida** (`game/audio/CREDITS.md`): o MP3 original e o `v8_idle_loop.wav` já estão no histórico; os 3 sons de turbo e os 8 loops de motor novos (`audio/engine/v8_*`) são derivados e entram no jogo. O filtro retira da exportação o `v8_idle_loop.wav` e o motor antigo; os derivados aprovados seguem no pacote. `tools/audio/source_recordings/ford-mustang-engine-1985.mp3` fica fora do pacote (pasta `tools/` na raiz).
+
+### Candidatos que precisam de aprovação (categoria B; nada foi removido)
+
+| Candidato | Finalidade | Tamanho | Dependências | Risco | Recomendação |
+|---|---|---|---|---|---|
+| Capturas `docs/wp03b`, `wp03c1`, `wp03c2`, `wp03d`, `wp03e`, `wp04b`, `wp04c`, `van-lg01` | Evidência da evolução | 9,4 MiB, 47 arquivos | Citadas em 2 a 6 trechos de `DEMO_STATUS.md` | Baixo (só a árvore) | Depois do playtest: 1 a 2 por pacote em `docs/evolucao/` (cerca de 2 a 3 MiB), o resto fora do Git (releases ou disco), ajustando os links. Sem reescrever o histórico |
+| `docs/gdd/assets` e `docs/tdd` | Entregáveis acadêmicos | 13,9 MiB | `docs/gdd/index.html` | Alto para a entrega | Manter |
+| `output/pdf` | PDFs gerados do GDD e do TDD | 14,3 MiB | Regeneráveis do HTML | Baixo | Manter até o GDD final; depois, fora do Git |
+| Cenas legadas (`driving_test`, `mission_level`, `session_trial`, `terrain_showcase`, `extreme_extension`, `valley_scenery`, `van_cinematic`, `main`, `mission_route_nature`, `mission_nature_interactions`, `repair_*`, `world/*`) e scripts exclusivos | Protótipos | 45 arquivos, 2,5 MiB | AGENTS manda preservar; `smoke_test` usa `game_session` e `session_results`; `main.tscn` usa `luciano.gd` | Médio | Manter no repositório; já fora do pacote pelo filtro |
+| Laboratório e motor antigo de áudio (`audio/demo`, `engine_bench`, `van_engine_audio`, 7 WAVs em `audio/sfx/`) | Ferramentas de som e motor anterior | cerca de 1,4 MiB | `audio_test` e `smoke_test`; `v8_idle_loop.wav` é do Pixabay | Médio | Manter até decidir o Pixabay; fora do pacote |
+| `audio/mission/` (8 WAVs sem uso) | Sons de chegada retirados no WP-05.1/06 | 0,47 MiB | Nenhum script os carrega; `audio_test` verifica que `call` e `go` não existem | Baixo | Remover depois do playtest ou manter; já fora do pacote |
+| Modelos Kenney não usados (`serra/workshop/city` e `factory`, 17 `.glb`) | Kit importado por inteiro | cerca de 0,65 MiB | Licenças no lugar | Baixo | Manter; ganho irrelevante |
+| Fontes do Quaternius (`.gltf`, `.bin`, `Mushrooms.png`, 29+29+2 arquivos) | Fallback do `ArtLayer` e regeneração | 4,8 MiB | **Carregados por nome em execução** | **Alto** | **Não remover** (a busca textual os dá como sem uso) |
+| Texturas `serra/textures/*.jpg` (7) | Camadas do terreno | 0,7 MiB | Carregadas por nome | Alto | Não remover |
+| Geradores `game/tools/*.gd` e `tools/art`, `tools/audio` (com `source_recordings`) | Regenerar mundo, arte e áudio | 3,2 MiB | Gravam arquivos; fontes de áudio (Ford V8 CC BY, Mustang Pixabay 0,36 MiB) | Médio | Manter; Pixabay segue pendente |
+| `serra_van.webp` (foto do menu) | Fundo do menu | 3,0 MiB no pacote; cerca de 20 MiB de textura no menu (total do menu: 40) | `main_menu.gd` | Médio (arte) | Opcional: compressão com perda; precisa de aprovação artística |
+| Objetos soltos do Git | Armazenamento interno | 154 MiB | Nenhuma | Nenhum | `git gc` pelo responsável, depois do playtest |
+| `build/` local (28/11) | Exportação antiga | 111 MiB | Ignorada | Nenhum | Apagar à mão quando quiser |
+
+### Riscos registrados (categoria C; nada foi alterado)
+
+- Primeiro desenho bloqueante (acima) e variação de 7 a 27 s no preparo.
+- Conjunto de trabalho do processo crescendo cerca de 10 a 20 MB por reinício, com os contadores da engine estáveis.
+- O aviso de saída depende do desligamento do áudio.
+- Referências: `AGENTS.md` ainda cita `game_session.tscn` como cena oficial da demo (hoje é o plantão) e `docs/DEMO_STATUS.md` traz a lista de bugs de 28/11 (carga de 15 a 18 s, `luciano.gd`) já conhecida.
+
+### Testes executados (sobre o estado final, em cópia limpa do que está versionado)
+
+- Importação limpa: 6,7 s, sem erro.
+- Suíte completa uma vez, antes e depois: `smoke` 117/0, `diversao` 43/0, `plantao` 100/0, `reboque` 38/0, `telemetria` 50/0, `telemetria_integracao` 62/0, `stunt_sequence` 41/0, `audio` 240/0, `ui` 60/0, `intro` 33/0, `display` 47/0, `driving_feel` 13/0, `serra_terrain` 0 falhas. Avisos de saída iguais aos de antes (smoke 2, ui 6, intro 6).
+- Verificação estrita de avisos em 108 scripts: 2 (legado; um corrigido).
+- Fluxo real com janela e a tela de preparo: menu → sessão → menu (4 vezes) e 3 reinícios, sem erro de script.
+- Não validados: áudio por escuta, controle físico, diversão, Linux, build exportada rodando.
+
+### Próximos passos
+
+1. Revisar as recomendações da tabela e do filtro de exportação.
+2. Pacote da build oficial: aplicar o filtro, criar o preset Linux (com os modelos 4.7.2), trocar `BUILD`, exportar e abrir a build nos dois sistemas.
+3. Depois do playtest: capturas históricas, `audio/mission`, `git gc`.
+4. Commits sugeridos: (1) `chore(repo): ignore local playtest data and fix README` (`.gitignore`, `README.md`); (2) `chore(project): drop personal editor path and unused-parameter warning` (`game/project.godot`, `game/audio/demo/lab_ui.gd`); (3) `docs: record WP-08B audit` (`docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/TELEMETRIA.md`, `docs/EXPORTACAO.md`).
+
+### Interrupção por queda de energia (01/12)
+
+O computador desligou durante este pacote. Conferido na retomada: HEAD `36fbb32` intacto, `git fsck` sem erro (só objetos soltos sem uso), nenhum `.lock`, nenhum processo da Godot, nenhum arquivo versionado vazio nem com bytes nulos, cache `game/.godot` sem arquivo vazio. As alterações listadas acima estavam completas. As medições e testes já feitos não foram repetidos: nada que eles usaram mudou depois deles (só documentação).

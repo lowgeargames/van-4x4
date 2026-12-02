@@ -818,7 +818,7 @@ func update_view(view: Dictionary, delta: float) -> void:
 	_refresh_texts(view, state, running)
 
 
-func _refresh_texts(view: Dictionary, state: Dictionary, running: bool) -> void:
+func _refresh_texts(view: Dictionary, _state: Dictionary, running: bool) -> void:
 	if _sfx_status != null:
 		_sfx_status.text = str(view["sfx_status"])
 		_sfx_int_label.text = "%d%%" % int(round(float(view["sfx_intensity"]) * 100.0))

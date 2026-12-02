@@ -218,6 +218,15 @@ Pedido do responsável, último pacote grande antes do candidato da demo: o cami
 
 **Estado:** implementado e testado por automação na Godot; **aguarda playtest, escuta e aprovação**. [Handoff](DEMO_STATUS.md#handoff-do-wp-08a).
 
+### WP-08B — Auditoria geral, limpeza e otimização · P0 · 01/12
+
+Sem funcionalidades novas: consolidar o jogo aprovado para a distribuição da demo. Prioridade: estabilidade, compatibilidade, desempenho, organização, tamanho.
+
+- **Escopo executado:** auditoria do repositório, das dependências da Godot, da exportação (presets, filtros, pacote de diagnóstico fora do Git), do desempenho em execução, do aviso `ObjectDB instances were leaked at exit`, da telemetria e da preparação para Linux; correções só comprovadamente seguras (categoria A).
+- **Fora do pacote:** remoção de arquivos legados e de capturas históricas, alterações de física, shaders, terreno, carga, telemetria ou áudio, e a release oficial (categorias B e C: só recomendações).
+
+**Estado:** auditoria concluída e correções seguras aplicadas; **aguarda a revisão das recomendações**. [Handoff](DEMO_STATUS.md#handoff-do-wp-08b).
+
 ### WP-08 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 
 Era o WP-06 do plano original (as regras que citam "WP-06" para GDD/TDD se referem a este pacote).

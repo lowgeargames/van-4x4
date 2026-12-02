@@ -113,6 +113,7 @@ As linhas ficam na memória e vão para o disco a cada 2 s e ao pausar; `session
 - **Objeto deslocado:** caixa, barril ou cone a mais de 0,6 m do lugar original.
 - **Salto de rampa:** a van sobe a rampa a mais de 22 km/h e perde o apoio logo depois. Passar ao lado não conta.
 - No segundo seguinte a um R, resgate ou teleporte, nada entra nas somas de condução.
+- **Distância:** `driving.distance_m` soma só o deslocamento **horizontal** (x e z). O relatório do jogo (`results.distance`) soma o deslocamento em 3D, com a subida e a descida, e por isso é cerca de 3 a 4% maior em percursos de serra. Conferido em 20261201-170804: pelas amostras, 2416,7 m na horizontal e 2504,8 m em 3D, contra 2417,3 m e 2509,0 m registrados.
 
 ## `events.jsonl`
 
@@ -165,6 +166,7 @@ Quatro linhas por segundo de partida (nunca em pausa, preparo ou apresentação)
 - `type = "window"` a cada 10 s de partida: `stage`, `frames`, `seconds`, `fps`, `frame_ms_p50/p95/p99/max`, `process_ms`, `physics_ms_max` (maior passo de física do último segundo, como o monitor da engine informa), `draw_calls`, `primitives`, `nodes`, `memory_mb`, `video_memory_mb`.
 - `type = "spike"`: quadro acima de 50 ms e de 2,5 vezes a mediana recente (`frame_ms`, `stage`, `pos`).
 - Só entram quadros da condução, com a janela em foco, sem pausa e a partir de 1 s depois de liberar ou despausar. Percentis por histograma de 0,5 ms. Com V-Sync ou limite de FPS, os números refletem o limite.
+- Por isso `performance.seconds` fica abaixo de `time.effective_s`: a diferença é o tempo de partida com a janela sem foco (eventos `focus_lost` e `focus_back`) mais 1 s de acomodação depois de cada retorno. Na sessão 20261201-170804, a janela ficou sem foco do início da apresentação até 26 s de partida: 224,3 s efetivos, 197,3 s medidos.
 
 ## Exemplo de leitura em Python
 
