@@ -130,6 +130,9 @@ func _update_marker(nearby: bool) -> void:
 	)
 	if is_instance_valid(_driving_hud_panel) and _driving_hud_panel.is_visible_in_tree():
 		var reserved: Rect2 = _driving_hud_panel.get_global_rect().grow(18.0)
+		var legend := _driving_hud_panel.get_node_or_null("../Legend") as Control
+		if legend != null:
+			reserved = reserved.merge(legend.get_global_rect().grow(18.0))
 		if _marker.get_global_rect().intersects(reserved):
 			_marker.position.y = maxf(120.0, reserved.position.y - _marker.size.y)
 

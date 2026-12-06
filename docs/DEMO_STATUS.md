@@ -39,6 +39,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **01/12/2026 · Claude Code local · WP-08B (auditoria geral, limpeza e otimização) concluído: correções seguras aplicadas, recomendações aguardam a revisão do responsável; sem commit.** [Handoff do WP-08B](#handoff-do-wp-08b)
 - **02/12/2026 · Responsável:** WP-08B aprovado, commitado e publicado (`5087ca9`).
 - **02/12/2026 · Claude Code local · WP-09 (release `0.1.0-beta.1`: presets Windows e Linux, pacotes em `Van4x4-Beta`) executado; executável Windows validado por automação; aguarda a validação humana; sem commit.** [Handoff do WP-09](#handoff-do-wp-09)
+- **06/12/2026 · Claude Code local · WP-10.2 (polimento final das recompensas: topo central a 11% da altura, só número, multiplicador, estrelas e uma onomatopeia; chamas e raios novos; correção de três avisos da Godot) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.2](#handoff-do-wp-102)
+- **06/12/2026 · Claude Code local · WP-10.1 (ajuste fino do drift e recomposição da recompensa visual: freio de mão que preserva o embalo, seis níveis graduais, composição no topo central) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.1](#handoff-do-wp-101)
+- **06/12/2026 · Claude Code local · WP-10 (gameplay, controles e recompensas: legenda de controles, drift, níveis de recompensa, estrelas, resultados e telemetria) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10](#handoff-do-wp-10)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -1899,3 +1902,231 @@ Baixados do repositório oficial `godotengine/godot-builds` (4.7.2-stable), SHA-
 1. `build(release): add Windows and Linux export presets for 0.1.0-beta.1` — `game/export_presets.cfg`, `game/project.godot`, `game/scripts/telemetry/playtest_probe.gd`
 2. `build(release): add reproducible packaging script` — `tools/release/`
 3. `docs(release): document the beta release and validation` — `docs/`, `README.md`
+## Handoff do WP-10
+
+**06/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Branch `feat/demo-world-redesign`, HEAD `6a120c0`. Gameplay, controles e recompensas, a partir dos problemas do beta ([PLAYTEST_FEEDBACK.md](PLAYTEST_FEEDBACK.md)). **Implementado e testado por automação; aguarda playtest humano (condução, áudio e aprovação artística). Sem commit.** Mapa, rampas, modelo da van, física geral, turbo aéreo, recuperação, reboque, bomba, fluxo das missões, cinemática, menu, Exibição, música e presets de exportação ficaram como estavam.
+
+### Problema do beta → solução
+
+| Problema | Solução |
+|---|---|
+| Ninguém achava o turbo nem a recuperação | Legenda fixa no canto inferior direito (`controls_legend.gd`): Acelerar, Frear/ré, Direção, **Turbo** (placa âmbar, tecla e texto maiores), Freio de mão, **Recuperar** (moldura creme). Troca teclado ↔ Xbox sozinha (`InputDevice`) e só se remonta quando o dispositivo muda. O lembrete temporário do turbo saiu |
+| Faltava drift | `drift_tracker.gd`, filho do `StuntMonitor`, que segue a única autoridade de pontuação |
+| Pontuação sem evolução | Quatro níveis visuais pelo combo (limpo, faíscas, chamas, relâmpagos e explosões), gritos curtos e estrelas com brilho |
+| Estrelas sem som | Carimbo por estrela (3 alturas), som de subida de nível e de fim de drift, sem som por incremento |
+| Drift fora dos resultados e da telemetria | Cartões novos e telemetria no esquema 4 |
+
+### Drift: critérios e parâmetros (todos `const`/`@export` em `drift_tracker.gd` e `stunt_monitor.gd`)
+
+Detecção sintetizada da física existente (não há sensor exato de derrapagem). Conta quando, no chão: velocidade ≥ 25 km/h; ângulo entre o corpo e a velocidade ≥ 10° para entrar (sai abaixo de 6°) e ≤ 80°; velocidade lateral ≥ 2,0 m/s (sai abaixo de 1,2); intenção do jogador (esterço ≥ 0,25 ou freio de mão); confirmação depois de 0,45 s seguidos; lacunas de até 0,25 s não cortam; impacto trava a detecção por 0,8 s. Não pontua: aquecimento, partida parada, ré, ar, água, capotamento, reposicionamento (`R` cancela e desfaz o que o drift em curso somou).
+
+Pontos: início 40; por segundo `70 × clamp(deriva/30°, 0,3…1,5) × clamp(km/h ÷ 60, 0,5…1,6) × (1 + min(tempo ÷ 6 s, 1))`; marco a cada 3 s de +60 e uma façanha a mais. O drift entra no combo como as demais façanhas: pontos-base × multiplicador `1 + 0,5 × (façanhas − 1)`, teto 4. Estrelas em 350 e 900; níveis visuais por pontos (no WP-10 eram 4, com o 3 em 1800; **superado pelo WP-10.1: seis níveis em `level_points`**). Destruir objetos prolonga o combo (uma façanha a cada 1,5 s), mas os pontos do objeto continuam só em `SessionStats` (sem contagem dupla). Combo só de chão não ganha bônus de pouso nem de recuperação (`ground_only` = sem salto nem giro).
+
+### Comportamento observado com a física real (Serra, só `Input.action_press`)
+
+- Acelerar + esterço total: derrapagem de no máximo ~9°, **não conta** (proposital: curva normal não é drift).
+- Soltar o acelerador com esterço total: 10–14°, drift curto.
+- Toque de freio de mão (350–600 ms) + esterço + acelerador a 20–28 m/s: 13–18°, drift de cerca de 2,4 s (~270 pts).
+- Freio de mão contínuo: a van roda (90–100°); conta enquanto o ângulo ≤ 80° e a velocidade ≥ 25 km/h (~150–230 pts em ~2 s).
+- Toque de 200 ms muitas vezes falha. Drifts naturais são curtos: o "drift longo" vem de encadear drifts (multiplicador) e de combinar com saltos e destruição.
+
+### Efeitos de recompensa
+
+`stunt_reward_fx.gd` (desenho em `_draw`, anel fixo de partículas, sem nós novos por quadro, raios renovados a ~2,4 Hz para não piscar, desligado e sem `_process` ao fim). Nível 0 igual ao de antes; nível 1 faíscas; nível 2 chamas + pulso e minierupções; nível 3 relâmpagos, explosões (no máximo uma a cada 0,35 s) e grito. Frases: "ISSO!", "VAN VOADORA!", "A GRAVIDADE É OPCIONAL!" etc. (`SHOUTS`, `SHOUTS_AIR`), ajustadas para caber na coluna.
+
+### Resultados e telemetria
+
+Cartões (só se maiores que zero): Drifts, Maior drift (s), Distância em drift, Pontos de drift; comentário "O pneu pediu aposentadoria." com 8 s de drift. Telemetria esquema 4, aditivo: eventos `drift`, `drift_end` e `combo_level`; bloco `drift` no resumo; `stunts.best_level`; 7 colunas novas no `sessions.csv`; `driving.drifts` e `driving.drift_s` agora vêm do monitor (sem segundo detector). Telemetria continua local, opcional e independente do jogo ([TELEMETRIA.md](TELEMETRIA.md)).
+
+### Arquivos
+
+Novos: `game/scripts/{controls_legend,drift_tracker,stunt_reward_fx}.gd`, `game/audio/stunt/{star_1..3,level_up_1..3,drift_end}.wav` (sintetizados por `tools/audio/build_audio_library.gd`, grupo `recompensas`; sem terceiros), `game/tests/{wp10_drift,wp10_integracao,wp10_ui}_test.gd`, `docs/PLAYTEST_FEEDBACK.md` e os `.uid`/`.import` gerados pela importação.
+Alterados: `stunt_monitor.gd`, `stunt_reward_ui.gd`, `stunt_reward_art.gd`, `driving_hud.gd`, `driving_hud.tscn` (painel um pouco acima), `arcade_speedometer.gd`, `plantao_hud.gd`, `antenna_mission_ui.gd`, `plantao_results.gd`, `session_stats.gd`, `session_controller.gd`, `playtest_probe.gd`, `input_device.gd` (desconexão do último controle volta ao teclado), `stunt_audio.gd`, `audio/CREDITS.md`, `tools/audio/build_audio_library.gd`, `tests/{audio,telemetria,diversao}_test.gd`, `docs/DEMO_PLAN.md`, `docs/TELEMETRIA.md`.
+
+### Testes executados (06/12/2026, Claude Code local, Godot 4.7.2, cópia de testes sincronizada com o repositório, `--headless`, sem teclado nem mouse do sistema)
+
+| Teste | Resultado |
+|---|---|
+| `wp10_drift_test` (positivos e negativos do detector, combos, proteções) | 46 verificações, 0 falhas |
+| `wp10_integracao_test` (van real na Serra, telemetria ligada e desligada, resultados, `session.json`, CSV) | 24 verificações, 0 falhas |
+| `wp10_ui_test` (legenda em 6 proporções, troca de dispositivo, efeitos por nível, 400 atualizações sem crescer nós, cartões) | 33 verificações, 0 falhas |
+| `stunt_sequence_test` | 41, 0 falhas |
+| `audio_test` | 250, 0 falhas |
+| `smoke_test` | 117 ok, 0 falhas |
+| `telemetria_test`, `telemetria_integracao_test` | 50 e 62 ok, 0 falhas |
+| `ui_test`, `plantao_test`, `reboque_test`, `intro_test`, `display_test`, `diversao_test` | 0 falhas (`diversao_test` foi atualizado para o esquema 4) |
+
+Ressalvas: o aviso `invalid UID` de `serra_exploration.tscn` e `ObjectDB instances leaked at exit` já existiam antes; `telemetria_integracao_test` imprime de propósito um erro de diretório (caso de pasta bloqueada). A importação foi rodada no repositório com o editor fechado.
+
+### Desempenho (1920 × 1080, sem V-Sync, janela, mesmo roteiro; HEAD × WP-10)
+
+Rodada isolada, 5 s por fase, mesma cena: média 1,64 ms (HEAD) × 1,61 ms (novo), p95 2,2 × 2,2 ms, sem diferença mensurável. Chamadas de desenho: ~437 → 479 (+44, todas da legenda; sem legenda 435). Nós: 6672 → 6715 (+43, legenda e camada de efeitos). Memória estática: 185,0 → 187,0 MB. Efeitos nos níveis 0 a 3 (120 quadros cada): sem picos acima de 12 ms, nenhum quadro > 33 ms. **O computador alterna entre faixas de ~1,6 e ~2,2 ms por quadro entre execuções (também no HEAD)**; por isso as rodadas completas (fps 380–480 no novo e 600+ no HEAD) não servem para atribuir custo ao WP-10. Não afirmamos ganho nem perda; a legenda custa chamadas de desenho (o WP-13 pode agrupá-las).
+
+### Capturas (fora do repositório)
+
+`scratchpad\wp10\final\`: `hud_teclado.png`, `hud_xbox.png`, `real_drift_pontuando.png` (van real), `fx_nivel1/2/3.png`, `real_resultados_drift.png`, `mosaico_wp10.png`; HUD também em 1024×768, 1280×720, 1680×1050, 2560×1080 e 2560×1440 em `wp10\cap\`. Níveis 1 a 3 foram gerados alimentando a interface com resumos sintéticos (a física real chega ao nível 0–1 num único drift).
+
+### Limitações e riscos
+
+- Implementado, **aguardando playtest**: sensação do drift, ritmo e leitura dos efeitos, volume e timbre dos sons novos, legibilidade da legenda em monitores reais, controle Xbox físico (só eventos sintéticos).
+- A van não é "drift-friendly": o 10° de entrada e o 25 km/h podem parecer exigentes para quem só curva com acelerador. Ajustes propostos (não aplicados, pois a física é aprovada): reduzir a entrada para 8° se o playtest reclamar; folga de aderência com acelerador + esterço; zonas de drift no WP-11.
+- A legenda de 3 × 2 ocupa ~555 × 95 px a 1920 × 1080; cobre pouco, mas as missões reservam a área.
+- O texto de estatística da recompensa pode ficar sobre cartazes 3D da oficina (leitura só prejudicada nesse ponto).
+
+### Roteiro de playtest (10 min)
+
+1. Abrir o jogo e ler a legenda; achar o turbo e a recuperação sem ajuda. Trocar para o controle e conferir os botões.
+2. Na reta da oficina, acelerar, esterçar e tocar no freio de mão: confirmar que o drift pontua, que o título "Drift!" aparece e que o tempo sobe.
+3. Encadear dois drifts e um salto; ver o multiplicador e o nível mudarem (faíscas, chamas, relâmpagos).
+4. Escutar as estrelas e o fim do drift; avaliar se algum som irrita.
+5. Terminar a partida e ler os cartões de drift. Marcar o que ficou confuso.
+
+### Commits sugeridos
+
+1. `feat(hud): add fixed controls legend with keyboard and Xbox detection` — `controls_legend.gd`, `driving_hud.gd`, `driving_hud.tscn`, `arcade_speedometer.gd`, `input_device.gd`, `plantao_hud.gd`, `antenna_mission_ui.gd`
+2. `feat(stunts): add drift detection to the stunt monitor` — `drift_tracker.gd`, `stunt_monitor.gd`, `session_controller.gd`
+3. `feat(rewards): add combo level effects, stars and level sounds` — `stunt_reward_fx.gd`, `stunt_reward_ui.gd`, `stunt_reward_art.gd`, `audio/stunt/*`, `stunt_audio.gd`, `tools/audio/build_audio_library.gd`, `audio/CREDITS.md`
+4. `feat(telemetry): report drift in results and playtest logs` — `session_stats.gd`, `plantao_results.gd`, `playtest_probe.gd`, `docs/TELEMETRIA.md`
+5. `test(wp10): cover drift, legend, rewards and integration` — `game/tests/*`
+6. `docs(wp10): record feedback, plan and handoff` — `docs/`
+
+## Handoff do WP-10.1
+
+**06/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Ajuste fino do WP-10 sobre o mesmo estado do repositório (HEAD `6a120c0`, WP-10 ainda sem commit). **Implementado e testado por automação; aguarda playtest humano (sensação de condução, áudio e aprovação artística). Sem commit.** Não houve redesenho: mapa, rampas, suspensão, centro de massa, turbo, reboque, missões, `StuntMonitor` (só os limiares de nível), HUD e legenda ficaram como estavam.
+
+### A. Drift: o que mudou
+
+Problema do playtest: o freio de mão "prendia" a van (perdia velocidade mesmo acelerando, forçava soltar, acabava o drift cedo).
+
+| Onde | Mudança |
+|---|---|
+| `van_controller.gd`, freio de mão | Com acelerador e velocidade > 4 m/s a frenagem cai a ~20% (`HANDBRAKE_DRIVE_BITE`), a tração volta (`HANDBRAKE_DRIVE`) e a resistência da superfície é compensada; sem acelerador a frenagem é a de antes, mais leve em velocidade (`HANDBRAKE_COAST_BITE`) |
+| `van_controller.gd`, sustentação | O peso do drift só decai devagar (`DRIFT_HOLD_FALL` 0,2) quando há acelerador, esterço ≥ 0,3, ≥ 9 m/s e deslize lateral ≥ 2,5 m/s; fora disso a recuperação de aderência é a de antes. Dá para sustentar o drift com acelerador + esterço depois de soltar o freio |
+| `van_controller.gd`, giro | Quando a deriva passa de 38°, o giro de guinada é amortecido até 85% aos 78° (só com drift ativo e esterço a favor do deslize): evita rodopio e capotamento |
+| `drift_tracker.gd` | Saída em 5° (era 6°) e lacuna tolerada de 0,4 s (era 0,25 s); entrada (10°, 25 km/h, 0,45 s) igual |
+
+Observado (físico real na Serra, 24 m/s, `Input.action_press`): toque de 0,35 s + esterço + acelerador: 86 → 83 → 70 → 61 km/h, drift de 2,9 s (antes 2,4 s); toque de 0,2 s, que antes falhava, agora inicia; freio de mão segurado 1,5 s com acelerador: drift de 3,5 s, 592 pts, saindo a 51 km/h (antes 52, mas com 40° de deriva e queda a 46 no meio); segurado 3 s: 86 → 83 → 71 km/h (antes 86 → 72 → 36); segurado 6 s a 20 m/s: 6,3 s, 96 m, 1674 pts. Sem freio de mão a condução é a de antes, e esterço sem freio de mão e sem deslize não vira drift. Limitação: em círculo contínuo de freio de mão (50° de deriva) a velocidade ainda cai a ~45 km/h. Inclinação máxima nos testes: 26° (antes 37–41°); contra-esterço a 24 m/s não tomba mais (a física antiga chegou a 69°).
+
+### B. Recompensa: composição, linguagem e progressão
+
+- **Posição:** topo central (≈15% da altura), faixa horizontal estilo bússola, sem cobrir a van nem o lado esquerdo; os controles protegidos do HUD empilham abaixo. O marcador de objetivo deixou de ser protegido.
+- **Linguagem:** número grande inclinado (cresce com o nível), gritos onomatopeicos e cartunescos por nível (`SHOUTS`, `SHOUTS_AIR`, `SHOUTS_DRIFT`, `SHOUTS_SMASH`; ex.: "OPA!", "PIUUU!", "TCHAM!", "DESTINO: ÓRBITA!", "A GRAVIDADE É OPCIONAL!"), explosões que saem do centro para fora, informação (estrelas, linha de estatística) subordinada; sem estroboscopia.
+- **Progressão em seis níveis** (`level_points` no `StuntMonitor`: 450, 900, 1600, 2600, 4000, 6500 pontos): 0 limpo; 1 pulso e faíscas pequenas; 2 chamas leves; 3 mais chamas; 4 raios e algumas explosões; 5 mais chamas e raios; 6 extremo, só para combos absurdos. Um salto simples (400) fica no nível 0. `extreme_score_factor` foi removido.
+- **Áudio:** `stunt_audio.gd` mapeia os seis níveis nos três sons existentes (`level_up_1..3`); sem arquivos novos.
+- **Integração:** drift prolonga o combo enquanto durar; após o fim há ~1,1 s de janela para encadear salto, pouso ou destruição. Medidos: drift curto 210 pts; sustentado ~520–530; drift + salto ~1024–1068 (3 estrelas, nível 2); drift + 3 destruições 339 (os pontos do objeto continuam só em `SessionStats`, sem contagem dupla).
+
+### Testes executados (06/12/2026, Claude Code local, Godot 4.7.2, cópia de testes sincronizada com o repositório, `--headless`)
+
+| Teste | Resultado |
+|---|---|
+| `wp10_drift_test` (limiares dos 6 níveis, positivos e negativos do detector, combos) | 52 verificações, 0 falhas |
+| `wp10_integracao_test` | 24 ok, 0 falhas |
+| `wp10_ui_test` (níveis 0 a 6, 8000 pontos, nós estáveis, legenda, resultados) | 36 verificações, 0 falhas |
+| `stunt_sequence_test` / `audio_test` | 41 / 250 verificações, 0 falhas |
+| `smoke_test` | 117 ok, 0 falhas |
+| `driving_feel_test` | 13 ok, 0 falhas |
+| `telemetria_test` / `plantao_test` / `reboque_test` / `diversao_test` | 50 / 100 / 38 / 43 ok, 0 falhas |
+
+Sem `SCRIPT ERROR` em nenhum log. Cenários de drift rodados por scripts temporários fora do repositório: toque curto, freio de mão sustentado com acelerador, curva em terra, recuperação de aderência, drift → salto (impulso vertical, a rampa do harness fecha a janela), drift → destruição, caso que não conta (esterço sem deslize) e controle sem freio de mão. Aviso conhecido: `invalid UID` de `serra_exploration.tscn`. Não foi feita auditoria completa nem exportação.
+
+### Desempenho (1280 × 720, sem V-Sync, janela, mesmo roteiro; HEAD × estado atual, duas rodadas cada)
+
+Frames: HUD parado p50 2,08–2,11 × 2,08–2,19 ms; reta acelerando p50 2,25–2,44 × 2,55–2,59 ms; derrapagens p50 1,84–1,86 × 2,03–2,15 ms; nenhum quadro > 33 ms, máximo 12,2 ms. Chamadas de desenho +36 a +57 na condução (legenda e camada de efeitos, já do WP-10); nós 6672 → 6715; memória estática ~195 → ~207 MB. Efeitos por nível (120 quadros cada, p50): 1,81–1,88 (0), 1,97–2,23 (1), 1,98–2,36 (2), 2,16–2,42 (3), 2,52 (4), 2,41 (5), 2,68 (6) ms; desenhos 462 → 535 no nível 6; nenhum quadro > 33 ms; contagem de nós constante. O tempo médio de física ficou em 1,5–1,9 ms contra 1,2–1,6 ms no HEAD nas fases de condução (o WP-10 já media 1,4–1,6 ms; o ajuste do WP-10.1 acrescenta poucas linhas por passo e não dá para atribuir a diferença a ele). A máquina alterna entre faixas de ~1,6 e ~2,2 ms entre execuções, então estas diferenças estão dentro do ruído; **não afirmamos ganho nem perda**. O reposicionamento da recompensa não altera o custo (só muda o lugar do painel). "Repouso final" não é comparável entre HEAD e novo (a van termina em lugares diferentes do roteiro).
+
+### Capturas (fora do repositório, em `scratchpad\wp10\final2\`)
+
+`real_1_drift_curto.png`, `real_2_drift_sustentado.png`, `real_3_combo_drift_salto.png`, `real_4_combo_drift_destruicao.png` (van real, com janela); `fx_nivel0` a `fx_nivel6.png`, `fx_nivel6_b.png` (níveis intermediário, chamas e extremo com raios), `fx_resultado6.png` e `fx_resultado_drift.png` (composição topo central); `mosaico_wp10_1.png`. Os níveis foram gerados alimentando a interface com resumos sintéticos; os drifts e combos são da física real.
+
+### Arquivos
+
+Alterados no WP-10.1 (sobre o WP-10, ainda sem commit): `game/scripts/van_controller.gd`, `drift_tracker.gd`, `stunt_monitor.gd`, `stunt_reward_fx.gd`, `stunt_reward_ui.gd`, `game/audio/stunt_audio.gd`, `game/tests/{wp10_drift,wp10_ui,audio}_test.gd`, `docs/{DEMO_STATUS,DEMO_PLAN,TELEMETRIA}.md`. Sem arquivos novos no repositório (nenhuma importação adicional necessária). A constante `BUILD` da sonda não foi alterada.
+
+### Limitações e riscos
+
+- **Aguardando playtest humano:** sensação do freio de mão e da sustentação, dificuldade do drift em curvas reais, ritmo e legibilidade dos efeitos (os novos extremos não foram vistos em movimento por um humano), explosões e inclinação do número, volume dos sons.
+- Sustentação só com acelerador + esterço + deslize lateral ≥ 2,5 m/s e ≥ 9 m/s; em círculo contínuo de freio de mão a velocidade ainda cai (~45 km/h).
+- Em rodadas longas o harness cai do fim da pista (~4 s em alta velocidade) e tomba: artefato do teste, também com a física antiga.
+- A linha de estatística da recompensa pode ficar sobre cartazes 3D da oficina.
+- A telemetria mantém o esquema 4; `stunts.best_level` e `combo_level` agora vão a 6 (documentado em `TELEMETRIA.md`).
+
+### Roteiro de playtest (10 min)
+
+1. Na reta da oficina, a ~70–90 km/h: acelerar, esterçar e tocar o freio de mão (0,2–0,5 s). A van deve soltar a traseira sem perder muito embalo; manter acelerador + esterço sustenta o deslize.
+2. Segurar o freio de mão com acelerador por 2–3 s: a velocidade não deve despencar; soltar e contra-esterçar não deve tombar.
+3. Fazer uma curva comum sem freio de mão: a condução deve estar igual à de antes (não vira drift).
+4. Encadear drift + salto e drift + destruição: ver o nível subir de forma gradual (faíscas → chamas → raios) e o extremo só em combos absurdos.
+5. Conferir o topo central: o número inclinado e os gritos não cobrem a van, a legenda nem a missão.
+
+### Sugestão de commits (para o responsável)
+
+1. `fix(drift): keep momentum with the handbrake and ease detector tolerance` — `van_controller.gd`, `drift_tracker.gd`
+2. `feat(rewards): recompose combo reward at top center with six graded levels` — `stunt_monitor.gd`, `stunt_reward_fx.gd`, `stunt_reward_ui.gd`, `stunt_audio.gd`
+3. `test(wp10): cover six reward levels and drift fine-tuning` — `game/tests/*`
+4. `docs(wp10): record fine-tuning handoff` — `docs/`
+
+## Handoff do WP-10.2
+
+**06/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Polimento final das recompensas e correção de três avisos, sobre o WP-10 e o WP-10.1 (ainda sem commit). **Implementado e testado por automação; aguarda playtest humano (aprovação artística, ritmo dos efeitos, sensação).** Física da van, detector de drift, pontuação, limiares dos níveis, telemetria, resultados, legenda, velocímetro, câmera, missões e presets de exportação ficaram como estavam.
+
+### Avisos da Godot
+
+- `stunt_reward_fx.gd:78` e `:254` (`SHADOWED_VARIABLE_BASE_CLASS`): o parâmetro e a variável `size` escondiam `Control.size`. Passaram a `power` (intensidade da explosão, parâmetro de `explode` e vaga `_explosion_power`).
+- `stunt_audio.gd:101` (`INTEGER_DIVISION`): `(level + 1) / 2` era divisão inteira de propósito (seis níveis, três timbres: 1-2, 3-4, 5-6). Agora `ceili(level / 2.0)`, mesmo resultado (1, 1, 2, 2, 3, 3), explícito em ponto flutuante. A Godot headless **não imprime** esses avisos (só o depurador do editor); foi conferido por revisão estática de todas as divisões e nomes dos três arquivos e pelos testes. Confirme no depurador: os três avisos devem ter sumido.
+
+### Composição da recompensa
+
+- **Posição:** o centro do número fica a **11%** da altura (alvo 8–12%), no meio horizontal, em 1080p, 720p e 768p (testado a 11,3–11,6%). A conta é feita sobre o número e não sobre o painel, e só depois de um quadro de verdade (o contêiner arruma os filhos com atraso). O objetivo da missão (`ObjectiveUI/Panel`) passou a ser um bloco protegido, com a lista refeita a cada apresentação, e só empurra a recompensa para baixo se o conteúdo visível realmente o tocar.
+- **Informação removida durante a condução e no resultado:** tempo de drift, maior drift, distância, tempo no ar, saltos, giros, contagem de façanhas, quebrados, pouso, bônus de pouso, "Combo de N" e total da sessão. Sobram o número, o multiplicador (sem placa, menor), as estrelas (só no resultado) e **uma** palavra. A frase humorada do resultado só aparece em combos de três estrelas. Os dados continuam em `StuntMonitor`, `SessionStats`, telemetria e na tela de resultados (nada foi tirado dos sistemas internos).
+- **Linguagem:** número com contorno marrom grosso, inclinação diferente a cada apresentação e leve balanço nos níveis altos; entrada amassada (escala 1,5 × 0,62) que volta com mola; esticada a cada nova façanha; onomatopeia (POW!, TCHAM!, VRAU!, KABUM!, ABSURDO!, KRABUUM!, KABOOOOM!, etc.) que entra amassada, só a partir do **nível 2**, alternando o lado, inclinada, apoiada no canto de cima do número, deslizando para longe do objetivo da missão e sem passar do topo da tela. Nível 0 e 1: só número (e faíscas no 1).
+
+### Chamas (`stunt_reward_fx.gd`)
+
+16 vagas reaproveitadas, sem nós por quadro. Cada chama nasce atrás e nos lados do número, em alturas diferentes, cresce, balança (linha do meio em S, bordas irregulares de cada lado, ponta enrolada), sobe e se dissipa; vem com uma língua menor ao lado, inclinada para o outro lado. Camadas vermelho, laranja, amarelo e, do nível 5, creme. Brasas (30 vagas) sobem balançando. Altura 74 → 190 px do nível 2 ao 6, crescendo também com o progresso dentro do nível (0,85 a 1,2×).
+
+### Raios
+
+12 vagas, três camadas (contorno azul-escuro, corpo azul elétrico, núcleo quase branco), afinando em dois trechos, com ramificações (do nível 5). Ambientes (2 a 4 por vez, só do nível 4) saem pelo alto e pelos lados; a **descarga** a cada subida de nível (3, 5 ou 8 raios nos níveis 4, 5 e 6) sai do centro em todas as direções, cresce em 0,1 s, dura 0,7 s e some suavemente. No nível 6 chega às bordas da tela (para baixo fica em ~65% do caminho, para não cobrir a van). Sem flash em tela cheia, sem estroboscopia, sem Viewport, sem pós-processamento.
+
+### Progressão e ciclo de vida
+
+Limiares mantidos (450, 900, 1600, 2600, 4000, 6500). 0: número compacto; 1: pulso e faíscas; 2: chamas pequenas e poucas brasas; 3: chamas maiores; 4: primeiros raios azuis e explosão; 5: mais chamas, raios encorpados e ramificados, onomatopeia maior; 6: tudo, com descarga até as bordas. No resultado, chamas e raios deixam de nascer ~1,3 s antes do fim (`calm()`), terminam sozinhos e o processamento desliga; ao fim da apresentação tudo é apagado. O áudio não mudou (um som por nível, sem som por incremento).
+
+### Testes executados (06/12/2026, Claude Code local, Godot 4.7.2, cópia de testes sincronizada com o repositório, `--headless`)
+
+| Teste | Resultado |
+|---|---|
+| `wp10_ui_test` (agora com composição: posição 8–12% em 1920×1080, 1280×720 e 1366×768, sem tocar o HUD nem o objetivo, sem estatísticas, chamas e raios por nível, descarga do nível 6 em quatro direções até > 700 px, descarga curta no 4, `calm()`, palavra só do nível 2, frase só com três estrelas, dicionário do resultado intacto, tudo apagado no fim) | 62 verificações, 0 falhas (3 execuções estáveis) |
+| `audio_test` | 250, 0 falhas |
+| `wp10_drift_test` / `wp10_integracao_test` / `stunt_sequence_test` / `ui_test` | 52 / 24 / 41 / 60, 0 falhas |
+| `smoke_test` | 117 ok, 0 falhas |
+
+Sem `SCRIPT ERROR` nem erro de polígono nos logs, inclusive nas execuções com janela. A suíte completa dos pacotes anteriores não foi repetida (não pedido). Aviso conhecido: `invalid UID` de `serra_exploration.tscn`.
+
+### Desempenho (1280 × 720, sem V-Sync, janela, 119 quadros por nível, máquina com RX 9070 XT)
+
+p50 / desenhos por nível: 2,1 ms / 459 (0), 2,2 / 459 (1), 2,2 / 468 (2), 2,7 / 494 (3), 3,0 / 541 (4), 4,0 / 596 (5), 3,9 / 644 (6); nenhum quadro > 33 ms, máximo 11,4 ms; nós 6713 constantes; física ~1,1 ms. **Os níveis altos custam mais que no WP-10.1** (nível 6: 535 → 644 desenhos, p50 2,7 → 3,9 ms): chamas e raios em camadas são muitas primitivas. Já foram enxugados nesta rodada (menos chamas, brasas e faíscas, raios em dois trechos); o nível 6 é raro e breve, mas em GPU modesta vale conferir no WP-13 (agrupar camadas ou reduzir o nível 5/6). Medida única e sujeita ao ruído da máquina (faixas de ~1,6 e ~2,2 ms entre execuções); não é comparação de ganho.
+
+### Capturas e animação (fora do repositório, em `scratchpad\wp102\final\`)
+
+`1_recompensa_pequena.png`, `2_intermediaria_chamas.png`, `3_avancada_raios.png`, `4_extrema.png`, `5_extrema_720p.png`, `mosaico_wp10_2.png`, `6_animacao_chamas_raios.gif` (118 quadros, ~14 fps, 576 × 324, paleta de 256 cores: o fundo aparece com ruído, a animação mostra o movimento das chamas e a descarga de raios) e as séries completas `h1080_*` e `h720_*` (níveis 0 a 6, resultado). Os níveis são gerados alimentando a interface com resumos sintéticos; não há captura nova de drift real neste pacote.
+
+### Arquivos alterados no WP-10.2
+
+`game/scripts/stunt_reward_fx.gd`, `game/scripts/stunt_reward_ui.gd`, `game/audio/stunt_audio.gd`, `game/tests/wp10_ui_test.gd`, `docs/DEMO_STATUS.md`, `docs/DEMO_PLAN.md`. Sem arquivos novos no repositório; `stunt_rewards.tscn` não foi editada (as linhas de estatística existem na cena, mas ficam sempre ocultas).
+
+### Limitações e riscos
+
+- **Aguardando playtest humano:** aparência das chamas e dos raios em movimento, ritmo da descarga, tamanho e inclinação das onomatopeias, se a recompensa a 11% atrapalha a visão da estrada em rampas, custo em GPU fraca no nível 5 e 6.
+- Chamas e raios passam por trás do número e podem cobrir um pedaço do objetivo da missão e das árvores por instantes (efeitos decorativos); só o texto principal respeita o objetivo.
+- Com o objetivo da missão muito largo (texto longo), o número pode descer para logo abaixo dele.
+- As linhas Stats, Landing e Total continuam como nós ocultos na cena (limpar a cena fica para quando o editor estiver fechado).
+
+### Agrupamento de commits sugerido (WP-10, WP-10.1 e WP-10.2 juntos)
+
+1. `feat(hud): add fixed controls legend with keyboard and Xbox detection` — `controls_legend.gd`, `driving_hud.gd`, `driving_hud.tscn`, `arcade_speedometer.gd`, `plantao_hud.gd`, `antenna_mission_ui.gd`, `input_device.gd`
+2. `feat(stunts): add drift detection and tune the handbrake` — `drift_tracker.gd`, `stunt_monitor.gd`, `van_controller.gd`, `session_controller.gd`
+3. `feat(rewards): top-center reward with graded flames, bolts and onomatopoeia` — `stunt_reward_fx.gd`, `stunt_reward_ui.gd`, `stunt_reward_art.gd`
+4. `feat(audio): add star and level sounds` — `audio/stunt/*`, `stunt_audio.gd`, `audio/CREDITS.md`, `tools/audio/build_audio_library.gd`
+5. `feat(telemetry): report drift in results and playtest logs` — `session_stats.gd`, `plantao_results.gd`, `playtest_probe.gd`, `docs/TELEMETRIA.md`
+6. `test(wp10): cover drift, legend, rewards and integration` — `game/tests/*`
+7. `docs(wp10): record feedback, plan and handoffs` — `docs/`

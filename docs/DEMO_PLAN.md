@@ -233,6 +233,36 @@ Funcionalidades congeladas. Presets Windows e Linux de release com o filtro vali
 
 **Estado:** builds geradas e validadas até onde a automação alcança; **aguarda a validação humana** (PC principal, notebook Acer, Ubuntu e controle Xbox). [Handoff](DEMO_STATUS.md#handoff-do-wp-09).
 
+## Reta final (pós-beta de 02/12/2026, apresentação em 09/12/2026)
+
+Os pedidos vêm do beta test ([PLAYTEST_FEEDBACK.md](PLAYTEST_FEEDBACK.md)). Não haverá outro mapa para a apresentação final.
+
+### WP-10 — Gameplay, controles e recompensas · P0 · 06/12
+
+- Legenda permanente de controles no HUD, com troca automática teclado/controle (reaproveita `InputDevice`).
+- Sistema de drift (detector próprio, parâmetros centralizados) integrado às façanhas, aos combos e à pontuação existentes.
+- Efeitos sonoros das estrelas e dos níveis de intensidade; evolução audiovisual da pontuação do combo (4 níveis, de limpo a extremo).
+- Drift nos resultados e na telemetria. Sem música, sem dicas, sem rampas novas, sem mudar a física.
+- **Estado:** implementado e testado por automação em 06/12/2026; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-10).
+- **WP-10.1 — ajuste fino (06/12):** freio de mão passa a iniciar o drift sem matar o embalo (com acelerador); detector mais tolerante (saída 5°, lacuna 0,4 s); recompensa em **seis níveis graduais** (faíscas no 1, chamas leves no 2, mais chamas no 3, raios só do 4 em diante, extremo raro) e composta no topo central, com gritos e explosões cartunescas. Estado: implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-101).
+- **WP-10.2 — polimento final (06/12):** recompensa sem estatísticas (número, multiplicador, estrelas e uma onomatopeia), centro a 11% da altura; chamas orgânicas e raios em três camadas com descarga radial; avisos `SHADOWED_VARIABLE_BASE_CLASS` e `INTEGER_DIVISION` corrigidos. Estado: implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-102).
+
+### WP-11 — Serra, acrobacias e diversão · P0
+
+Mega-rampas, arcos de acrobacia, áreas favoráveis a drift, novas oportunidades de destruição, expansão pequena do mapa só se necessária, câmera lenta em saltos extraordinários se for viável.
+
+### WP-12 — Missões, dicas e identidade sonora · P0
+
+Melhorias nas missões, uma ou duas novas, sistema reutilizável de dicas e pop-ups contextuais, música instrumental de rock vintage com controle de volume, encerramento do plantão, exploração depois das missões (a avaliar).
+
+### WP-13 — Otimização e escalabilidade gráfica · P0
+
+Profiling; sombras, vegetação, terreno, água e partículas; presets gráficos; carregamento; memória; custo da telemetria; telemetria desligada por padrão na versão final; benchmarks em hardware modesto.
+
+### WP-14 — Release final · P0
+
+Auditoria, pendências de licenciamento (Pixabay), regressão completa, documentação, exportação Windows e Linux, validação da versão final.
+
 ### WP-08 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 
 Era o WP-06 do plano original (as regras que citam "WP-06" para GDD/TDD se referem a este pacote).

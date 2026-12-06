@@ -28,6 +28,16 @@ Origem confirmada pelo metadado de download do Windows e licença conferida nas 
 | nitro-activation-48077.mp3 | strexet (conta freesound_community) | pixabay.com/sound-effects/nitro-activation-48077 | Pixabay Content License (original provável CC0: freesound.org/s/404333) | turbo |
 | rocket-loop-99748.mp3 | Mozfoo (conta freesound_community) | pixabay.com/sound-effects/rocket-loop-99748 | Pixabay Content License (original provável CC0: freesound.org/s/458377) | turbo |
 
+### Sons de recompensa do WP-10 (06/12/2026): síntese própria, sem terceiros
+
+`game/audio/stunt/{star_1,star_2,star_3,level_up_1,level_up_2,level_up_3,drift_end}.wav` foram gerados
+pelo grupo `recompensas` de `tools/audio/build_audio_library.gd` (`dsp.gd`): sinos, pancadas e
+estouros de ruído sintetizados, varreduras de passa-banda e um tom com saturação. **Não usam nenhuma
+gravação externa**, não têm fonte a creditar nem licença de terceiros, e as sementes de ruído são
+fixas (o arquivo gerado é sempre o mesmo). Onde entram: carimbos das três estrelas do resultado
+(leve, cheio, grande), sinal de subida de nível do combo (1, 2 e 3) e fim de drift. O `star.wav` antigo
+segue na tela de resultados da sessão. Nenhum som de música foi adicionado.
+
 ### Pendência de licença: Pixabay (revisão de 30/11, WP-05.1)
 
 Os termos do Pixabay permitem usar e adaptar (inclusive dentro de um jogo), mas proíbem distribuir

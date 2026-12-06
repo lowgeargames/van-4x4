@@ -1,10 +1,12 @@
 # Telemetria local de playtest
 
-Registro do que acontece nas partidas do plantão, para analisar os playtests. Implementada no WP-07 (`game/scripts/telemetry/`). **Esquema: 3**, versão da compilação `0.1.0-beta.1` (campo `build`; antes da beta, `demo-0.1-wp07.1` e `demo-0.1-wp08a`). Mudou um campo, aumente `SCHEMA` em `playtest_probe.gd` e atualize este documento. A versão da compilação fica em `BUILD`, no mesmo arquivo.
+Registro do que acontece nas partidas do plantão, para analisar os playtests. Implementada no WP-07 (`game/scripts/telemetry/`). **Esquema: 4**, versão da compilação `0.2.0-dev.wp10` (campo `build`; a beta de 02/12/2026 foi `0.1.0-beta.1`, no esquema 3; antes dela, `demo-0.1-wp07.1` e `demo-0.1-wp08a`). Mudou um campo, aumente `SCHEMA` em `playtest_probe.gd` e atualize este documento. A versão da compilação fica em `BUILD`, no mesmo arquivo.
 
 O esquema 1 (`demo-0.1-wp07`) interrompia o jogo ao fim da primeira façanha; as sessões dele ficam `incomplete`. No esquema 2, `stunts.rollovers` deu lugar a `roll_rotations`, `rollover_sequences` e `landings`, o evento `stunt` grava o pouso por nome e surgiu `data_issues`.
 
 O esquema 3 (WP-08A) só **acrescenta**: nenhum campo do esquema 2 mudou de nome ou de sentido. Novos: o bloco `playground`, `driving.turbo_air_s` e `turbo_air_uses`, `air` em `turbo_start`, os eventos `ramp_near`, `ramp_jump`, `ramp_land`, `destroyed` e `prop_hit`, `after_ramp` e `after_object` nas recuperações e cinco colunas no fim do CSV. Para analisar as duas versões juntas, trate os campos novos como ausentes no esquema 2. Duas ressalvas na comparação: desde o WP-08A o turbo funciona no ar (`turbo_s` tende a subir e `turbo_uses` a cair), e `stunts.props_moved` não inclui caixas destruídas.
+
+O esquema 4 (WP-10) acrescenta o **drift** e muda **um** sentido: `driving.drifts` e `driving.drift_s` passaram a vir do detector de drift do monitor de façanhas (o mesmo que pontua), e não mais de uma regra própria da sonda (deslizamento lateral acima de 3,5 m/s por 0,4 s). **Esses dois campos não são comparáveis entre o esquema 3 e o 4.** Novos: o bloco `drift`, `stunts.best_level`, os eventos `drift_end` e `combo_level`, os campos `drifts`, `drift_points` e `level` no evento `stunt` e sete colunas no fim do CSV (`drifts`, `drift_s`, `longest_drift_s`, `drift_m`, `drift_points`, `best_combo`, `best_combo_level`). Sessões do esquema 3 (a beta de 02/12) continuam válidas como estavam. O registro do drift grava só contagens, durações, distâncias, ângulo máximo e pontos, uma linha por drift: nada por quadro.
 
 ## A telemetria nunca atrapalha a partida
 
@@ -100,6 +102,8 @@ As linhas ficam na memória e vão para o disco a cada 2 s e ao pausar; `session
 | `driving` | `distance_m`, `max_speed_kmh`, `average_moving_kmh`, `moving_s` (acima de 3,6 km/h), `stopped_s` (abaixo de 1,8 km/h), `reverse_s`, `turbo_s`, `turbo_uses`, `turbo_air_s` (turbo sem nenhuma roda apoiada), `turbo_air_uses` (acionamentos que começaram no ar), `handbrake_s`, `brake_s`, `brake_uses`, `drift_s`, `drifts`, `water_s`, `surface_s` (`dirt`, `grass`, `rock`, `mud`, `water`, `air`), `resets` (R), `rescues` (limites do mapa), `auto_resets` (queda fora do mundo), `collisions`, `hardest_collision_kmh`, `stuck_episodes`, `overturned_episodes` |
 | `exploration` | `region_s` (tempo por região: os locais, `represa`, `campo`), `route` (sequência de regiões com `g`), `max_distance_from_start_m` |
 | `stunts` | `sequences`, `points`, `best_points`, `jumps`, `longest_jump_m`, `longest_air_s`, `rotations`, `best_combo`, `trees_broken`, `props_moved` por categoria (`crate`, `barrel`, `cone`) e os três abaixo |
+| `stunts.best_level` | maior nível de intensidade que um combo alcançou (0 a 6, pelos limiares de `level_points` do monitor: 450, 900, 1600, 2600, 4000 e 6500 pontos; mudou no WP-10.1, que passou dos 4 níveis iniciais a 7 valores) |
+| `drift` | `count` (drifts que passaram a valer), `time_s` (soma da duração), `longest_s`, `distance_m`, `points` (a parte dos drifts nos combos, já com o multiplicador, somada dos resultados), `best_points` (pontos-base do melhor drift isolado), `peak_angle_deg` (maior ângulo entre o nariz e o deslocamento), `milestones` (marcos de 3 s contínuos) e `in_combos` (combos que tiveram ao menos um drift) |
 | `stunts.roll_rotations`, `pitch_rotations`, `spin_rotations` | voltas completas (as laterais são os "Capotamentos" do relatório) |
 | `stunts.rollover_sequences` | sequências com ao menos uma volta lateral |
 | `stunts.landings` | como cada sequência terminou: `soft`, `firm`, `brutal`, `rollover` (de lado ou de teto; são os "Pousos capotados" do relatório). A van pode terminar em `rollover` sem volta completa |
@@ -117,7 +121,7 @@ As linhas ficam na memória e vão para o disco a cada 2 s e ao pausar; `session
 
 - **Pancada:** perda de 4 m/s ou mais de velocidade horizontal num passo de física (no máximo uma a cada 0,6 s). `with`: `terrain`, `tree`, `structure`, `crate`, `barrel`, `cone`, `object`, `tow_load`, `map_limit` ou `unknown`, pelo contato daquele passo.
 - **Freada:** acima de 11 km/h com freio de mão ou comando contrário ao movimento.
-- **Derrapagem:** deslizamento lateral acima de 3,5 m/s a mais de 22 km/h; conta a partir de 0,4 s.
+- **Drift (esquema 4):** o do monitor de façanhas (`drift_tracker.gd`): van nas rodas, para a frente, a mais de 25 km/h, com o nariz a 10° ou mais do deslocamento e 2 m/s de velocidade lateral, sustentado por 0,45 s e com intenção do jogador (esterço ou freio de mão). Os limites e a pontuação estão em `docs/DEMO_STATUS.md`. No esquema 3 era "deslizamento lateral acima de 3,5 m/s a mais de 22 km/h por 0,4 s", regra própria da sonda, já removida.
 - **Presa:** acelerador ou ré com a van abaixo de 1,4 km/h por 3 s (não vale na bomba).
 - **Tombada:** de lado ou de teto e quase parada por 2 s.
 - **Objeto deslocado:** caixa, barril ou cone a mais de 0,6 m do lugar original.
@@ -148,9 +152,9 @@ Toda linha tem `t`, `g`, `type`. Os eventos da missão e de condução trazem `p
 | `pump_engage` (`progress`), `pump_release` (`reason`: `jogador`, `reposicionada`, `pronto`), `pump_burst` (`count`, `progress`), `pump_done` (`seconds`, `bursts`) | pressurização |
 | `hint` (`id`) | dica mostrada |
 | `reset` (`up`, `speed_kmh`), `rescue`, `auto_reset` | reposicionamentos; com `after_ramp` ou `after_object` quando vêm logo depois de um salto ou de uma batida |
-| `turbo_start` (`air`: começou no ar), `drift` (`speed_kmh`), `collision` (`lost_kmh`, `before_kmh`, `with`), `stuck` (`surface`, `up`), `overturned` | condução |
+| `turbo_start` (`air`: começou no ar), `drift` (`speed_kmh`; começo do drift), `drift_end` (`duration_s`, `points` base, `distance_m`, `peak_angle_deg`, `avg_kmh`), `combo_level` (`level`: o combo cruzou um nível de 1 a 6), `collision` (`lost_kmh`, `before_kmh`, `with`), `stuck` (`surface`, `up`), `overturned` | condução |
 | `region_enter` (`region`) | exploração |
-| `stunt` (`points`, `feats`, `jumps`, `longest_jump_m`, `air_s`, `pitch`, `roll`, `spin`, `landing`: `soft`, `firm`, `brutal` ou `rollover`; `end_reason`: `controle`, `parada`, `sem ação`, `reset R` ou outro motivo do monitor; `stars`) | façanhas |
+| `stunt` (`points`, `feats`, `jumps`, `longest_jump_m`, `air_s`, `pitch`, `roll`, `spin`, `landing`: `soft`, `firm`, `brutal` ou `rollover`; `end_reason`: `controle`, `parada`, `sem ação`, `reset R` ou outro motivo do monitor; `stars`; `drifts`, `drift_points`, `level` no esquema 4) | façanhas |
 | `tree_broken` (`speed_kmh`), `prop_moved` (`category`) | destruição |
 | `destroyed` (`category`, `speed_kmh`, `air`), `prop_hit` (`category`, `speed_kmh`) | objetos: um por caixa quebrada e um por objeto atingido, na posição da van; estilhaços e o movimento dos barris não geram eventos |
 | `ramp_near` (`id`, `speed_kmh`), `ramp_jump` (`id`, `speed_kmh`, `turbo`), `ramp_land` (`id`, `air_s`, `distance_m`, `upright`) | rampas |

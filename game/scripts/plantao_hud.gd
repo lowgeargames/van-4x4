@@ -162,6 +162,9 @@ func _update_marker(delta: float) -> void:
 	var reserved: Array[Rect2] = [_panel.get_global_rect()]
 	if _speedometer != null and _speedometer.is_visible_in_tree():
 		reserved.append(_speedometer.get_global_rect())
+		var legend := _speedometer.get_node_or_null("../Legend") as Control
+		if legend != null:
+			reserved.append(legend.get_global_rect())
 	_marker.track(camera, spot, reserved, delta)
 
 

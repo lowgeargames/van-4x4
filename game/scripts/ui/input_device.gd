@@ -31,12 +31,21 @@ static func get_instance() -> Node:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+## Controle conectado não é controle em uso: só a desconexão do último muda o dispositivo (para o
+## teclado), porque a legenda não pode seguir mostrando botões de um controle que sumiu.
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected and gamepad and Input.get_connected_joypads().is_empty():
+		_set_gamepad(false)
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.pressed:
 		_set_gamepad(true)
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > STICK_THRESHOLD:
+		# Ruído de analógico fica abaixo do limite; gatilhos e direcional só passam com movimento firme.
 		_set_gamepad(true)
 	elif event is InputEventKey and event.pressed:
 		_set_gamepad(false)

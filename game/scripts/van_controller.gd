@@ -115,6 +115,21 @@ const DRIFT_RISE: float = 10.0
 const DRIFT_FALL: float = 2.2
 const DRIFT_MIN_SPEED: float = 2.0
 const DRIFT_FULL_SPEED: float = 7.0
+# Freio de mão em movimento (WP-10.1): solta a traseira sem matar o embalo. Com o acelerador apertado o
+# motor segue empurrando (HANDBRAKE_DRIVE) e o freio morde só uma fração (HANDBRAKE_DRIVE_BITE).
+const HANDBRAKE_DRIVE: float = 1.0
+const HANDBRAKE_DRIVE_BITE: float = 0.2
+# Sem acelerar, em velocidade, o freio de mão morde um pouco menos que antes (era 0,3).
+const HANDBRAKE_COAST_BITE: float = 0.22
+# Depois de soltar o freio de mão a aderência volta devagar enquanto o jogador segue acelerando,
+# esterçando e escorregando; sem uma dessas três coisas volta na taxa normal.
+const DRIFT_HOLD_FALL: float = 0.2
+const DRIFT_HOLD_STEER: float = 0.3
+const DRIFT_HOLD_SLIDE: float = 2.5
+const DRIFT_HOLD_SPEED: float = 9.0
+# Esterçar para dentro da derrapagem perde força entre estes ângulos (graus): a van não roda sozinha.
+const DRIFT_YAW_EASE_FROM: float = 38.0
+const DRIFT_YAW_EASE_TO: float = 78.0
 # Teto da força lateral e da parcela dela que inclina a carroceria, em m/s².
 const MAX_LATERAL: float = 26.0
 const ROLL_LATERAL: float = 13.0
@@ -244,7 +259,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	)
 	var handbrake: bool = player_input_enabled and Input.is_action_pressed("handbrake")
 	_drift_weight = move_toward(
-		_drift_weight, 1.0 if handbrake else 0.0, (DRIFT_RISE if handbrake else DRIFT_FALL) * delta
+		_drift_weight, 1.0 if handbrake else 0.0, (DRIFT_RISE if handbrake else _drift_fall_rate(state, supported, throttle)) * delta
 	)
 	if supported:
 		_read_surface(delta)
@@ -263,6 +278,19 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.apply_central_force(
 			-horizontal_velocity * mass * (1.0 - exp(-WATER_DRAG * delta)) / delta
 		)
+
+
+# Taxa com que a aderência volta depois do freio de mão. Acelerando, esterçando e ainda escorregando em
+# velocidade, o drift segue vivo; ao endireitar, aliviar o acelerador ou perder a derrapagem, volta ao normal.
+func _drift_fall_rate(state: PhysicsDirectBodyState3D, supported: bool, throttle: float) -> float:
+	if not supported or _drift_weight <= 0.0 or throttle <= 0.0 or absf(_steering) < DRIFT_HOLD_STEER:
+		return DRIFT_FALL
+	var forward: Vector3 = (-state.transform.basis.z).slide(_ground_normal).normalized()
+	var right: Vector3 = forward.cross(_ground_normal).normalized()
+	var ground_velocity: Vector3 = state.linear_velocity.slide(_ground_normal)
+	if ground_velocity.length() < DRIFT_HOLD_SPEED or absf(ground_velocity.dot(right)) < DRIFT_HOLD_SLIDE:
+		return DRIFT_FALL
+	return DRIFT_HOLD_FALL
 
 
 # Empurrão no centro, sem torque, ao longo do nariz: giros e mortais continuam do jeito do jogador.
@@ -374,8 +402,14 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 
 	if handbrake:
 		# Freia mais em baixa, para segurar; em movimento sobra embalo para derrapar.
-		var bite: float = lerpf(0.6, 0.3, smoothstep(4.0, 10.0, ground_speed))
-		next_speed = move_toward(speed, 0.0, braking * bite * state.step)
+		var bite: float = lerpf(0.6, HANDBRAKE_COAST_BITE, smoothstep(4.0, 10.0, ground_speed))
+		# Acelerando para a frente, o freio só solta a traseira: o motor segue empurrando e o freio morde
+		# pouco. Em baixa velocidade nada muda (a van continua segura na rampa).
+		var power: float = smoothstep(4.0, 9.0, ground_speed) if throttle > 0.0 and speed > 0.0 else 0.0
+		next_speed = move_toward(speed, 0.0, braking * bite * lerpf(1.0, HANDBRAKE_DRIVE_BITE, power) * state.step)
+		if power > 0.0:
+			next_speed += throttle * _drive_thrust(speed, true) * HANDBRAKE_DRIVE * power * state.step
+			next_speed = move_toward(next_speed, 0.0, _surface_resistance(absf(speed)) * power * state.step)
 	elif not is_zero_approx(throttle) and speed * throttle < -0.15:
 		# W/S primeiro param o movimento contrário, sem ultrapassar o zero.
 		next_speed = move_toward(speed, 0.0, braking * state.step)
@@ -421,6 +455,10 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 	if in_water:
 		turn_limit *= WATER_STEERING_MULTIPLIER
 	var target_yaw: float = _steering * minf(absf(speed) * 0.2, turn_limit) * signf(speed)
+	# Esterçar para dentro de uma derrapagem já aberta perde força: o drift fica controlável, não vira peão.
+	if _steering * side_speed > 0.0 and _drift_weight > 0.0:
+		var slip: float = rad_to_deg(atan2(absf(side_speed), maxf(absf(speed), 0.5)))
+		target_yaw *= 1.0 - 0.85 * smoothstep(DRIFT_YAW_EASE_FROM, DRIFT_YAW_EASE_TO, slip) * _drift_weight
 	var yaw: float = state.angular_velocity.dot(_ground_normal)
 	var yaw_acceleration: float = clampf((target_yaw - yaw) * steering_response, -4.0, 4.0)
 	var angular_acceleration: Vector3 = _ground_normal * yaw_acceleration

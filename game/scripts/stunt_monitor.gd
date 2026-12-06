@@ -9,8 +9,15 @@ signal sequence_updated(preview: Dictionary)
 ## Descartada sem recompensa: tentativa pequena, reposicionamento ou corpo congelado.
 signal flight_cancelled
 signal stunt_landed(result: Dictionary)
+## Um drift passou a valer (WP-10). A sequência já existe quando o sinal chega.
+signal drift_started
+## Um drift acabou: duração, pontos-base, distância, ângulo máximo e velocidade média.
+signal drift_ended(result: Dictionary)
+## A pontuação provisória da sequência chegou a um nível de intensidade maior (1 a 3), uma vez cada.
+signal level_reached(level: int)
 
 const VanController = preload("res://scripts/van_controller.gd")
+const DriftTracker = preload("res://scripts/drift_tracker.gd")
 enum Landing { CLEAN, BRUTAL, ROLLOVER }
 enum LandingType { SOFT, FIRM, BRUTAL, ROLLOVER }
 
@@ -75,6 +82,15 @@ const SHORT_HOP: float = 0.2
 @export_range(1, 5000) var two_star_score: int = 350
 @export_range(2, 20000) var three_star_score: int = 900
 
+@export_category("Drift e intensidade")
+## Inclinação máxima da carroceria em relação ao chão para a derrapagem valer (graus).
+@export_range(20.0, 80.0) var drift_body_angle: float = 45.0
+## Pontuação mínima de cada nível de intensidade da recompensa (níveis 1 a 6). Independe das estrelas: uma
+## sequência simples fica limpa e só combos grandes chegam ao topo (WP-10.1).
+@export var level_points: PackedInt32Array = PackedInt32Array([450, 900, 1600, 2600, 4000, 6500])
+## Objetos destruídos com menos que isto entre si contam como uma só façanha (uma barricada, uma façanha).
+@export_range(0.5, 5.0, 0.1) var destruction_gap: float = 1.5
+
 var total_stars: int = 0
 var total_points: int = 0
 var last_result: Dictionary = {}
@@ -114,6 +130,20 @@ var _worst_impact: LandingType = LandingType.SOFT
 var _last_feat: StringName = &""
 var _feat_serial: int = 0
 var _preview_visible: bool = false
+var _level: int = 0
+
+# Drift dentro da sequência (os drifts já encerrados; o em curso vem do detector).
+var _drifts: int = 0
+var _drift_feats: int = 0
+var _drift_time: float = 0.0
+var _drift_distance: float = 0.0
+var _drift_points: float = 0.0
+var _longest_drift: float = 0.0
+var _best_drift_points: int = 0
+# Destruição durante a sequência: estica o combo, mas os pontos dos objetos seguem só em SessionStats.
+var _destroyed: int = 0
+var _destroy_feats: int = 0
+var _last_destroy_at: float = -INF
 
 # Voo atual dentro da sequência.
 var _flying: bool = false
@@ -125,7 +155,18 @@ var _contact_time: float = 0.0
 var _touchdown := Vector3.ZERO
 var _air_rotations: int = 0
 
+## O detector de drift: o mesmo para o HUD, o áudio, os resultados e a telemetria.
+var drift: DriftTracker = DriftTracker.new()
+
 @onready var _van: VanController = get_node_or_null(van_path) as VanController
+
+
+func _init() -> void:
+	drift.name = "DriftTracker"
+	add_child(drift)
+	drift.confirmed.connect(_on_drift_confirmed)
+	drift.milestone.connect(_on_drift_milestone)
+	drift.ended.connect(_on_drift_ended)
 
 
 func _ready() -> void:
@@ -196,6 +237,7 @@ func _observe_sample(delta: float, grounded: bool, position_now: Vector3, rotati
 	var alignment: float = body_up.dot(_surface_normal)
 	var flat_speed: float = Vector2(velocity.x, velocity.z).length()
 	var upright: bool = grounded and alignment >= cos(deg_to_rad(control_angle))
+	_step_drift(delta, grounded, rotation_now, velocity, alignment)
 	if not active:
 		_ground_time = _ground_time + delta if upright and _loaded_wheels >= 2 else 0.0
 		if _ground_time >= ground_rearm_time:
@@ -239,8 +281,86 @@ func _begin_sequence(position_now: Vector3) -> void:
 	_feat_serial = 0
 	_preview_visible = false
 	_flying = false
+	_level = 0
+	_drifts = 0
+	_drift_feats = 0
+	_drift_time = 0.0
+	_drift_distance = 0.0
+	_drift_points = 0.0
+	_longest_drift = 0.0
+	_best_drift_points = 0
+	_destroyed = 0
+	_destroy_feats = 0
+	_last_destroy_at = -INF
 	last_discard_reason = ""
 	_debug_event("sequência iniciada")
+
+
+# ------------------------------------------------------------------ drift
+# Entrega ao detector o que este passo mediu. Não há segundo detector: tudo o mais ouve os sinais.
+func _step_drift(delta: float, grounded: bool, rotation_now: Quaternion, velocity: Vector3, alignment: float) -> void:
+	var planted: bool = grounded and _loaded_wheels >= 2 and alignment >= cos(deg_to_rad(drift_body_angle))
+	var nose: Vector3 = -Basis(rotation_now).z
+	var steering: float = absf(Input.get_axis("steer_right", "steer_left"))
+	# Intenção do jogador: esterço ou freio de mão. Com a entrada da van travada (cena, pausa) não há.
+	# Sem van (amostras sintéticas dos testes) valem só as ações do jogo, que nenhum teste antigo aperta.
+	var steered: bool = steering >= drift.steer_intent or Input.is_action_pressed("handbrake")
+	var intent: bool = (_van == null or _van.player_input_enabled) and steered
+	var wet: bool = _van != null and _van.in_water
+	var impact: bool = velocity.distance_to(_previous_velocity) >= soft_impact_speed
+	drift.step(delta, planted, Vector2(velocity.x, velocity.z), Vector2(nose.x, nose.z), intent, wet, impact)
+
+
+# Descarta o drift em curso (R, teleporte, congelamento) e desfaz a façanha que ele já tinha somado.
+func _cancel_drift() -> void:
+	if active and drift.is_active():
+		_drifts = maxi(0, _drifts - 1)
+		_drift_feats = maxi(0, _drift_feats - 1 - drift.milestones)
+	drift.cancel()
+
+
+func _on_drift_confirmed() -> void:
+	if not active:
+		_begin_sequence(_previous_position)
+	_drifts += 1
+	_drift_feats += 1
+	_idle_time = 0.0
+	_register_feat(&"drift")
+	_debug_event("drift valendo")
+	drift_started.emit()
+
+
+func _on_drift_milestone(_count: int) -> void:
+	if not active:
+		return
+	_drift_feats += 1
+	_idle_time = 0.0
+	_register_feat(&"drift_long")
+
+
+func _on_drift_ended(result: Dictionary) -> void:
+	if active:
+		_drift_time += float(result.duration)
+		_drift_distance += float(result.distance)
+		_drift_points += float(result.points)
+		_longest_drift = maxf(_longest_drift, float(result.duration))
+		_best_drift_points = maxi(_best_drift_points, int(result.points))
+	_debug_event("drift encerrado", "%.1f s · %d pts" % [result.duration, result.points])
+	drift_ended.emit(result)
+
+
+## Um objeto foi destruído (chamado por quem já ouve o mundo, hoje o controlador da sessão). Só vale
+## dentro de uma sequência em curso: mantém o combo vivo e, a cada `destruction_gap` sem quebrar,
+## conta uma façanha (uma barricada inteira é uma só). Os pontos do objeto não passam por aqui.
+func note_destruction() -> void:
+	if not active:
+		return
+	_destroyed += 1
+	_idle_time = 0.0
+	if _duration - _last_destroy_at >= destruction_gap:
+		_destroy_feats += 1
+		_register_feat(&"destroy")
+	_last_destroy_at = _duration
 
 
 func _begin_flight(position_now: Vector3) -> void:
@@ -305,6 +425,12 @@ func _sample_sequence(delta: float, grounded: bool, position_now: Vector3, rotat
 		_control_time = _control_time + delta if controlled else 0.0
 		var resting: bool = velocity.length() <= rest_speed and angular_speed <= 0.9
 		_rest_time = _rest_time + delta if resting else 0.0
+	# Derrapar (ou estar a ponto de valer) mantém a sequência aberta; depois do drift, as janelas de
+	# controle voltam a contar e a condução normal fecha o combo.
+	if drift.holding():
+		_control_time = 0.0
+		_rest_time = 0.0
+		_idle_time = 0.0
 	_update_preview(position_now)
 
 	var settled: bool = _control_time >= control_window or _rest_time >= rest_window
@@ -424,20 +550,41 @@ func _summary(position_now: Vector3) -> Dictionary:
 			longest_jump = maxf(longest_jump, current)
 			longest_air = maxf(longest_air, _air_time)
 	var rotations: int = _pitch_rotations + _roll_rotations + _spin_rotations
-	var feats: int = jumps + rotations
+	var feats: int = jumps + rotations + _drift_feats + _destroy_feats
 	var multiplier: float = minf(1.0 + combo_step * maxi(0, feats - 1), maximum_multiplier)
+	# Os drifts entram na mesma conta dos saltos e giros: pontos-base × o multiplicador do combo.
+	var running: bool = drift.is_active()
+	var drift_base: float = _drift_points + drift.current_points()
 	var base: float = (
 		distance * points_per_meter + air * points_per_second
 		+ (_pitch_rotations + _roll_rotations) * points_per_rotation + _spin_rotations * points_per_spin
+		+ drift_base
 	)
+	var points: int = roundi(base * multiplier)
 	return {
 		"distance": distance, "air_time": air, "longest_jump": longest_jump, "longest_air_time": longest_air,
 		"jumps": jumps, "pitch_rotations": _pitch_rotations, "roll_rotations": _roll_rotations,
 		"spin_rotations": _spin_rotations, "rotations": rotations, "feats": feats, "multiplier": multiplier,
-		"base_points": roundi(base), "points": roundi(base * multiplier), "airborne": _flying and _contact_time == 0.0,
+		"base_points": roundi(base), "points": points, "airborne": _flying and _contact_time == 0.0,
 		"current_distance": current, "travel": _flat_distance(_start_position, position_now),
 		"duration": _duration, "last_feat": _last_feat, "feat_serial": _feat_serial,
+		"drifts": _drifts, "drift_time": _drift_time + (drift.time if running else 0.0),
+		"drift_distance": _drift_distance + (drift.distance if running else 0.0),
+		"drift_points": roundi(drift_base * multiplier), "longest_drift": maxf(_longest_drift, drift.time if running else 0.0),
+		"best_drift_points": maxi(_best_drift_points, roundi(drift.current_points())),
+		"drifting": running, "drift_angle": drift.angle if running else 0.0,
+		"level": level_for(points), "destroyed": _destroyed,
 	}
+
+
+## Nível de intensidade de uma pontuação de combo: 0 limpo; 1 a 6 conforme `level_points`.
+func level_for(points: int) -> int:
+	var level: int = 0
+	for threshold: int in level_points:
+		if points < threshold:
+			break
+		level += 1
+	return level
 
 
 func _update_preview(position_now: Vector3) -> void:
@@ -445,6 +592,9 @@ func _update_preview(position_now: Vector3) -> void:
 	if preview.feats <= 0:
 		return
 	_preview_visible = true
+	if preview.level > _level:
+		_level = preview.level
+		level_reached.emit(_level)
 	sequence_updated.emit(preview)
 
 
@@ -457,6 +607,8 @@ func _classify_end(body_up: Vector3) -> LandingType:
 func _finish_sequence(reason: String, position_now: Vector3, body_up: Vector3) -> void:
 	if _flying and _contact_time > 0.0:
 		_close_flight()
+	# Um drift ainda valendo entra na conta antes do resumo.
+	drift.finish()
 	var result: Dictionary = _summary(position_now)
 	active = false
 	_flying = false
@@ -486,7 +638,13 @@ func _award(result: Dictionary, landing_type: LandingType, reason: String, may_r
 		bonus = rollover_bonus
 	var recovered: bool = may_recover and landing != Landing.ROLLOVER and result.feats >= 2
 	var extra: int = recovery_bonus if recovered else 0
+	# Combo só de drift nunca saiu do chão: não há pouso a premiar nem recuperação.
+	var ground_only: bool = result.jumps == 0 and result.rotations == 0
+	if ground_only and landing != Landing.ROLLOVER:
+		bonus = 0
+		extra = 0
 	result.points += bonus + extra
+	result["ground_only"] = ground_only
 	result["landing"] = landing
 	result["landing_type"] = landing_type
 	result["landing_bonus"] = bonus
@@ -498,6 +656,7 @@ func _award(result: Dictionary, landing_type: LandingType, reason: String, may_r
 	if result.points >= maxi(three_star_score, two_star_score + 1):
 		stars = 3
 	result["stars"] = stars
+	result["level"] = level_for(result.points)
 	total_points += result.points
 	total_stars += stars
 	result["session_points"] = total_points
@@ -513,6 +672,8 @@ func interrupt(reason: String = "cancelamento explícito") -> void:
 	_has_sample = false
 	_armed = false
 	_ground_time = 0.0
+	# R/Y, teleporte e corpo congelado não rendem drift: o que estava em curso é descartado.
+	_cancel_drift()
 	if not active:
 		return
 	var landed: bool = not _flying or _contact_time > 0.0

@@ -28,6 +28,10 @@ const CARDS: Array = [
 	["longest_jump", "Maior salto", "meters", 1.0],
 	["jumps", "Saltos", "int", 1.0],
 	["best_combo", "Maior combo", "int", 2.0],
+	["drifts", "Drifts", "int", 1.0],
+	["longest_drift", "Maior drift", "seconds", 0.5],
+	["drift_distance", "Distância em drift", "meters", 5.0],
+	["drift_points", "Pontos de drift", "points", 1.0],
 	["max_speed", "Velocidade máxima", "speed", 20.0],
 	["roll_rotations", "Capotamentos", "int", 1.0],
 	["pitch_rotations", "Mortais", "int", 1.0],
@@ -58,6 +62,7 @@ const REMARKS: Array = [
 	["relief_bursts", 2.0, "A válvula pediu demissão."],
 	["tow_distance", 40.0, "A caçamba agora mora longe."],
 	["crates_destroyed", 12.0, "O estoque não resistiu."],
+	["longest_drift", 8.0, "O pneu pediu aposentadoria."],
 ]
 const QUIET_REMARK := "Nenhum arranhão. Quase suspeito."
 ## Intervalo mínimo entre dois estalos de contagem.

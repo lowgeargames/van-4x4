@@ -44,7 +44,7 @@ func _initialize() -> void:
 	var root_path: String = (get_script() as Script).resource_path.get_base_dir().path_join("../..").simplify_path()
 	_out = root_path.path_join("game/audio")
 	var steps := {"motor": _engine, "turbo": _turbo, "pisos": _surfaces, "impactos": _impacts,
-		"ambiente": _ambience, "missao": _mission, "facanhas": _stunts, "ui": _ui}
+		"ambiente": _ambience, "missao": _mission, "facanhas": _stunts, "ui": _ui, "recompensas": _rewards}
 	var wanted: Array = Array(args.slice(1))
 	for key: String in steps:
 		if wanted.is_empty() or key in wanted:
@@ -673,6 +673,36 @@ func _stunts() -> void:
 	for hz: float in [698.46, 880.0, 1046.5]:
 		tada.append([_bell(hz, 0.8, 0.28), 0.5, 0.15])
 	_shot("stunt/recovery.wav", _mix(tada), -6.0)
+
+
+# ------------------------------------------------------------------ recompensas (WP-10)
+## Estrelas, subidas de nível do combo e fim de drift. Tudo sintetizado aqui (sem fontes externas):
+## sinos e pancadas já usados nas façanhas, mais varreduras e ruído filtrado. As sementes são fixas,
+## então o arquivo gerado é sempre o mesmo. Os picos ficam abaixo dos fechos de resultado.
+func _rewards() -> void:
+	# Três carimbos de estrela que crescem: leve, cheio e grande (com brilho de faíscas).
+	_shot("stunt/star_1.wav", _mix([[_thud(170.0, 75.0, 0.05, 0.22), 0.65], [_bell(880.0, 0.5, 0.15), 0.6],
+		[_burst(0.04, 1500.0, 7000.0, 0.007, 1301), 0.3]]), -8.0)
+	_shot("stunt/star_2.wav", _mix([[_thud(160.0, 62.0, 0.07, 0.26), 0.8], [_bell(1108.73, 0.6, 0.18), 0.6],
+		[_bell(1661.2, 0.5, 0.12), 0.25, 0.01], [_burst(0.05, 1500.0, 8000.0, 0.01, 1302), 0.38]]), -7.0)
+	_shot("stunt/star_3.wav", _mix([[_thud(140.0, 48.0, 0.12, 0.4), 0.95], [_clank(196.0, 0.6, 0.2), 0.22],
+		[_bell(1046.5, 0.9, 0.3), 0.55], [_bell(1318.51, 0.9, 0.3), 0.45, 0.02], [_bell(1567.98, 0.9, 0.3), 0.4, 0.04],
+		[_debris(0.5, 55.0, Vector2(3000.0, 9000.0), Vector2(0.004, 0.012), 0.22, 1303), 0.28, 0.03],
+		[_burst(0.06, 1200.0, 8000.0, 0.014, 1304), 0.4]]), -5.5)
+	# Subidas de nível do combo: duas notas, uma varredura com pancada e um estouro elétrico.
+	_shot("stunt/level_up_1.wav", _mix([[_bell(659.25, 0.35, 0.1), 0.65], [_bell(880.0, 0.45, 0.14), 0.75, 0.085],
+		[_burst(0.03, 3000.0, 9000.0, 0.005, 1305), 0.12, 0.085]]), -9.0)
+	var rise: PackedFloat32Array = D.decay(D.lowpass(D.tone(0.38, func(t: float) -> float: return 330.0 * pow(4.0, minf(t / 0.3, 1.0)), [1.0, 0.5, 0.3]), 3800.0), 0.02, 0.22)
+	_shot("stunt/level_up_2.wav", _mix([[rise, 0.5], [_thud(150.0, 55.0, 0.08, 0.3), 0.8, 0.26], [_bell(1318.51, 0.55, 0.17), 0.6, 0.27],
+		[_burst(0.05, 2000.0, 8000.0, 0.012, 1306), 0.3, 0.26]]), -7.0)
+	var zap: PackedFloat32Array = D.decay(D.sweep(D.noise(0.5, 1307), func(t: float) -> float: return 6000.0 * exp(-t * 7.0) + 500.0, 3.0), 0.001, 0.16)
+	var surge: PackedFloat32Array = D.saturate(D.tone(0.5, func(t: float) -> float: return 110.0 * pow(6.0, minf(t / 0.38, 1.0)), [1.0, 0.6, 0.4, 0.25]), 3.0)
+	_shot("stunt/level_up_3.wav", _mix([[D.decay(D.lowpass(surge, 5000.0), 0.03, 0.28), 0.5], [D.normalize(zap, 0.0), 0.55, 0.3],
+		[_thud(120.0, 42.0, 0.14, 0.45), 0.95, 0.32], [_clank(220.0, 0.7, 0.22), 0.2, 0.32],
+		[_bell(783.99, 0.9, 0.3), 0.4, 0.34], [_bell(987.77, 0.9, 0.3), 0.35, 0.36], [_bell(1318.51, 0.9, 0.3), 0.35, 0.38]]), -5.0)
+	# Fim de drift: derrapada que se apaga, curta e discreta, com um toque de nota.
+	var skid: PackedFloat32Array = D.decay(D.sweep(D.noise(0.45, 1308), func(t: float) -> float: return 2800.0 - 1700.0 * minf(t / 0.35, 1.0), 2.5), 0.02, 0.15)
+	_shot("stunt/drift_end.wav", _mix([[D.normalize(skid, 0.0), 0.6], [_bell(523.25, 0.3, 0.09), 0.18, 0.12]]), -12.0)
 
 
 # ------------------------------------------------------------------ interface

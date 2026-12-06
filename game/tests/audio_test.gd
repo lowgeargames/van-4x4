@@ -345,7 +345,21 @@ func _check_game() -> void:
 		"spin_rotations": 0, "end_reason": "controle", "landing_bonus": 150, "session_points": 2400, "session_stars": 3, "base_points": 1000})
 	await _wait(1.4)
 	var keys: Array = stunt.played.map(func(x: Array) -> String: return x[0])
-	_check("finish_big" in keys and keys.count("star") == 3 and "recovery" in keys, "fecho grande, três estrelas e recuperação")
+	_check("finish_big" in keys and keys.has("star_1") and keys.has("star_2") and keys.has("star_3") and "recovery" in keys, "fecho grande, três estrelas e recuperação")
+	var stars_played: Array = stunt.played.filter(func(x: Array) -> bool: return String(x[0]).begins_with("star_"))
+	_check(stars_played.size() == 3 and stars_played[2][1] > stars_played[0][1], "estrelas sobem de altura (WP-10)")
+	# Sinais de nível: um por nível, com espera; fim de drift só para drifts de verdade.
+	stunt.played.clear()
+	monitor.level_reached.emit(1)
+	monitor.level_reached.emit(2)
+	_check(stunt.played.map(func(x: Array) -> String: return x[0]) == ["level_up_1"], "espera entre sinais de nível (%s)" % str(stunt.played))
+	await _wait(0.4)
+	monitor.level_reached.emit(5)
+	monitor.drift_ended.emit({"duration": 0.6, "points": 40})
+	monitor.drift_ended.emit({"duration": 3.2, "points": 300})
+	monitor.drift_ended.emit({"duration": 3.2, "points": 300})
+	var after: Array = stunt.played.map(func(x: Array) -> String: return x[0])
+	_check(after == ["level_up_1", "level_up_3", "drift_end"], "drift curto e repetido sem som (%s)" % str(after))
 
 	# Ordem do plantão, concluindo os pontos diretamente.
 	var plantao: Node = scene.get_node("Plantao")

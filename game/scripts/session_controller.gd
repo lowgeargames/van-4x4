@@ -237,6 +237,8 @@ func _on_prop_hit(instance_id: int, category: String, _approach_speed: float) ->
 func _on_object_destroyed(instance_id: int, category: String, _speed: float, airborne: bool) -> void:
 	if state == State.RUNNING:
 		_stats.record_destroyed(instance_id, category, airborne, elapsed_time)
+		# Quebrar no meio de um combo o mantém vivo (os pontos do objeto continuam só nas estatísticas).
+		_monitor.note_destruction()
 
 
 ## Estatísticas das mecânicas da missão (cabo, bomba), somadas só com a partida em andamento.
@@ -294,6 +296,7 @@ func _finish_session() -> void:
 	print("\nPousos limpos: %d\nPousos brutais: %d\nCapotamentos após salto: %d" % [result.clean_landings, result.brutal_landings, result.rollovers])
 	print("\nÁrvores derrubadas: %d\nCaixas atingidas: %d\nBarris atingidos: %d\nCones atingidos: %d\nProps únicos: %d" % [result.trees_broken, result.crates_hit, result.barrels_hit, result.cones_hit, result.props_hit])
 	print("Caixas destruídas: %d (maior sequência: %d)" % [result.crates_destroyed, result.best_destruction_chain])
+	print("\nDrifts: %d\nTempo em drift: %.2f s\nMaior drift: %.2f s\nDistância em drift: %.1f m\nPontos de drift: %d" % [result.drifts, result.drift_time, result.longest_drift, result.drift_distance, result.drift_points])
 	print("\nPontos de façanhas: %d\nPontos de árvores: %d\nPontos de props: %d\nPONTOS TOTAIS: %d\nEstrelas acumuladas: %d\n=======================================" % [result.points, result.tree_points, result.prop_points, result.total_points, result.stars])
 	_results_ui.present(result)
 	state = State.RESULTS

@@ -19,9 +19,10 @@ const DisplaySettings = preload("res://scripts/display_settings.gd")
 const StuntMonitor = preload("res://scripts/stunt_monitor.gd")
 const Playground = preload("res://scripts/serra_playground.gd")
 
-const SCHEMA: int = 3
-## Versão da demo gravada em cada sessão; mudar a cada compilação distribuída.
-const BUILD := "0.1.0-beta.1"
+const SCHEMA: int = 4
+## Versão da demo gravada em cada sessão; mudar a cada compilação distribuída. A da beta de 02/12/2026
+## foi "0.1.0-beta.1" (esquema 3); compilações de desenvolvimento do WP-10 em diante usam outro nome.
+const BUILD := "0.2.0-dev.wp10"
 ## Gravações falhas seguidas antes de desistir do registro.
 const STORAGE_LIMIT: int = 3
 const DEFAULT_ROOT := "user://telemetry"
@@ -103,7 +104,6 @@ var _rescues: int = 0
 var _was_pending: bool = false
 var _turbo_on: bool = false
 var _braking_on: bool = false
-var _drift_time: float = 0.0
 var _stuck: float = 0.0
 var _turned: float = 0.0
 var _collision_quiet: float = 0.0
@@ -208,7 +208,7 @@ func _new_summary(session_id: String, now: String) -> Dictionary:
 		"driving": {
 			"distance_m": 0.0, "max_speed_kmh": 0.0, "average_moving_kmh": 0.0, "moving_s": 0.0, "stopped_s": 0.0,
 			"reverse_s": 0.0, "turbo_s": 0.0, "turbo_uses": 0, "turbo_air_s": 0.0, "turbo_air_uses": 0, "handbrake_s": 0.0, "brake_s": 0.0, "brake_uses": 0,
-			"drift_s": 0.0, "drifts": 0, "water_s": 0.0,
+			"drift_s": 0.0, "drifts": 0, "water_s": 0.0,   # drift_s/drifts: do detector do monitor (esquema 4)
 			"surface_s": {"dirt": 0.0, "grass": 0.0, "rock": 0.0, "mud": 0.0, "water": 0.0, "air": 0.0},
 			"resets": 0, "rescues": 0, "auto_resets": 0, "collisions": 0, "hardest_collision_kmh": 0.0,
 			"stuck_episodes": 0, "overturned_episodes": 0,
@@ -219,7 +219,12 @@ func _new_summary(session_id: String, now: String) -> Dictionary:
 		"stunts": {"sequences": 0, "points": 0, "best_points": 0, "jumps": 0, "longest_jump_m": 0.0,
 			"longest_air_s": 0.0, "rotations": 0, "roll_rotations": 0, "pitch_rotations": 0, "spin_rotations": 0,
 			"rollover_sequences": 0, "landings": {"soft": 0, "firm": 0, "brutal": 0, "rollover": 0},
-			"best_combo": 0, "trees_broken": 0, "props_moved": {}},
+			"best_combo": 0, "best_level": 0, "trees_broken": 0, "props_moved": {}},
+		# Drift (esquema 4): tudo vem dos sinais do monitor de façanhas, sem detector próprio.
+		# "points" é a parte dos drifts nos combos (já com o multiplicador); "best_points" e o
+		# "points" dos eventos "drift_end" são pontos-base de um drift isolado.
+		"drift": {"count": 0, "time_s": 0.0, "longest_s": 0.0, "distance_m": 0.0, "points": 0,
+			"best_points": 0, "peak_angle_deg": 0.0, "milestones": 0, "in_combos": 0},
 		# Objetos quebrados e atingidos (por tipo) e uso de cada rampa.
 		"playground": {"destroyed": {}, "destroyed_airborne": 0, "hits": {}, "ramps": {},
 			"recoveries_after_jump": 0, "recoveries_after_impact": 0},
@@ -269,6 +274,9 @@ func _connect() -> void:
 	var monitor: Node = get_node_or_null("../StuntRewards/StuntMonitor")
 	if monitor != null:
 		monitor.stunt_landed.connect(_on_stunt)
+		monitor.drift_started.connect(_on_drift_started)
+		monitor.drift_ended.connect(_on_drift_ended)
+		monitor.level_reached.connect(_on_combo_level)
 	for source: Node in get_parent().find_children("*", "Node3D", true, false):
 		if source.has_signal("tree_broken"):
 			source.tree_broken.connect(_on_tree)
@@ -535,7 +543,6 @@ func _drive(delta: float, position_now: Vector3, velocity: Vector3, moved: float
 	var flat := Vector2(velocity.x, velocity.z)
 	var speed: float = flat.length()
 	var forward: float = velocity.dot(-_van.global_basis.z)
-	var side: float = velocity.dot(_van.global_basis.x)
 	var live: bool = _van.player_input_enabled
 	var throttle: float = Input.get_axis("reverse", "accelerate") if live else 0.0
 	var handbrake: bool = live and Input.is_action_pressed("handbrake")
@@ -567,15 +574,6 @@ func _drive(delta: float, position_now: Vector3, velocity: Vector3, moved: float
 		if not _braking_on:
 			data.brake_uses += 1
 	_braking_on = braking
-	if _van.ground_contacts >= 2 and speed > 6.0 and absf(side) > 3.5:
-		data.drift_s += delta
-		var before: float = _drift_time
-		_drift_time += delta
-		if before < 0.4 and _drift_time >= 0.4:
-			data.drifts += 1
-			_event("drift", {"pos": _round_vector(position_now), "speed_kmh": roundi(speed * 3.6)})
-	else:
-		_drift_time = 0.0
 	var surface: String = _surface()
 	data.surface_s[surface] += delta
 	if _van.in_water:
@@ -864,11 +862,62 @@ func _on_stunt(result: Variant) -> void:
 	if landing != null:
 		data.landings[landing] += 1
 	data.best_combo = maxi(data.best_combo, _whole(values.feats))
+	# Drifts do combo (campos adicionais do esquema 4; resultados antigos não os trazem).
+	var drift_count: int = _whole(_number(result, "drifts", "stunt")) if (result as Dictionary).has("drifts") else 0
+	var drift_share: int = _whole(_number(result, "drift_points", "stunt")) if (result as Dictionary).has("drift_points") else 0
+	summary.drift.points += drift_share
+	summary.drift.in_combos += int(drift_count > 0)
 	_event("stunt", {"pos": _round_vector(_van.global_position), "points": values.points, "feats": values.feats,
 		"jumps": values.jumps, "longest_jump_m": snappedf(_real(values.longest_jump), 0.1),
 		"air_s": snappedf(_real(values.air_time), 0.01), "pitch": values.pitch_rotations, "roll": values.roll_rotations,
 		"spin": values.spin_rotations, "landing": landing, "end_reason": _text(result, "end_reason", "stunt"),
-		"stars": values.stars})
+		"stars": values.stars, "drifts": drift_count, "drift_points": drift_share,
+		"level": _whole(_number(result, "level", "stunt")) if (result as Dictionary).has("level") else 0})
+
+
+## Drift confirmado pelo monitor de façanhas (o mesmo que pontua): início do drift.
+func _on_drift_started() -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	summary.driving.drifts += 1
+	summary.drift.count += 1
+	var speed: float = Vector2(_van.linear_velocity.x, _van.linear_velocity.z).length()
+	_event("drift", {"pos": _round_vector(_van.global_position), "speed_kmh": roundi(speed * 3.6)})
+
+
+## Fim do drift: duração, distância, ângulo máximo e pontos-base. Uma linha por drift, nunca por quadro.
+func _on_drift_ended(result: Variant) -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	if not result is Dictionary:
+		_data_issue("drift", "result", result)
+		return
+	var duration: float = _real(_number(result, "duration", "drift"))
+	var distance: float = _real(_number(result, "distance", "drift"))
+	var points: int = _whole(_number(result, "points", "drift"))
+	var angle: float = _real(_number(result, "peak_angle", "drift"))
+	var data: Dictionary = summary.drift
+	data.time_s += duration
+	summary.driving.drift_s += duration
+	data.longest_s = maxf(data.longest_s, duration)
+	data.distance_m += distance
+	data.best_points = maxi(data.best_points, points)
+	data.peak_angle_deg = maxf(data.peak_angle_deg, angle)
+	data.milestones += _whole(_number(result, "milestones", "drift"))
+	_event("drift_end", {"pos": _round_vector(_van.global_position), "duration_s": snappedf(duration, 0.01),
+		"points": points, "distance_m": snappedf(distance, 0.1), "peak_angle_deg": snappedf(angle, 0.1),
+		"avg_kmh": roundi(_real(_number(result, "average_speed", "drift")))})
+
+
+## O combo atual cruzou um limite de intensidade (1, 2 ou 3).
+func _on_combo_level(level: Variant) -> void:
+	if not _counting() or _controller.state != SessionController.State.RUNNING:
+		return
+	if not level is int:
+		_data_issue("combo", "level", level)
+		return
+	summary.stunts.best_level = maxi(summary.stunts.best_level, level)
+	_event("combo_level", {"level": level})
 
 
 ## Sinal tree_broken(index, impact_speed) das interações com a mata.
@@ -1132,6 +1181,9 @@ func _update_summary() -> void:
 		for key: String in group:
 			group[key] = snappedf(group[key], 0.01)
 	summary.exploration.max_distance_from_start_m = snappedf(summary.exploration.max_distance_from_start_m, 0.1)
+	for key: String in ["time_s", "longest_s", "peak_angle_deg"]:
+		summary.drift[key] = snappedf(summary.drift[key], 0.01)
+	summary.drift.distance_m = snappedf(summary.drift.distance_m, 0.1)
 	var performance: Dictionary = _frame_stats(_total, _total_time, _total_max)
 	performance["spikes"] = _spikes
 	summary.performance = performance
@@ -1166,6 +1218,9 @@ func _append_csv() -> void:
 		["gpu", summary.system.gpu], ["errors", summary.errors.get("total", 0)],
 		["turbo_air_s", driving.turbo_air_s], ["turbo_air_uses", driving.turbo_air_uses], ["ramp_jumps", ramp_jumps],
 		["crates_destroyed", play.destroyed.get("crate", 0)], ["barrels_hit", play.hits.get("barrel", 0)],
+		["drifts", summary.drift.count], ["drift_s", summary.drift.time_s], ["longest_drift_s", summary.drift.longest_s],
+		["drift_m", summary.drift.distance_m], ["drift_points", summary.drift.points],
+		["best_combo", stunts.best_combo], ["best_combo_level", stunts.best_level],
 	]
 	var header := PackedStringArray()
 	var row := PackedStringArray()

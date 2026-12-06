@@ -3,7 +3,6 @@ extends Control
 ## sombreado suave por trás. Só apresentação: não consulta entradas nem escreve na van.
 
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
-const KeyChip = preload("res://scripts/ui/key_chip.gd")
 
 enum Turbo { READY, ACTIVE, RECHARGING, BLOCKED }
 
@@ -19,8 +18,6 @@ var _mode: Turbo = Turbo.READY
 var _time: float = 0.0
 ## Instante do último acionamento, para o brilho de arranque.
 var _kick: float = 0.0
-var _hint: HBoxContainer
-var _hint_gamepad: bool = false
 var _shade: TextureRect
 
 
@@ -53,21 +50,6 @@ func set_turbo(ratio: float, mode: Turbo) -> void:
 	_energy = ratio
 	_mode = mode
 	queue_redraw()
-
-
-## Lembrete contextual do botão do turbo, mostrado só no começo.
-func set_hint(shown: bool, gamepad: bool) -> void:
-	if _hint != null and (not shown or gamepad != _hint_gamepad):
-		_hint.queue_free()
-		_hint = null
-	if shown and _hint == null:
-		_hint_gamepad = gamepad
-		_hint = KeyChip.for_action(&"turbo", gamepad, 32.0)
-		_hint.add_child(ArcadeUi.make_label("turbo", 24, ArcadeUi.CREAM, ArcadeUi.STRONG))
-		_hint.alignment = BoxContainer.ALIGNMENT_END
-		_hint.position = Vector2(GAUGE.end.x - 220.0, GAUGE.end.y + 12.0)
-		_hint.size = Vector2(220.0, 34.0)
-		add_child(_hint)
 
 
 func _process(delta: float) -> void:

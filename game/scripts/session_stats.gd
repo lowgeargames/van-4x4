@@ -26,6 +26,8 @@ var _data: Dictionary = {
 	"turbo_time": 0.0, "recoveries": 0, "best_sequence_points": 0, "best_sequence_feats": 0,
 	"tow_connections": 0, "tow_distance": 0.0, "relief_bursts": 0,
 	"crates_destroyed": 0, "best_destruction_chain": 0,
+	# Drifts (WP-10): vêm dos resultados do monitor, sem contagem própria.
+	"drifts": 0, "drift_time": 0.0, "longest_drift": 0.0, "drift_distance": 0.0, "drift_points": 0,
 }
 var _destroyed: Dictionary = {}
 var _chain: int = 0
@@ -123,6 +125,12 @@ func record_stunt(result: Dictionary) -> void:
 	_data.roll_rotations += result.roll_rotations
 	_data.spin_rotations += result.spin_rotations
 	_data.rotations += result.rotations
+	# Resultados sem campos de drift (testes antigos, outras fontes) simplesmente não somam nada.
+	_data.drifts += int(result.get("drifts", 0))
+	_data.drift_time += float(result.get("drift_time", 0.0))
+	_data.longest_drift = maxf(_data.longest_drift, float(result.get("longest_drift", 0.0)))
+	_data.drift_distance += float(result.get("drift_distance", 0.0))
+	_data.drift_points += int(result.get("drift_points", 0))
 	match result.landing:
 		StuntMonitor.Landing.CLEAN: _data.clean_landings += 1
 		StuntMonitor.Landing.BRUTAL: _data.brutal_landings += 1

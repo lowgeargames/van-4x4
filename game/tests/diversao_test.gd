@@ -342,8 +342,8 @@ func _check_recorded() -> void:
 	_check("crates_destroyed" in cards and "barrels_hit" in cards and "prop_points" in cards and not "props_hit" in cards, "tela de resultado: %s" % str(cards))
 	await _frames(20)
 	var stored: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("session.json")))
-	_check(stored is Dictionary and stored.get("status") == "completed" and int(stored.get("schema", 0)) == 3
-		and int(stored.results.crates_destroyed) == results.crates_destroyed, "resumo gravado com o esquema 3")
+	_check(stored is Dictionary and stored.get("status") == "completed" and int(stored.get("schema", 0)) == 4
+		and int(stored.results.crates_destroyed) == results.crates_destroyed, "resumo gravado com o esquema 4")
 	var lines: PackedStringArray = FileAccess.get_file_as_string(ROOT.path_join("sessions.csv")).split("\n", false)
 	_check(lines.size() == 2 and lines[0].contains("crates_destroyed") and lines[0].split(",").size() == lines[1].split(",").size(), "CSV com as colunas novas")
 
