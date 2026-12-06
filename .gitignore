@@ -41,6 +41,8 @@ Desktop.ini
 *.apk
 *.aab
 *.x86_64
+Van4x4-v*.zip
+/Van4x4-Beta/
 
 # Dados locais de playtest copiados do computador de quem jogou (docs/TELEMETRIA.md): não vão para o Git
 /telemetry/

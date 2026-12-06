@@ -25,6 +25,10 @@ godot --headless --path game --script res://tests/smoke_test.gd
 
 Confira também o log por `ERROR`, `SCRIPT ERROR` e `WARNING`. Os testes não substituem o playtest humano. As regras do repositório e o estado atual estão em `AGENTS.md` e `docs/DEMO_STATUS.md`.
 
+## Release
+
+A versão atual é a `0.1.0-beta.1` (`config/version` em `game/project.godot`). Os pacotes portáveis para Windows e Linux (sem a Godot, offline) saem de `tools/release/build_release.ps1`; presets, filtro de exportação e validação em [docs/EXPORTACAO.md](docs/EXPORTACAO.md). Executáveis e ZIPs não entram no Git.
+
 ## Documentação
 
 - [Game Design Document (GDD)](docs/gdd/index.html)

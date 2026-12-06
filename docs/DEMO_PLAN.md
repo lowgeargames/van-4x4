@@ -227,6 +227,12 @@ Sem funcionalidades novas: consolidar o jogo aprovado para a distribuição da d
 
 **Estado:** auditoria concluída e correções seguras aplicadas; **aguarda a revisão das recomendações**. [Handoff](DEMO_STATUS.md#handoff-do-wp-08b).
 
+### WP-09 — Release candidate `0.1.0-beta.1` para o playtest · P0 · 02/12
+
+Funcionalidades congeladas. Presets Windows e Linux de release com o filtro validado no WP-08B, versão `0.1.0-beta.1` (projeto, executável, telemetria), pacotes portáveis e offline na pasta `Van4x4-Beta`, validação do executável Windows, 15 reinícios seguidos, telemetria na build, licenças. Processo reproduzível em `tools/release/build_release.ps1` e [EXPORTACAO.md](EXPORTACAO.md).
+
+**Estado:** builds geradas e validadas até onde a automação alcança; **aguarda a validação humana** (PC principal, notebook Acer, Ubuntu e controle Xbox). [Handoff](DEMO_STATUS.md#handoff-do-wp-09).
+
 ### WP-08 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 
 Era o WP-06 do plano original (as regras que citam "WP-06" para GDD/TDD se referem a este pacote).

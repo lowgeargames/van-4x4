@@ -37,6 +37,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **01/12/2026 · Responsável:** WP-08A aprovado no playtest e commitado (`36fbb32`).
 - **01/12/2026 · Claude Code local · WP-08C (duas capturas promocionais, 3840×2160) entregues fora do repositório; nada no Git mudou.**
 - **01/12/2026 · Claude Code local · WP-08B (auditoria geral, limpeza e otimização) concluído: correções seguras aplicadas, recomendações aguardam a revisão do responsável; sem commit.** [Handoff do WP-08B](#handoff-do-wp-08b)
+- **02/12/2026 · Responsável:** WP-08B aprovado, commitado e publicado (`5087ca9`).
+- **02/12/2026 · Claude Code local · WP-09 (release `0.1.0-beta.1`: presets Windows e Linux, pacotes em `Van4x4-Beta`) executado; executável Windows validado por automação; aguarda a validação humana; sem commit.** [Handoff do WP-09](#handoff-do-wp-09)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -62,7 +64,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-06.1 abertura e exibição | Aprovado e commitado (`e84c198`). Ruído da oficina, apresentação da van, tela cheia e Exibição. |
 | WP-07 gameplay e telemetria | Aprovado no playtest, com o hotfix, e commitado (`ab87902`). Cabo de reboque, baia travada, pressurização na captação e registro local de playtest. |
 | WP-08A diversão pelo caminho | Aprovado no playtest e commitado (`36fbb32`). Turbo no ar, seis rampas, caixas destrutíveis, barris e cones; resultado e telemetria. |
-| WP-08B auditoria e limpeza | **Auditoria concluída, correções seguras aplicadas; aguarda a revisão das recomendações; sem commit.** Nenhuma mudança de jogo. |
+| WP-08B auditoria e limpeza | Aprovado e commitado (`5087ca9`). Nenhuma mudança de jogo. |
+| WP-09 release `0.1.0-beta.1` | **Builds Windows e Linux geradas; Windows validado por automação; aguarda a validação humana; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -1843,3 +1846,56 @@ Nada mais foi alterado: não havia duplicatas (nenhum arquivo igual acima de 2 K
 ### Interrupção por queda de energia (01/12)
 
 O computador desligou durante este pacote. Conferido na retomada: HEAD `36fbb32` intacto, `git fsck` sem erro (só objetos soltos sem uso), nenhum `.lock`, nenhum processo da Godot, nenhum arquivo versionado vazio nem com bytes nulos, cache `game/.godot` sem arquivo vazio. As alterações listadas acima estavam completas. As medições e testes já feitos não foram repetidos: nada que eles usaram mudou depois deles (só documentação).
+
+## Handoff do WP-09
+
+**02/12/2026 · Claude Code local (Windows, Godot 4.7.2).** HEAD inicial `5087ca9`, branch `feat/demo-world-redesign`, árvore limpa. Nenhuma regra de jogo, física, arte, áudio, menu, HUD ou missão mudou. Detalhes técnicos, filtro e medições em [EXPORTACAO.md](EXPORTACAO.md).
+
+### O que mudou no repositório
+
+| Arquivo | Mudança |
+|---|---|
+| `game/export_presets.cfg` | Preset Windows (release, `all_resources`, filtro validado, metadados `0.1.0-beta.1`) e preset novo `Linux x86_64` (release, mesmo filtro) |
+| `game/project.godot` | `config/version="0.1.0-beta.1"` |
+| `game/scripts/telemetry/playtest_probe.gd` | `BUILD = "0.1.0-beta.1"` (esquema 3 mantido) |
+| `tools/release/build_release.ps1`, `tools/release/textos.ps1` | Geração reproduzível dos pacotes (veja EXPORTACAO.md) |
+| `docs/EXPORTACAO.md`, `docs/TELEMETRIA.md`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `README.md` | Documentação da release |
+
+Nenhuma correção de código de jogo foi necessária: o executável abriu, jogou, reiniciou e fechou sem erro.
+
+### Entrega (fora do Git)
+
+`Área de Trabalho\Van4x4-Beta\`: `Van4x4-v0.1.0-beta.1-Windows-x64.zip` (60,6 MiB), `Van4x4-v0.1.0-beta.1-Linux-x86_64.zip` (51,4 MiB), `LEIA-ME.txt`, `SHA256SUMS.txt`, `telemetria-playtest\` (vazia) e `Van4x4-Windows-extraido\` (cópia pronta para abrir). Executável Windows 104,1 MiB + `.pck` 27,7 MiB; executável Linux 70,1 MiB + o mesmo `.pck`.
+
+### Modelos de exportação
+
+Baixados do repositório oficial `godotengine/godot-builds` (4.7.2-stable), SHA-512 conferido com o arquivo oficial; instalados só Linux release/debug x86_64 e `version.txt`. O modelo Windows já instalado é idêntico ao oficial.
+
+### Licenças (resposta objetiva)
+
+- **Arquivos envolvidos (Pixabay):** `audio/turbo/{activate_1,activate_2,roar}.wav` (mistura de nitro, foguete e lança-chamas do Pixabay) e `audio/engine/v8_*_on/off.wav` (8 loops de motor feitos de grãos do Mustang 1985 do Pixabay com síntese). Já no histórico do Git, fora da build: `tools/audio/source_recordings/ford-mustang-engine-1985.mp3` (original do Pixabay) e `audio/sfx/v8_idle_loop.wav`.
+- **Estão na build?** Os 11 derivados, sim, em formato importado e já misturado dentro do `.pck`. O MP3 original e o `v8_idle_loop.wav` não.
+- **Condições conhecidas** (leitura dos termos pelo projeto, não parecer jurídico): o Pixabay permite usar e adaptar em um jogo, mas proíbe distribuir o conteúdo isolado; originais CC0 correspondentes existem no Freesound para o Mustang, o nitro e o foguete (o lança-chamas não tem versão CC0).
+- **Impedimento concreto para distribuir esta beta a colegas e à disciplina?** Nenhum encontrado. O risco que o projeto registrou está no repositório público (original e `v8_idle_loop.wav` isolados), não no pacote.
+- **Situação:** **continua pendente**; não foi resolvida nem substituída. Antes de qualquer distribuição pública (loja, site), trocar pelas versões CC0.
+- **Outras atribuições:** Swimming pool splash (CC BY 4.0) e Ford V8 5.0 (CC BY 3.0) são atribuição obrigatória e estão na tela Créditos e em `LICENCAS/`. Quaternius, Kenney e Poly Haven são CC0; as fontes são SIL OFL 1.1.
+- **A confirmar pelo responsável:** o README do terreno diz que a textura `ground_detail.png` foi gerada com uma ferramenta de imagem (IA); confirmar que os termos da ferramenta permitem a distribuição.
+
+### Controles (por análise)
+
+`project.godot` e a interface concordam: W/RT acelera, S/LT freia e dá ré, A/D e analógico esquerdo dirigem, Shift/A turbo, Espaço/B freio de mão, E/X cabo, bomba e instalar, R/Y reposicionar, Esc/Start pausa; menus por direcional, A confirma, B volta. Verificado só por código e por `ui_test`; **controle físico não testado**.
+
+### Limitações e pendências
+
+- Não validados no executável: missão completa, reboque, bomba, rampas e resultados reais (só pelos testes lidos do `.pck`); Exibição (modo, resolução, monitor, V-Sync, FPS, persistência, reversão); registro desligado; controle; Acer; Linux.
+- Linux: exportado e conferido na estrutura (ELF x86-64, glibc 2.28+, bibliotecas do sistema, permissões no ZIP, `iniciar.sh`); **não executado**.
+- A tela de preparo leva 15 a 26 s na primeira vez neste computador e a roda pode parar (primeiro desenho; categoria C do WP-08B).
+- Na lista de opções, 50% de escala 3D não existe: a Exibição oferece 720p e a nativa; para hardware modesto a escada é nativa → 3D em 1280 × 720 → janela 1280 × 720.
+- O executável usa o ícone padrão da Godot e não é assinado (o SmartScreen pode avisar).
+- Durante a validação, uma tentativa de automatizar a tela Exibição deixou o foco sair do jogo e as teclas simuladas (setas, Enter, Esc, W, Shift) foram para outra janela do computador do responsável; as capturas dessa tentativa foram apagadas e nada foi aproveitado.
+
+### Commits sugeridos
+
+1. `build(release): add Windows and Linux export presets for 0.1.0-beta.1` — `game/export_presets.cfg`, `game/project.godot`, `game/scripts/telemetry/playtest_probe.gd`
+2. `build(release): add reproducible packaging script` — `tools/release/`
+3. `docs(release): document the beta release and validation` — `docs/`, `README.md`

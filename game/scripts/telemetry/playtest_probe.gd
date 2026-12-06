@@ -21,7 +21,7 @@ const Playground = preload("res://scripts/serra_playground.gd")
 
 const SCHEMA: int = 3
 ## Versão da demo gravada em cada sessão; mudar a cada compilação distribuída.
-const BUILD := "demo-0.1-wp08a"
+const BUILD := "0.1.0-beta.1"
 ## Gravações falhas seguidas antes de desistir do registro.
 const STORAGE_LIMIT: int = 3
 const DEFAULT_ROOT := "user://telemetry"

@@ -1,6 +1,6 @@
 # Telemetria local de playtest
 
-Registro do que acontece nas partidas do plantão, para analisar os playtests. Implementada no WP-07 (`game/scripts/telemetry/`). **Esquema: 3** (compilação `demo-0.1-wp08a`). Mudou um campo, aumente `SCHEMA` em `playtest_probe.gd` e atualize este documento. A versão da compilação fica em `BUILD`, no mesmo arquivo.
+Registro do que acontece nas partidas do plantão, para analisar os playtests. Implementada no WP-07 (`game/scripts/telemetry/`). **Esquema: 3**, versão da compilação `0.1.0-beta.1` (campo `build`; antes da beta, `demo-0.1-wp07.1` e `demo-0.1-wp08a`). Mudou um campo, aumente `SCHEMA` em `playtest_probe.gd` e atualize este documento. A versão da compilação fica em `BUILD`, no mesmo arquivo.
 
 O esquema 1 (`demo-0.1-wp07`) interrompia o jogo ao fim da primeira façanha; as sessões dele ficam `incomplete`. No esquema 2, `stunts.rollovers` deu lugar a `roll_rotations`, `rollover_sequences` e `landings`, o evento `stunt` grava o pouso por nome e surgiu `data_issues`.
 
@@ -28,13 +28,23 @@ O esquema 3 (WP-08A) só **acrescenta**: nenhum campo do esquema 2 mudou de nome
 %APPDATA%\Godot\app_userdata\Van 4x4\telemetry\
 ```
 
+No Linux, pela regra de pastas de dados da Godot (`$XDG_DATA_HOME` ou, sem ela, `~/.local/share`):
+
+```
+~/.local/share/godot/app_userdata/Van 4x4/telemetry/
+```
+
+O Windows foi **confirmado na build exportada**: com a pasta de dados redirecionada, o jogo criou `Godot\app_userdata\Van 4x4\telemetry` dentro dela, e o `settings.cfg`, os `logs` e o `shader_cache` ficam ao lado. O caminho do Linux vem da regra da engine e **não foi testado em Linux**. O nome da pasta (`Van 4x4`) vem de `config/name` em `game/project.godot`: mudá-lo muda o caminho.
+
 Para abrir no Explorador, cole o caminho acima na barra de endereço. Para copiar para a área de trabalho, num PowerShell (troque `pc1` por um rótulo do computador):
 
 ```powershell
 Copy-Item -Recurse "$env:APPDATA\Godot\app_userdata\Van 4x4\telemetry" "$env:USERPROFILE\Desktop\telemetry-pc1"
 ```
 
-Para zerar antes de um playtest, feche o jogo e apague a pasta `telemetry`. Nada dela vai para o Git.
+Para zerar antes de um playtest, feche o jogo e apague a pasta `telemetry`. Nada dela vai para o Git, e os pacotes distribuídos não levam nenhum arquivo de telemetria.
+
+**Coleta no playtest da beta:** em cada computador, copie a pasta `telemetry` inteira para `telemetria-playtest\<rótulo>` (comandos no `LEIA-ME.txt` da distribuição). Na análise, as partidas humanas têm `source.release = true`, `source.editor = false`, `source.automated = false` e `build = "0.1.0-beta.1"`; sessões de desenvolvimento ou de testes automáticos não trazem essa combinação. Os testes de exportação deste pacote rodaram com a pasta de dados redirecionada (`APPDATA`), sem tocar nas sessões humanas.
 
 ## Ligar e desligar
 
