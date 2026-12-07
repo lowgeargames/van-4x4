@@ -38,6 +38,14 @@ func _find_ambience() -> void:
 	ambience = get_tree().current_scene.get_node_or_null("SomDaSerra") if ambience == null else ambience
 	if ambience != null:
 		ambience.set_place_sound("Captacao", "ambience/pump_broken.wav")
+		# O repetidor está sem energia: mudo até a conexão.
+		ambience.set_place_enabled("Repetidor", false)
+
+
+## Energia de volta: o repetidor volta a soar.
+func restore_repeater() -> void:
+	if ambience != null:
+		ambience.set_place_enabled("Repetidor", true)
 
 
 func _process(delta: float) -> void:

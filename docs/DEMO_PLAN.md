@@ -280,19 +280,30 @@ Câmera lenta cinematográfica em saltos extraordinários, se houver tempo e via
 - Carretinha geradora própria (modelo procedural, 320 kg, quatro rodas, corpo rígido), atolada dentro do pântano e rebocada pelo mesmo guincho do pátio (E / X). Disponível na exploração livre (`serra_exploration.tscn`, F6).
 - Ainda sem missão: a integração com a campanha é o próximo pacote.
 - **Estado:** aprovado no playtest de 07/12/2026. [Handoff](DEMO_STATUS.md#handoff-do-wp-12a).
-- **WP-12A.1 — engate traseiro (07/12):** engate sob o para-choque e cinta saindo dele; implementado, aguarda conferência. [Handoff](DEMO_STATUS.md#handoff-do-wp-12a1).
+- **WP-12A.1 — engate traseiro (07/12):** engate sob o para-choque e cinta saindo dele; aprovado e commitado com o WP-12A (`1998aa9`). [Handoff](DEMO_STATUS.md#handoff-do-wp-12a1).
 
 ### Melhorias nas missões existentes · P0 (antes chamado de WP-12A)
 
 Diagnóstico interativo do repetidor; painel de manutenção com sinalização luminosa; breve sequência mostrando o pátio, a caçamba e o módulo; melhores pontos de aprisionamento físico na área do guincho; câmera dedicada ao puzzle da captação, independente da orientação da van; feedback visual de funcionamento dos equipamentos reparados.
 
-### WP-12B — Resgate e encerramento · P0
+### WP-12B — Resgate do gerador e energia do repetidor · P0 · 07/12
 
-Campanha em torno da carretinha geradora do WP-12A: buscar o gerador atolado no pântano e rebocá-lo até o repetidor, seguindo pelas demais tarefas até o encerramento com apresentação final e tela de resultados.
+- Redefinido pelo responsável. A campanha passa a ter quatro etapas numa sequência só: (1) tirar o gerador do atoleiro; (2) levá-lo ao repetidor e restabelecer a energia; (3) buscar o módulo no pátio; (4) instalá-lo na captação.
+- Repetidor refeito como central de telecomunicações e monitoramento, com área de instalação do gerador, puzzle de conexão elétrica e sequência em câmeras reais mostrando a central ligando e a falha de água.
+- As etapas 3 e 4 mantêm a implementação anterior.
+- **Estado:** implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-12b).
 
-### WP-12C — Música e dicas · P0
+### WP-12C — Pátio industrial · P0
 
-Trilha instrumental de rock vintage com licença adequada, volume de música independente e sistema reutilizável de pop-ups suaves para dicas de gameplay e instruções das missões.
+Reformulação da etapa do pátio (nova numeração do responsável, 07/12).
+
+### WP-12D — Captação · P0
+
+Reformulação da etapa da captação.
+
+### Encerramento, música e dicas · P0
+
+Apresentação final e tela de encerramento; trilha instrumental de rock vintage com licença adequada, volume de música independente e pop-ups suaves reutilizáveis para dicas e instruções.
 
 ### WP-13 — Otimização e escalabilidade gráfica · P0
 

@@ -1,9 +1,9 @@
 extends Node
-## Plantão da Serra — Água de volta (WP-03E, ampliado no WP-07). Três etapas sobre os PontoServico
-## das instalações: diagnóstico no repetidor; no pátio, tirar com o cabo a caçamba que trava a baia e
-## pegar o módulo; na captação, instalar e pressurizar a linha com o motor da van. Entrega a ordem ao
-## SessionController, comanda a resposta do mundo e informa ao HUD o objetivo, o destino e a ação.
-## Estado, entrada, motor e relatório continuam com o controlador.
+## Plantão da Serra — Água de volta (WP-03E, ampliado no WP-07 e no WP-12B). Quatro etapas: tirar o
+## gerador do pântano; levá-lo ao repetidor, instalar e religar a energia; no pátio, tirar com o cabo a
+## caçamba que trava a baia e pegar o módulo; na captação, instalar e pressurizar a linha com o motor da
+## van. Entrega a ordem ao SessionController, comanda a resposta do mundo e informa ao HUD o objetivo, o
+## destino e a ação. Estado, entrada, motor e relatório continuam com o controlador.
 
 ## Confirmação ou dica passageira para o HUD.
 signal message_posted(text: String, seconds: float)
@@ -20,10 +20,16 @@ const Load = preload("res://scripts/tow/tow_load.gd")
 const Pump = preload("res://scripts/pump_challenge.gd")
 const InputDevice = preload("res://scripts/ui/input_device.gd")
 const VanController = preload("res://scripts/van_controller.gd")
+const Trailer = preload("res://scripts/tow/trailer.gd")
+const Sequence = preload("res://scripts/repeater_sequence.gd")
+const RepeaterSite = preload("res://scripts/serra_repeater_site.gd")
+const Swamp = preload("res://scripts/serra_swamp.gd")
 
 ## Ordem do atendimento; a ordem do grupo de marcadores não importa.
-const ORDER: Array[String] = ["repetidor", "patio", "captacao"]
-const BRIEFING := "Chamado: o abastecimento de água parou."
+const ORDER: Array[String] = ["gerador", "energia", "patio", "captacao"]
+## Marcadores das instalações e o equipamento que cada um deve ter.
+const MARKERS := {"repetidor": "QuadroTransmissao", "patio": "GeradorPatio", "captacao": "BombaPrincipal"}
+const BRIEFING := "Sem energia no repetidor. Busque o gerador no pântano."
 const FINAL_MESSAGE := "Abastecimento restabelecido"
 const CONFIRMATION_TIME: float = 3.5
 const HINT_TIME: float = 6.0
@@ -36,12 +42,28 @@ const SLACK_HINT_TIME: float = 3.0
 const ENGAGE_DELAY: float = 1.1
 ## Comandando sem sair do lugar por este tempo: lembrar de como se soltar.
 const STUCK_HINT_TIME: float = 4.0
+## Entrega do gerador: folga lateral e ao longo da vaga, velocidade, alinhamento (cosseno) e o tempo
+## assentado antes do encaixe, que o leva os últimos centímetros.
+const INSTALL_ACROSS: float = 1.9
+const INSTALL_ALONG: float = 3.0
+const INSTALL_SPEED: float = 1.2
+const INSTALL_FACING: float = 0.64
+const INSTALL_HOLD: float = 0.5
+const SEAT_TIME: float = 0.9
+## Distância do quadro (ou do gerador) em que dá para conectar a alimentação.
+const CONNECT_REACH: float = 9.0
+const CONNECT_SPEED: float = 2.0
 
 const STAGES := {
-	"repetidor": {
-		"equipment": "QuadroTransmissao", "marker_height": 5.0,
-		"objective": "Vá até o repetidor",
-		"done": "Falta um módulo na captação. Há um reserva no pátio.",
+	"gerador": {
+		"marker_height": 3.2,
+		"objective": "Busque o gerador no pântano",
+		"done": "Gerador livre. Agora, ao repetidor.",
+	},
+	"energia": {
+		"marker_height": 4.0,
+		"objective": "Leve o gerador ao repetidor",
+		"done": "Energia de volta. Há um módulo reserva no pátio.",
 	},
 	"patio": {
 		"equipment": "GeradorPatio", "marker_height": 4.2,
@@ -65,6 +87,11 @@ var effects: Effects
 var bay: Bay
 var cable: Cable
 var pump: Pump
+var site: Node3D
+var generator: Trailer
+var sequence: Sequence
+## O gerador já está na vaga (permanente até o fim da partida).
+var installed: bool = false
 
 var _current: String = ""
 var _stage_started: float = 0.0
@@ -77,6 +104,10 @@ var _tow_attaches: int = 0
 var _path_reported: bool = false
 var _stuck: float = 0.0
 var _stuck_from := Vector3.ZERO
+var _towed: Load
+var _settle: float = 0.0
+var _boggy: float = 0.0
+var _audio: Audio
 
 @onready var _controller: SessionController = get_node_or_null(controller_path) as SessionController
 @onready var _van: VanController = get_node_or_null(van_path) as VanController
@@ -96,7 +127,13 @@ func _ready() -> void:
 	for id in ORDER:
 		var point: Point = _create_point(id)
 		add_child(point)
-		point.global_position = bay.service_position() if id == "patio" else (markers[id] as Node3D).global_position
+		match id:
+			"gerador":
+				point.global_position = Vector3(Swamp.TRAILER_SPOT.x, 0.0, Swamp.TRAILER_SPOT.y)
+			"patio":
+				point.global_position = bay.service_position()
+			_:
+				point.global_position = (markers["repetidor" if id == "energia" else id] as Node3D).global_position
 		points[id] = point
 		point.repair_completed.connect(_on_completed.bind(id))
 		paths.append(NodePath("../%s/%s" % [name, point.name]))
@@ -105,20 +142,28 @@ func _ready() -> void:
 	# O controlador ainda não passou pelo _ready: recebe a sequência antes de validá-la.
 	_controller.repair_objective_paths = paths
 	_controller.objective_changed.connect(_on_objective_changed)
-	var audio := Audio.new()
-	audio.name = "Sons"
-	audio.mission = self
-	audio.controller = _controller
-	add_child(audio)
+	_audio = Audio.new()
+	_audio.name = "Sons"
+	_audio.mission = self
+	_audio.controller = _controller
+	add_child(_audio)
 	set_physics_process(true)
 
 
-# Peças do mundo: lâmpada e carga (efeitos), a baia do pátio, o cabo e a bomba da captação.
+# Peças do mundo: carga do teto, as cenas do repetidor, a baia do pátio, o cabo e a bomba.
 func _build_world(markers: Dictionary) -> void:
 	effects = Effects.new()
 	effects.name = "Efeitos"
 	add_child(effects)
-	effects.build((markers.repetidor as Node3D).global_position, _van)
+	effects.build(_van)
+	site = (markers.repetidor as Node3D).get_parent() as Node3D
+	sequence = Sequence.new()
+	sequence.name = "Cenas"
+	sequence.setup(site, _van, _controller, ((markers.patio as Node3D).get_parent() as Node3D).global_position,
+		((markers.captacao as Node3D).get_parent() as Node3D).global_position)
+	add_child(sequence)
+	sequence.connected.connect(func() -> void: _log("power_connected"))
+	sequence.finished.connect(_on_powered)
 	bay = Bay.new()
 	bay.name = "Baia"
 	bay.setup(_van)
@@ -147,14 +192,14 @@ func _build_world(markers: Dictionary) -> void:
 	pump.completed.connect(_on_pump_completed)
 	var warmup: Node = get_node_or_null(warmup_path)
 	if warmup != null:
-		var shown: Array[GeometryInstance3D] = [effects.get_warmup_node(), cable.get_warmup_node()]
+		var shown: Array[GeometryInstance3D] = [cable.get_warmup_node()]
 		shown.append_array(bay.get_warmup_nodes())
 		shown.append_array(pump.get_warmup_nodes())
 		for node: GeometryInstance3D in shown:
 			warmup.preview_paths.append(warmup.get_path_to(node))
 
 
-## Exatamente um marcador para cada serviço, com o equipamento esperado; senão, vazio.
+## Exatamente um marcador para cada instalação, com o equipamento esperado; senão, vazio.
 func _resolve_markers() -> Dictionary:
 	var found: Dictionary = {}
 	var scene: Node = get_parent()
@@ -162,12 +207,12 @@ func _resolve_markers() -> Dictionary:
 		if not scene.is_ancestor_of(marker):
 			continue
 		var id: String = marker.get_meta("servico", "")
-		if not STAGES.has(id) or found.has(id) or marker.get_meta("equipamento", "") != STAGES[id].equipment:
+		if not MARKERS.has(id) or found.has(id) or marker.get_meta("equipamento", "") != MARKERS[id]:
 			push_error("PlantaoMission: ponto de serviço inesperado ou repetido: %s (%s)" % [marker.get_path(), id])
 			return {}
 		found[id] = marker
-	if found.size() != ORDER.size():
-		push_error("PlantaoMission: esperados %d pontos de serviço, encontrados %d." % [ORDER.size(), found.size()])
+	if found.size() != MARKERS.size():
+		push_error("PlantaoMission: esperados %d pontos de serviço, encontrados %d." % [MARKERS.size(), found.size()])
 		return {}
 	return found
 
@@ -177,13 +222,15 @@ func _create_point(id: String) -> Point:
 	point.name = id.capitalize()
 	point.van_path = NodePath("../../" + String(_van.name))
 	match id:
-		"repetidor":
-			# Só o acesso pelo portão, alinhado à cerca: da beira da estrada até o quadro, de um
-			# poste ao outro. Pelo lado de fora da cerca não há como entrar no volume.
-			point.kind = Point.Kind.PASS
-			point.half_extents = Vector2(4.6, 4.5)
-			point.zone_yaw = deg_to_rad(-15.0)
-			point.zone_offset = Vector3(0.8, 0.0, 0.6)
+		"gerador":
+			# Concluída pela própria missão, quando o gerador sai do atoleiro.
+			point.kind = Point.Kind.EVENT
+			point.radius = 8.0
+		"energia":
+			# Concluída ao fim da cena do repetidor; o volume é a vaga (só para registro).
+			point.kind = Point.Kind.EVENT
+			point.half_extents = Vector2(RepeaterSite.BAY_HALF.y, RepeaterSite.BAY_HALF.x)
+			point.zone_yaw = -RepeaterSite.BAY_FORWARD.angle()
 		"patio":
 			# Só o interior da baia: de fora dos muros não há como entrar no volume.
 			point.kind = Point.Kind.STOP
@@ -216,6 +263,8 @@ func get_objective_text() -> String:
 	var point: Point = get_current_point()
 	if point == null:
 		return ""
+	if _current == "gerador" or _current == "energia":
+		return _generator_objective()
 	match _current:
 		"patio":
 			if not _near_bay:
@@ -233,6 +282,8 @@ func get_objective_text() -> String:
 ## Destino do losango na tela, ou null quando não há para onde apontar.
 func get_marker_target() -> Variant:
 	var point: Point = get_current_point()
+	if point != null and (_current == "gerador" or _current == "energia"):
+		return _generator_marker()
 	if point == null or pump.running or point.is_van_nearby():
 		return null
 	if _current == "patio" and _near_bay and not bay.clear:
@@ -256,7 +307,12 @@ func get_prompt() -> Dictionary:
 		elif pump.pressure > Pump.BAND.y:
 			text = "Alivie até o verde"
 		return _action(text, &"" if pump.blowing > 0.0 else &"accelerate", pump.progress)
-	if point.kind != Point.Kind.PASS and point.is_van_nearby():
+	if _current == "energia" and installed:
+		if sequence.active or not _near_panel():
+			return {}
+		var still: bool = _van.linear_velocity.length() <= CONNECT_SPEED
+		return _action("Conectar alimentação", &"interact", 0.0) if still else _action("Pare para conectar", &"", 0.0)
+	if point.kind != Point.Kind.EVENT and point.is_van_nearby():
 		var slow: bool = point.get_horizontal_speed() <= point.stopped_speed
 		var ratio: float = point.get_repair_progress() / 100.0
 		if point.kind == Point.Kind.STOP:
@@ -286,6 +342,8 @@ func _on_objective_changed(objective: Node3D, _number: int, _total: int) -> void
 func _physics_process(delta: float) -> void:
 	var playing: bool = _controller.state == SessionController.State.RUNNING
 	cable.enabled = playing
+	if generator == null:
+		_bind_generator()
 	if not playing or _current.is_empty():
 		return
 	_watch_zones()
@@ -293,10 +351,15 @@ func _physics_process(delta: float) -> void:
 	var flat: Vector3 = _van.global_position - bay.service_position()
 	var distance: float = Vector2(flat.x, flat.z).length()
 	_near_bay = distance < (BAY_FAR if _near_bay else BAY_NEAR)
-	if _current == "patio":
-		_patio_hints(distance)
-	elif _current == "captacao":
-		_run_intake(delta)
+	match _current:
+		"gerador":
+			_run_rescue(delta)
+		"energia":
+			_run_delivery(delta)
+		"patio":
+			_patio_hints(distance)
+		"captacao":
+			_run_intake(delta)
 
 
 # Acelerando ou dando ré sem sair do lugar (enganchada, atravessada ou tombada). Na bomba isso é o
@@ -368,14 +431,21 @@ func _on_path_changed(clear: bool) -> void:
 		_post("Passagem liberada", CONFIRMATION_TIME)
 
 
-func _on_cable_attached(_load: Load, front: bool) -> void:
+func _on_cable_attached(load_body: Load, front: bool) -> void:
+	_towed = load_body
+	if load_body == generator:
+		generator.towing = true
 	_tow_attaches += 1
 	_controller.record_extra("tow_connections", 1.0)
 	_log("tow_attach", {"hitch": "frente" if front else "traseira", "length_m": snappedf(cable.length, 0.1)})
 
 
 func _on_cable_released(reason: String, seconds: float, moved: float) -> void:
-	_controller.record_extra("tow_distance", moved)
+	# O arrasto contado nos resultados é o da caçamba; levar o gerador é o próprio serviço.
+	if _towed == generator and generator != null:
+		generator.towing = false
+	else:
+		_controller.record_extra("tow_distance", moved)
 	_log("tow_release", {"reason": reason, "seconds": snappedf(seconds, 0.01), "moved_m": snappedf(moved, 0.01)})
 	if reason == "rompeu":
 		_post("O gancho escapou: engate de novo.", CONFIRMATION_TIME)
@@ -383,6 +453,8 @@ func _on_cable_released(reason: String, seconds: float, moved: float) -> void:
 
 func _on_cable_jammed() -> void:
 	_log("tow_jam")
+	if _towed == generator and generator != null and generator.bog > 0.0:
+		_turbo_hint()
 	if _current == "patio" and not bay.clear:
 		_hint("emperrada", "Emperrou: puxe mais reto, para fora da baia.")
 
@@ -413,8 +485,8 @@ func _on_pump_completed() -> void:
 func _on_completed(id: String) -> void:
 	_log("stage_done", {"stage": id, "seconds": snappedf(_controller.elapsed_time - _stage_started, 0.01)})
 	match id:
-		"repetidor":
-			effects.show_diagnosis()
+		"energia":
+			_audio.restore_repeater()
 		"patio":
 			bay.take_module()
 			effects.load_module()
@@ -423,7 +495,142 @@ func _on_completed(id: String) -> void:
 			# Antes do fechamento do controlador, para o arrasto entrar no relatório.
 			cable.release("fim")
 			cable.enabled = false
-	_post(STAGES[id].done, HINT_TIME if id == "repetidor" else CONFIRMATION_TIME)
+	_post(STAGES[id].done, HINT_TIME if id == "gerador" or id == "energia" else CONFIRMATION_TIME)
+
+
+# ---- Gerador: resgate, entrega e conexão --------------------------------------------------------
+
+# A carretinha nasce no _ready da Serra, depois deste.
+func _bind_generator() -> void:
+	var rig: Node = get_parent().get_node_or_null("Carretinha")
+	if rig == null:
+		return
+	generator = rig.trailer
+	points.gerador.global_position = generator.global_position
+
+
+func _run_rescue(delta: float) -> void:
+	if generator == null:
+		return
+	var hooked: bool = cable.load_body == generator
+	# Solto do barro e engatado (ou já arrancado dali): resgate feito.
+	if generator.bog <= 0.0 and (hooked or generator.global_position.distance_to(points.gerador.global_position) > 6.0):
+		points.gerador.finish()
+		return
+	# Acelerando sem turbo e sem sair do lugar: a dica do turbo, uma vez.
+	var straining: bool = (hooked and generator.bog > 0.0 and not _van.turbo_active
+		and Input.get_action_strength("accelerate") > 0.5 and _van.linear_velocity.length() < 2.5)
+	_boggy = _boggy + delta if straining else 0.0
+	if _boggy >= 2.0:
+		_turbo_hint()
+
+
+func _turbo_hint() -> void:
+	_hint("turbo_lama", "Segure %s: o turbo ajuda a arrancar o gerador." % ("A" if InputDevice.gamepad else "Shift"))
+
+
+func _run_delivery(delta: float) -> void:
+	if generator == null or sequence.active:
+		return
+	if not installed:
+		site.set_guide(true)
+		_watch_bay(delta)
+	elif (_van.player_input_enabled and _near_panel() and _van.linear_velocity.length() <= CONNECT_SPEED
+			and Input.is_action_just_pressed("interact")):
+		sequence.open_puzzle(generator)
+		_log("power_puzzle")
+
+
+# Basta o gerador parar de pé na vaga, mais ou menos no rumo das faixas, engatado ou não.
+func _watch_bay(delta: float) -> void:
+	var offset: Vector2 = site.bay_offset(generator.global_position)
+	var inside: bool = absf(offset.x) <= INSTALL_ACROSS and absf(offset.y) <= INSTALL_ALONG
+	var ready: bool = inside
+	if inside and not generator.is_upright():
+		ready = false
+		_hint("tombado", "O gerador está tombado: puxe até ele ficar de pé.")
+	elif inside:
+		var facing := Vector2(-generator.global_basis.z.x, -generator.global_basis.z.z).normalized()
+		if absf(facing.dot(RepeaterSite.BAY_FORWARD.normalized())) < INSTALL_FACING:
+			ready = false
+			_hint("torto", "Alinhe o gerador com as faixas.")
+	ready = ready and generator.linear_velocity.length() <= INSTALL_SPEED
+	if ready and _van_in_the_way():
+		ready = false
+		_hint("na_vaga", "Afaste um pouco a van da vaga.")
+	_settle = _settle + delta if ready else 0.0
+	if _settle >= INSTALL_HOLD:
+		_install_generator()
+
+
+func _van_in_the_way() -> bool:
+	var room := BoxShape3D.new()
+	room.size = Vector3(2.0, 1.4, 4.2)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.transform = site.bay_pose(generator.global_transform).translated_local(Vector3(0.0, 0.4, -0.5))
+	query.exclude = [generator.get_rid()]
+	for hit: Dictionary in _van.get_world_3d().direct_space_state.intersect_shape(query, 8):
+		if hit.collider == _van:
+			return true
+	return false
+
+
+# Solta o cabo, assenta o gerador na vaga e o torna parte da instalação: não dá mais para levá-lo.
+func _install_generator() -> void:
+	installed = true
+	cable.release("entregue")
+	generator.remove_from_group(Load.GROUP)
+	generator.highlight(-1)
+	generator.freeze = true
+	site.set_guide(false)
+	var from: Transform3D = generator.global_transform
+	var to: Transform3D = site.bay_pose(from)
+	var seat: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	seat.tween_method(func(ratio: float) -> void: generator.global_transform = from.interpolate_with(to, ratio),
+		0.0, 1.0, SEAT_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	seat.tween_callback(site.play_plug)
+	_log("generator_installed", {"since_stage_s": snappedf(_controller.elapsed_time - _stage_started, 0.01)})
+	_post("Gerador posicionado. Conecte a alimentação.", HINT_TIME)
+
+
+func _near_panel() -> bool:
+	var from: Vector3 = _van.global_position
+	return from.distance_to(site.panel_position()) <= CONNECT_REACH or from.distance_to(generator.global_position) <= CONNECT_REACH - 2.0
+
+
+func _on_powered() -> void:
+	_log("repeater_powered")
+	points.energia.finish()
+
+
+func _generator_objective() -> String:
+	if generator == null:
+		return STAGES[_current].objective
+	var hooked: bool = cable.load_body == generator
+	var away: float = _van.global_position.distance_to(generator.global_position)
+	if _current == "gerador":
+		if hooked:
+			return "Tire o gerador do atoleiro"
+		return "Engate o gerador" if away < 14.0 else String(STAGES.gerador.objective)
+	if installed:
+		return "Conecte a alimentação"
+	if not hooked:
+		return "Engate o gerador de novo" if away < 20.0 else "Volte para buscar o gerador"
+	if _van.global_position.distance_to(site.panel_position()) < 35.0:
+		return "Pare o gerador na área marcada"
+	return STAGES.energia.objective
+
+
+# Aponta para o que falta: o gerador solto, a vaga ou o quadro.
+func _generator_marker() -> Variant:
+	if generator == null:
+		return get_current_point().global_position + Vector3.UP * 3.2
+	if installed:
+		return null if sequence.active else site.panel_position() + Vector3.UP * 2.6
+	if _current == "energia" and cable.load_body == generator:
+		return get_current_point().global_position + Vector3.UP * float(STAGES.energia.marker_height)
+	return generator.global_position + Vector3.UP * float(STAGES.gerador.marker_height)
 
 
 # Cada dica aparece uma vez por partida.

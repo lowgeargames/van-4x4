@@ -7,6 +7,7 @@ extends RefCounted
 
 const Drift := preload("res://scripts/serra_drift.gd")
 const Swamp := preload("res://scripts/serra_swamp.gd")
+const RepeaterSite := preload("res://scripts/serra_repeater_site.gd")
 const STEP := 2.0
 const HALF := 500.0
 const GRID := 501
@@ -247,7 +248,7 @@ func _blocked(p: Vector2, margin: float = 0.0) -> bool:
 	for area: Rect2 in keep_out:
 		if area.grow(margin).has_point(p):
 			return true
-	return Drift.reserved(p, margin) or Swamp.reserved(p, margin)
+	return Drift.reserved(p, margin) or Swamp.reserved(p, margin) or RepeaterSite.reserved(p, margin)
 
 
 func _push(model: String, p: Vector2, height: float, sink: float, yaw: float) -> void:
@@ -280,6 +281,8 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 		for child: Node in cell.get_children():
 			var multi := child as MultiMeshInstance3D
 			var model: String = String(child.name)
+			if multi != null and multi.multimesh != null and not SWAPS.has(model):
+				_clear_site(cell as Node3D, multi)
 			if multi == null or multi.multimesh == null or not SWAPS.has(model):
 				continue
 			# Cópia própria: ocultar instâncias no recurso em cache encolheria a mata ao recarregar a cena.
@@ -298,8 +301,9 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 					continue
 				var option: int = int(rng.randf() / SWAP_SHARE)
 				if option >= options.size():
-					# Árvore em cima do complexo de drift ou na passagem do pântano: some, depois do mesmo sorteio.
-					if Drift.reserved(Vector2(world_t.origin.x, world_t.origin.z), 1.0) or Swamp.reserved(Vector2(world_t.origin.x, world_t.origin.z), 1.0):
+					# Árvore em área ocupada (drift, pântano ou repetidor): some, depois do mesmo sorteio.
+					var spot := Vector2(world_t.origin.x, world_t.origin.z)
+					if Drift.reserved(spot, 1.0) or Swamp.reserved(spot, 1.0) or RepeaterSite.reserved(spot, 1.0):
 						_hide(multi, i, swapped_out)
 					continue
 				var old_scale: float = world_t.basis.x.length()
@@ -453,6 +457,26 @@ func _in_clearing(p: Vector2) -> bool:
 		if p.distance_to(Vector2(clearing.x, clearing.y)) < clearing.z:
 			return true
 	return false
+
+
+# Capim, moitas e pedras da mata que cairiam dentro do platô do repetidor (WP-12B), com a colisão delas.
+func _clear_site(region: Node3D, multi: MultiMeshInstance3D) -> void:
+	var corner := Vector2(region.global_position.x, region.global_position.z)
+	if String(multi.name).ends_with("_Contact") or corner.distance_to(RepeaterSite.CENTER) > 300.0:
+		return
+	var doomed: PackedInt32Array = []
+	for i in multi.multimesh.instance_count:
+		var at: Vector3 = multi.global_transform * multi.multimesh.get_instance_transform(i).origin
+		if RepeaterSite.reserved(Vector2(at.x, at.z), 3.0):
+			doomed.append(i)
+	if doomed.is_empty():
+		return
+	multi.multimesh = multi.multimesh.duplicate() as MultiMesh
+	for i: int in doomed:
+		_hide(multi, i, {})
+		var stone := region.get_node_or_null("SolidRocks/Rock_%d" % i) as CollisionShape3D
+		if stone != null and String(multi.name).begins_with("Rock"):
+			stone.disabled = true
 
 
 # A instância original some (escala nula), como no abate das árvores interativas.

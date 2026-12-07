@@ -1,41 +1,17 @@
 extends Node3D
-## Resposta do mundo ao plantão (WP-03E, revisto no WP-07): a lâmpada do repetidor e o módulo no teto
-## da van durante a travessia. A baia do pátio e a bomba da captação têm as próprias peças
-## (patio_bay.gd e pump_challenge.gd).
+## Resposta do mundo ao plantão (WP-03E, revisto no WP-07 e no WP-12B): o módulo no teto da van durante a
+## travessia. O repetidor, a baia do pátio e a bomba da captação têm as próprias peças.
 
 const Parts = preload("res://scripts/mission_parts.gd")
 ## Apoio do módulo no teto, em coordenadas da van.
 const ROOF := Vector3(0.0, 1.5, 0.75)
 
-var _repeater_fault: MeshInstance3D
-var _repeater_ready: MeshInstance3D
 var _cargo: Node3D
 var _van: Node3D
 
 
-## O repetidor ganha um poste com lâmpada ao lado do quadro.
-func build(repeater: Vector3, van: Node3D) -> void:
+func build(van: Node3D) -> void:
 	_van = van
-	var post: Vector3 = repeater + Vector3(-1.2, 0.0, -2.9)
-	Parts.box(self, post + Vector3.UP * 1.5, Vector3(0.14, 3.0, 0.14), Parts.STEEL)
-	Parts.collider(self, post + Vector3.UP * 1.5, Vector3(0.2, 3.0, 0.2))
-	_repeater_fault = Parts.box(self, post + Vector3.UP * 3.15, Vector3(0.36, 0.36, 0.36), Parts.FAULT, 0.9)
-	_repeater_ready = Parts.box(self, post + Vector3.UP * 3.15, Vector3(0.46, 0.46, 0.46), Parts.READY, 1.6)
-	_repeater_ready.hide()
-
-
-## Um representante para o preparo gráfico.
-func get_warmup_node() -> GeometryInstance3D:
-	return _repeater_fault
-
-
-func show_diagnosis() -> void:
-	_repeater_fault.hide()
-	_repeater_ready.show()
-
-
-func is_diagnosed() -> bool:
-	return _repeater_ready.visible
 
 
 ## O módulo vai amarrado no teto até a captação.

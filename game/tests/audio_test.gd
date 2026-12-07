@@ -410,7 +410,7 @@ func _check_game() -> void:
 
 	# Ordem do plantão, concluindo os pontos diretamente.
 	var plantao: Node = scene.get_node("Plantao")
-	for id: String in ["repetidor", "patio", "captacao"]:
+	for id: String in ["gerador", "energia", "patio", "captacao"]:
 		plantao.points[id]._complete_repair()
 		await _wait(0.4)
 	# A captação tem um segundo passo (pressurizar a linha).

@@ -8,8 +8,9 @@ signal interrupted(reason: String)
 ## Ponto em duas etapas (WP-07): a instalação terminou e falta o segundo passo.
 signal installed
 
-## PASS conclui na passagem; STOP ao parar por um instante; HOLD ao parar e segurar a interação.
-enum Kind { PASS, STOP, HOLD }
+## PASS conclui na passagem; STOP ao parar por um instante; HOLD ao parar e segurar a interação; EVENT
+## só quando a missão manda (finish).
+enum Kind { PASS, STOP, HOLD, EVENT }
 
 # Folga sobre o deslocamento que a velocidade explica; além dela a van foi reposicionada.
 const JUMP_MARGIN: float = 0.6
@@ -119,9 +120,9 @@ func _cancel(reason: String) -> void:
 	_repair_elapsed = 0.0
 
 
-## Segundo passo cumprido.
+## Segundo passo cumprido (ou o acontecimento de um ponto EVENT em andamento).
 func finish() -> void:
-	if waiting:
+	if waiting or (kind == Kind.EVENT and active):
 		_complete_repair()
 
 

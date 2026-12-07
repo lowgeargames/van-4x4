@@ -1,6 +1,6 @@
 extends Node3D
-## Carretinha na exploração (WP-12A): põe o gerador atolado no pântano, o mesmo cabo do pátio na van e o
-## aviso de engatar e soltar (E / X). A integração com as missões fica para o próximo pacote.
+## Carretinha do gerador (WP-12A): põe o gerador atolado no pântano e, na exploração, o cabo e o
+## aviso de engatar e soltar (E / X). No plantão (WP-12B), o cabo e o aviso são os da missão.
 
 const Trailer = preload("res://scripts/tow/trailer.gd")
 const Cable = preload("res://scripts/tow/tow_cable.gd")
@@ -18,11 +18,13 @@ var _van: VanController
 var _surfaces: RefCounted
 var _limits: Node
 var _warmup: Node
+var _standalone: bool = true
 var _prompt: InteractionPrompt
 
 
 ## Chamar antes de entrar na árvore.
-func setup(van: VanController, surfaces: RefCounted, limits: Node, warmup: Node) -> void:
+func setup(van: VanController, surfaces: RefCounted, limits: Node, warmup: Node, standalone: bool = true) -> void:
+	_standalone = standalone
 	_van = van
 	_surfaces = surfaces
 	_limits = limits
@@ -41,6 +43,11 @@ func _ready() -> void:
 	trailer.transform = Transform3D(Basis.looking_at(facing) * Basis(Vector3.FORWARD, 0.07), Vector3(spot.x, ground + 0.78, spot.y))
 	add_child(trailer)
 	_build_mud(spot, ground, facing)
+	if not _standalone:
+		set_process(false)
+		if _warmup != null:
+			_warmup.preview_paths.append(_warmup.get_path_to(trailer.get_warmup_node()))
+		return
 	cable = Cable.new()
 	cable.name = "Cabo"
 	cable.van_path = NodePath("../../" + String(_van.name))

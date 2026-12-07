@@ -28,6 +28,8 @@ var surfaces: RefCounted
 var limits: Node
 var towing: bool = false
 
+## Carroceria visível (a central do repetidor a faz tremer na partida).
+var visual_body: Node3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _lengths: Array[float] = [TRAVEL, TRAVEL, TRAVEL, TRAVEL]
 var _spin: float = 0.0
@@ -67,7 +69,8 @@ func setup(body_mass: float = MASS, _size: Vector3 = Vector3.ZERO) -> void:
 		collider.position = shape[0]
 		add_child(collider)
 	add_to_group(GROUP)
-	add_child(Model.body())
+	visual_body = Model.body()
+	add_child(visual_body)
 	var mesh: ArrayMesh = Model.wheel()
 	for at: Vector3 in WHEELS:
 		var wheel: MeshInstance3D = Parts.visual(mesh, at + Vector3.DOWN * 0.13)

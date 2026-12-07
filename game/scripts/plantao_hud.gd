@@ -20,7 +20,7 @@ const BRIEFING_TIME: float = 7.0
 ## Etapas desenhadas como losangos ao lado do número.
 class Progress extends Control:
 	var done: int = 0
-	var total: int = 3
+	var total: int = 4
 
 	func _draw() -> void:
 		for i in total:
@@ -196,7 +196,7 @@ func _build_panel(theme: Theme) -> void:
 	_progress = Progress.new()
 	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_progress.position = Vector2(96.0, 0.0)
-	_progress.size = Vector2(80.0, 32.0)
+	_progress.size = Vector2(104.0, 32.0)
 	_panel.add_child(_progress)
 	var line := Control.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE

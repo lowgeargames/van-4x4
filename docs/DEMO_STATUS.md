@@ -45,6 +45,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
 - **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
 - **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
+- **07/12/2026 · Claude Code local · WP-12B (campanha de quatro etapas, resgate do gerador, central do repetidor refeita, puzzle de energia e sequência em câmeras reais) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12B](#handoff-do-wp-12b)
+- **07/12/2026 · Responsável:** WP-12A e WP-12A.1 aprovados, commitados e publicados (`1998aa9`).
 - **07/12/2026 · Claude Code local · WP-12A.1 (engate traseiro sob o para-choque; cinta saindo dele) implementado e testado na Godot 4.7.2. Aguarda conferência do responsável; sem commit.** [Handoff do WP-12A.1](#handoff-do-wp-12a1)
 - **07/12/2026 · Responsável (playtest do WP-12A):** expansão, pântano, lama e poças, vegetação morta, modelo e peso da carretinha e condução no reboque aprovados; pedido só o ajuste do engate.
 - **07/12/2026 · Claude Code local · WP-12A (expansão da Serra, Pântano da Serra e carretinha geradora) implementado e validado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12A](#handoff-do-wp-12a)
@@ -86,8 +88,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-11A terreno, lama e rampas naturais | **Implementado e testado por automação; aguarda playtest humano; sem commit.** Pendências registradas: capturas 2 e 3 do playtest de 06/12 (rampas artificiais) → WP-11B; captura 4 (câmera do dosador da captação) → melhorias nas missões existentes. |
 | WP-11A.2 revisão do terreno e ramponas | **Ramponas aprovadas pelo responsável no playtest; sem commit.** |
 | WP-11A.3 limpeza pontual do cenário | **Implementado e testado por automação; aguarda conferência visual; sem commit.** |
-| WP-12A expansão, pântano e carretinha | **Aprovado no playtest de 07/12; sem commit.** |
-| WP-12A.1 engate traseiro | **Implementado e testado por automação; aguarda conferência; sem commit.** |
+| WP-12A expansão, pântano e carretinha | Aprovado e commitado (`1998aa9`). |
+| WP-12A.1 engate traseiro | Aprovado e commitado (`1998aa9`). |
+| WP-12B gerador e energia do repetidor | **Implementado e testado por automação; aguarda playtest humano; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -2480,3 +2483,35 @@ Substituem o agrupamento do handoff anterior.
 
 1. `feat(world): add the Serra swamp, generator trailer and rear tow hitch` — todo o `game/`
 2. `docs(wp12a): record the swamp, trailer and tow hitch` — `docs/`
+
+## Handoff do WP-12B
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Campanha:** `Jogar` abre uma sequência única de quatro etapas: gerador no pântano → energia no repetidor → módulo no pátio → captação. As duas últimas não mudaram.
+- **Gerador:** a carretinha do WP-12A, com a mesma física, o mesmo cabo e o mesmo engate. A etapa 1 fecha quando ela sai do atoleiro engatada; chegar ao repetidor sem ela não avança nada. Solta ou perdida, o objetivo e o marcador voltam para ela.
+- **Central:** prédio de telecomunicações com o monitor na fachada, centro de monitoramento, manutenção elétrica, galpão técnico, distribuição de energia, mastro, quadro de entrada de força e a torre. Platô nivelado na carga (cota 115,8 m, cerca de 60 × 50 m, com 14 m de transição); `serra_world.scn` não foi regerado e a vegetação só foi retirada dali. Antes da energia: luzes e telas apagadas, indicadores vermelhos; depois fica ligada.
+- **Entrega:** área marcada na pista, no rumo dela. Vale o gerador dentro dela, em pé, quase parado e alinhado (há folga); ele se assenta sozinho, o cabo solta e não sai mais.
+- **Conexão:** a até 9 m do quadro, quase parado, E / X. Girar o plugue (analógico, A/D, setas ou arrasto) e encaixar (E, A ou botão na tela). Esc / B volta sem perder nada.
+- **Sequência:** gerador, torre, monitor (energia e comunicação operacionais, abastecimento de água em falha), pátio e captação; pulável depois de 0,6 s, com o mesmo estado final. As câmeras do pátio e da captação são `YARD_SHOT` e `INTAKE_SHOT` em `repeater_sequence.gd`.
+- **Testes (07/12, Claude):** `plantao_test` 112 verificações, 0 falhas, e `smoke_test` 0 falhas (aviso conhecido de `ObjectDB`), ambos sobre o código final; `telemetria_test`, `reboque_test`, `audio_test` e `ui_test` 0 falhas, antes dos últimos ajustes de geometria e câmera. Roteiro com janela, fora do repositório, da oficina ao objetivo do pátio, com pausa durante a cena.
+- **Capturas:** `van-4x4-capturas/wp12b/`.
+- **Não testado:** o trajeto do pântano ao repetidor dirigindo (o gerador foi posicionado por script); o áudio, não ouvido; arrasto de mouse e controle físico no puzzle; pular a sequência por um aparelho de verdade; desempenho.
+- **Limitações:** na exploração livre a central fica sem energia; na telemetria, `repetidor_s` soma as etapas 1 e 2; a distância arrastando o gerador não entra em "Sucata arrastada" no resultado.
+- **Arquivos novos (`game/`, com `.uid`):** `scripts/serra_repeater.gd`, `serra_repeater_site.gd`, `repeater_sequence.gd`, `ui/power_puzzle.gd`, `audio/repeater_sfx.gd`.
+- **Alterados (`game/`):** `scripts/plantao_mission.gd`, `plantao_point.gd`, `plantao_hud.gd`, `plantao_effects.gd`, `session_controller.gd`, `serra_exploration.gd`, `serra_art.gd`, `serra_dressing.gd`, `tow/trailer.gd`, `tow/trailer_rig.gd`, `telemetry/playtest_probe.gd`, `audio/plantao_audio.gd`, `audio/serra_ambience.gd` e os testes `plantao`, `reboque`, `telemetria`, `audio` e `ui`.
+
+### Roteiro de playtest
+
+1. `Jogar`: o objetivo é buscar o gerador no pântano.
+2. Engate (E / X) e tire do atoleiro, usando o turbo.
+3. Reboque até o repetidor; no caminho, solte e engate de novo.
+4. Pare dentro da área marcada; confira se a exigência de posição incomoda.
+5. Conecte: cancele uma vez, depois resolva com teclado, mouse ou controle.
+6. Assista à sequência com som; numa segunda partida, pule.
+7. Siga para o pátio e a captação até o resultado; reinicie e confira a central apagada.
+
+### Commits sugeridos
+
+1. `feat(campaign): add generator rescue and repeater power restoration` — todo o `game/` num commit só: mundo e campanha se cruzam e um estado intermediário não foi testado.
+2. `docs: record WP-12B` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.

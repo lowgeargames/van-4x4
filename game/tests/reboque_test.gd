@@ -248,7 +248,7 @@ func _check_recoveries() -> void:
 	# Puxar antes da hora é permitido e não adianta a missão.
 	await _fresh()
 	var seconds: float = await _pull_out(false)
-	_check(seconds > 0.0 and mission.get_current_service() == "repetidor" and controller.get_results().services_completed == 0, "abrir a baia fora de ordem não avança a missão")
+	_check(seconds > 0.0 and mission.get_current_service() == "gerador" and controller.get_results().services_completed == 0, "abrir a baia fora de ordem não avança a missão")
 	cable.release("fim")
 	# Arrastada de volta para a frente da baia, dá para puxar de novo.
 	_check(bay.clear, "baia segue aberta")

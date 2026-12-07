@@ -68,6 +68,13 @@ func set_place_sound(site: String, path: String) -> void:
 		node.play()
 
 
+## Liga ou cala a fonte de um lugar (o repetidor sem energia).
+func set_place_enabled(site: String, enabled: bool) -> void:
+	var node: AudioStreamPlayer3D = _places.get(site)
+	if node != null:
+		node.volume_db = float(SITES[site].db) if enabled else Kit.SILENT_DB
+
+
 func get_place_sound(site: String) -> String:
 	var node: AudioStreamPlayer3D = _places.get(site)
 	return node.stream.resource_path.get_file() if node != null else ""

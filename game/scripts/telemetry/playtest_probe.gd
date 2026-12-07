@@ -1203,7 +1203,8 @@ func _append_csv() -> void:
 		["status", summary.status], ["editor", summary.source.editor], ["effective_s", summary.time.effective_s],
 		["wall_s", summary.time.wall_s], ["pauses", summary.time.pauses], ["paused_s", summary.time.paused_s],
 		["stages_done", mission.stages_done], ["stage", mission.current_stage],
-		["repetidor_s", _stage_seconds("repetidor")], ["patio_s", _stage_seconds("patio")], ["captacao_s", _stage_seconds("captacao")],
+		# Até o WP-13, "repetidor_s" soma o resgate do gerador e a religação.
+		["repetidor_s", _repeater_seconds()], ["patio_s", _stage_seconds("patio")], ["captacao_s", _stage_seconds("captacao")],
 		["tow_attaches", mission.tow.attaches], ["tow_moved_m", mission.tow.moved_m], ["path_clear_s", mission.tow.first_clear_s],
 		["pump_engages", mission.pump.engages], ["pump_bursts", mission.pump.bursts], ["pump_s", mission.pump.engaged_s],
 		["interrupted", mission.interactions.interrupted], ["distance_m", driving.distance_m],
@@ -1228,6 +1229,14 @@ func _append_csv() -> void:
 		header.append(column[0])
 		row.append("" if column[1] == null else str(column[1]))
 	log_files.append_csv(header, row)
+
+
+func _repeater_seconds() -> Variant:
+	var total: Variant = null
+	for id: String in ["gerador", "energia"]:
+		if _stage_seconds(id) != null:
+			total = (0.0 if total == null else float(total)) + float(_stage_seconds(id))
+	return total
 
 
 func _stage_seconds(id: String) -> Variant:

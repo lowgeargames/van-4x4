@@ -8,6 +8,7 @@ const Surfaces = preload("res://scripts/serra_surfaces.gd")
 const VanController = preload("res://scripts/van_controller.gd")
 const Ambience = preload("res://audio/serra_ambience.gd")
 const SwampScenery = preload("res://scripts/serra_swamp_scenery.gd")
+const RepeaterSite = preload("res://scripts/serra_repeater_site.gd")
 const TrailerRig = preload("res://scripts/tow/trailer_rig.gd")
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
@@ -28,6 +29,8 @@ func _enter_tree() -> void:
 	_swamp.name = "Pantano"
 	add_child(_swamp)
 	_swamp.attach_terrain($World)
+	# Platô da central do repetidor (WP-12B), também antes de quem lê o terreno.
+	RepeaterSite.flatten($World)
 	# O mundo é estático: interpolar a física dos seus MultiMeshes só gerava um aviso ao recarregar.
 	$World.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var pad: Marker3D = $World/Sites/Oficina
@@ -59,9 +62,10 @@ func _ready() -> void:
 	_surfaces = Surfaces.new($World)
 	_surfaces.swamp = _swamp
 	$VanPrototype.surface_source = _surfaces
+	# O gerador atolado vale para os dois modos; no plantão, o cabo é o da missão.
+	_add_trailer(session_controller_path.is_empty())
 	if not session_controller_path.is_empty():
 		return
-	_add_trailer()
 	var engine: Node = $VanPrototype/VanAudio
 	engine.set_vehicle($VanPrototype)
 	if not $VisualWarmup.is_prepared:
@@ -104,11 +108,11 @@ func _add_swamp() -> void:
 		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
 
 
-# A carretinha do gerador, atolada no pântano, e o cabo para tirá-la. No plantão ela ainda não entra.
-func _add_trailer() -> void:
+# A carretinha do gerador, atolada no pântano (com o próprio cabo só na exploração livre).
+func _add_trailer(standalone: bool) -> void:
 	var rig := TrailerRig.new()
 	rig.name = "Carretinha"
-	rig.setup($VanPrototype, _surfaces, $MapLimits, $VisualWarmup)
+	rig.setup($VanPrototype, _surfaces, $MapLimits, $VisualWarmup, standalone)
 	add_child(rig)
 
 

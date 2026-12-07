@@ -374,7 +374,7 @@ func _check_session_wiring() -> void:
 	monitor.stunt_landed.emit(stunt)
 	var data: Dictionary = controller.get_results()
 	_check(data.points == 1500 and data.longest_jump == 33.0 and data.best_sequence_points == 1500, "façanha do monitor chega ao resultado")
-	for id: String in ["repetidor", "patio", "captacao"]:
+	for id: String in ["gerador", "energia", "patio", "captacao"]:
 		scene.get_node("Plantao").points[id]._complete_repair()
 		await _frames(3)
 	# A captação tem um segundo passo (pressurizar a linha).

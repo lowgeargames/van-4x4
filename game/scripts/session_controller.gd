@@ -41,6 +41,8 @@ var _repair_was_active: bool = false
 var _monitor_was_processing: bool = false
 var _countdown_tween: Tween
 var _stats: SessionStats = SessionStats.new()
+## Cinematográfica da missão em andamento: o relógio e os contadores esperam.
+var presenting: bool = false
 
 @onready var _prop_tracker: Node = get_node_or_null("../PropImpactTracker")
 @onready var _playground: Node = get_node_or_null("../Playground")
@@ -170,7 +172,7 @@ func _sync_engine_audio() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state == State.RUNNING:
+	if state == State.RUNNING and not presenting:
 		elapsed_time += delta
 		_stats.sample_motion(_van, delta, Input.is_action_just_pressed("reset_vehicle") or _van.is_reset_pending())
 
