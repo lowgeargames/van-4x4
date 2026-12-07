@@ -50,6 +50,13 @@ static func screen() -> AudioStreamWAV:
 		return 0.35 * sin(TAU * tone * t) * (1.0 - smoothstep(0.08, 0.13, fposmod(t, 0.15))))
 
 
+## Motor elétrico da ponte rolante do pátio (WP-12C), em loop e discreto.
+static func motor() -> AudioStreamWAV:
+	return _stream("motor", 1.0, true, func(t: float, noise: float) -> float:
+		var whine: float = 0.22 * sin(TAU * 174.0 * t) + 0.12 * sin(TAU * 348.0 * t) + 0.05 * sin(TAU * 522.0 * t)
+		return whine * (0.85 + 0.15 * sin(TAU * 9.0 * t)) + 0.05 * noise)
+
+
 static func _stream(id: String, seconds: float, looped: bool, wave: Callable) -> AudioStreamWAV:
 	if _cache.has(id):
 		return _cache[id]

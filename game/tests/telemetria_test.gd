@@ -5,6 +5,7 @@ extends SceneTree
 ## menu, fechamento, desligamento e privacidade. Grava só em user://telemetry_test, que é apagada.
 ## Conferir o log por ERROR e WARNING.
 
+const Site := preload("res://scripts/serra_yard_site.gd")
 const PLANTAO := "res://scenes/serra_plantao.tscn"
 const State := preload("res://scripts/session_controller.gd").State
 const Probe := preload("res://scripts/telemetry/playtest_probe.gd")
@@ -187,7 +188,7 @@ func _check_restart() -> void:
 	await _tap("reset_vehicle")
 	await _frames(90)
 	var pad: Vector3 = mission.bay.global_position
-	await _park(pad + Vector3(-1.2, 0.55, -6.0), Vector3.LEFT)
+	await _park(pad + Vector3(Site.SKIP_START.x - 5.2, 0.55, Site.SKIP_START.z), Vector3.RIGHT)
 	await _frames(70)
 	await _tap("interact")
 	Input.action_press("reverse")

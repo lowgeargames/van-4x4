@@ -290,12 +290,14 @@ Diagnóstico interativo do repetidor; painel de manutenção com sinalização l
 
 - Redefinido pelo responsável. A campanha passa a ter quatro etapas numa sequência só: (1) tirar o gerador do atoleiro; (2) levá-lo ao repetidor e restabelecer a energia; (3) buscar o módulo no pátio; (4) instalá-lo na captação.
 - Repetidor refeito como central de telecomunicações e monitoramento, com área de instalação do gerador, puzzle de conexão elétrica e sequência em câmeras reais mostrando a central ligando e a falha de água.
-- As etapas 3 e 4 mantêm a implementação anterior.
-- **Estado:** implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-12b).
+- As etapas 3 e 4 mantiveram a implementação anterior neste pacote.
+- **Estado:** aprovado no playtest de 07/12/2026 e commitado (`60536e2`). [Handoff](DEMO_STATUS.md#handoff-do-wp-12b).
 
-### WP-12C — Pátio industrial · P0
+### WP-12C — Complexo industrial e carregamento do módulo · P0 · 07/12
 
-Reformulação da etapa do pátio (nova numeração do responsável, 07/12).
+- Redefinido pelo responsável. O pátio vira o Complexo Industrial da Serra (galpões, silos, tanques, chaminé, contêineres, pórticos), com muito espaço de manobra; a caçamba trava a entrada da área de carga e o módulo é posto no teto da van por uma ponte rolante, numa cena curta e pulável.
+- Atualizado só o plano do pátio na sequência do repetidor. Captação sem mudanças (WP-12D).
+- **Estado:** implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-12c).
 
 ### WP-12D — Captação · P0
 

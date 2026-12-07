@@ -45,6 +45,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
 - **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
 - **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
+- **07/12/2026 · Claude Code local · WP-12C (complexo industrial no lugar do pátio, nova área de carga com a caçamba e carregamento do módulo por ponte rolante) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12C](#handoff-do-wp-12c)
+- **07/12/2026 · Responsável:** WP-12B aprovado no playtest e commitado (`60536e2`).
 - **07/12/2026 · Claude Code local · WP-12B (campanha de quatro etapas, resgate do gerador, central do repetidor refeita, puzzle de energia e sequência em câmeras reais) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12B](#handoff-do-wp-12b)
 - **07/12/2026 · Responsável:** WP-12A e WP-12A.1 aprovados, commitados e publicados (`1998aa9`).
 - **07/12/2026 · Claude Code local · WP-12A.1 (engate traseiro sob o para-choque; cinta saindo dele) implementado e testado na Godot 4.7.2. Aguarda conferência do responsável; sem commit.** [Handoff do WP-12A.1](#handoff-do-wp-12a1)
@@ -90,7 +92,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-11A.3 limpeza pontual do cenário | **Implementado e testado por automação; aguarda conferência visual; sem commit.** |
 | WP-12A expansão, pântano e carretinha | Aprovado e commitado (`1998aa9`). |
 | WP-12A.1 engate traseiro | Aprovado e commitado (`1998aa9`). |
-| WP-12B gerador e energia do repetidor | **Implementado e testado por automação; aguarda playtest humano; sem commit.** |
+| WP-12B gerador e energia do repetidor | Aprovado e commitado (`60536e2`). |
+| WP-12C complexo industrial e carregamento | **Implementado e testado por automação; aguarda playtest humano; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -2515,3 +2518,34 @@ Substituem o agrupamento do handoff anterior.
 
 1. `feat(campaign): add generator rescue and repeater power restoration` — todo o `game/` num commit só: mundo e campanha se cruzam e um estado intermediário não foi testado.
 2. `docs: record WP-12B` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.
+
+## Handoff do WP-12C
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Complexo:** Armazém 02, Oficina Pesada com chaminé de 24 m, silos, tanques de diesel, contêineres com pórtico, caixa-d'água, tubulações, cercas, dois portões na estrada, mastros de luz e pintura de circulação. Montado em código (`serra_yard.gd`); medidas em `serra_yard_site.gd`.
+- **Terreno:** platô na cota 50,12 m, cortando o morro a leste, feito na carga (`serra_world.scn` não foi regerado). Estradas, ramponas (Represa e as duas vizinhas) e a margem ficam preservadas; a vegetação saiu só dali.
+- **Área de carga:** pátio de 16 × 18 m com entrada única de 7 m, travada pela caçamba (900 kg, mesma física, mesmo cabo). Puxa para qualquer lado; "livre" exige a entrada e 7 m de aproximação desimpedidos. Um batente invisível junto à doca e às laterais impede a van de subir nas paredes.
+- **Carregamento:** van na vaga, parada e no rumo das faixas (de frente ou de ré, folga de 50°), E / X. A ponte rolante põe o módulo no teto em 4,6 s, com câmera própria; pulável depois de 0,6 s, com o mesmo resultado. Só então a etapa avança para a captação.
+- **Repetidor:** só o plano do pátio mudou (2,8 s; a sequência ficou com cerca de 14 s).
+- **Testes (07/12, Claude):** `plantao_test`, `reboque_test`, `telemetria_test` e `smoke_test` com 0 falhas (aviso conhecido de `ObjectDB` no smoke), com os três primeiros adaptados à nova área. Roteiro com janela, fora do repositório: caçamba, entrada, carregamento com pausa e volta da câmera.
+- **Capturas:** `van-4x4-capturas/wp12c/`.
+- **Não testado:** dirigir pelo complexo com mãos humanas (as posições foram montadas por script); o áudio do motor e do encaixe, não ouvido; controle físico; as ramponas vizinhas não foram saltadas de novo; desempenho.
+- **Limitações:** acelerar sem parar numa parede pode fazer a van subir nela, como em qualquer prédio do mapa (o batente cobre só o pátio de carga); o carregamento tem um único ângulo de câmera; na exploração livre o complexo aparece sem a caçamba.
+- **Arquivos novos (`game/scripts/`, com `.uid`):** `serra_yard.gd`, `serra_yard_site.gd`, `cinematic.gd`, `loading_sequence.gd`.
+- **Alterados (`game/`):** `scripts/patio_bay.gd`, `plantao_mission.gd`, `plantao_effects.gd`, `repeater_sequence.gd`, `serra_art.gd`, `serra_dressing.gd`, `serra_exploration.gd`, `tow/tow_load.gd`, `audio/repeater_sfx.gd` e os testes `plantao`, `reboque` e `telemetria`.
+
+### Roteiro de playtest
+
+1. `Jogar` até o repetidor; assista à sequência e confira o plano do complexo.
+2. Chegue pela estrada: o complexo se reconhece de longe? Os portões atrapalham?
+3. Engate a caçamba (E / X) e puxe para onde quiser; tente também de lado e de frente.
+4. Entre na área de carga, pare nas faixas (de frente e, em outra partida, de ré) e carregue.
+5. Pause no meio da cena; em outra partida, pule.
+6. Saia com o módulo, salte, capote e use R: ele continua no teto.
+7. Siga à captação até o resultado; reinicie e confira módulo e caçamba no lugar.
+
+### Commits sugeridos
+
+1. `feat(world): rebuild the yard as an industrial complex with module loading` — todo o `game/` num commit só: mundo, missão e testes se cruzam.
+2. `docs: record WP-12C` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.

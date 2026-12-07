@@ -9,6 +9,7 @@ const VanController = preload("res://scripts/van_controller.gd")
 const Ambience = preload("res://audio/serra_ambience.gd")
 const SwampScenery = preload("res://scripts/serra_swamp_scenery.gd")
 const RepeaterSite = preload("res://scripts/serra_repeater_site.gd")
+const YardSite = preload("res://scripts/serra_yard_site.gd")
 const TrailerRig = preload("res://scripts/tow/trailer_rig.gd")
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
@@ -31,6 +32,8 @@ func _enter_tree() -> void:
 	_swamp.attach_terrain($World)
 	# Platô da central do repetidor (WP-12B), também antes de quem lê o terreno.
 	RepeaterSite.flatten($World)
+	# Platô do complexo industrial (WP-12C).
+	YardSite.flatten($World)
 	# O mundo é estático: interpolar a física dos seus MultiMeshes só gerava um aviso ao recarregar.
 	$World.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var pad: Marker3D = $World/Sites/Oficina

@@ -37,9 +37,11 @@ var ground_friction: float = 0.62
 var home := Transform3D.IDENTITY
 ## Olhais em coordenadas do corpo.
 var hooks: Array[Vector3] = []
-## Encosto de mão única: dentro da faixa "stop_reach" em torno de z = "stop_z", o corpo não recua
-## para x menor que "stop_x". Segura até uma pancada sem pôr no chão nada em que a van enganche.
+## Encosto de mão única: dentro da faixa "stop_reach" em torno de z = "stop_z", o corpo não passa
+## de "stop_x" (para x menor, ou para x maior com "stop_side" = -1). Segura até uma pancada sem pôr no
+## chão nada em que a van enganche.
 var stop_x: float = -INF
+var stop_side: float = 1.0
 var stop_z: float = 0.0
 var stop_reach: float = 0.0
 
@@ -137,11 +139,11 @@ func send_home() -> void:
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var placed: Transform3D = state.transform
-	if placed.origin.x < stop_x and absf(placed.origin.z - stop_z) < stop_reach:
+	if (placed.origin.x - stop_x) * stop_side < 0.0 and absf(placed.origin.z - stop_z) < stop_reach:
 		placed.origin.x = stop_x
 		state.transform = placed
 		var speed: Vector3 = state.linear_velocity
-		speed.x = maxf(speed.x, 0.0)
+		speed.x = maxf(speed.x * stop_side, 0.0) * stop_side
 		state.linear_velocity = speed
 
 

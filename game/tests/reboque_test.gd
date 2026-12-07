@@ -7,6 +7,7 @@ extends SceneTree
 const PLANTAO := "res://scenes/serra_plantao.tscn"
 const State := preload("res://scripts/session_controller.gd").State
 const Cable := preload("res://scripts/tow/tow_cable.gd")
+const Site := preload("res://scripts/serra_yard_site.gd")
 const ACTIONS: Array[String] = ["accelerate", "reverse", "steer_left", "steer_right", "interact", "reset_vehicle", "turbo"]
 
 var _failures: Array[String] = []
@@ -19,6 +20,8 @@ var bay: Node3D
 var cable: Node3D
 var skip: RigidBody3D
 var pad := Vector3.ZERO
+## Lugar inicial da caçamba, ao nível do chão do complexo.
+var home_spot := Vector3.ZERO
 
 
 func _initialize() -> void:
@@ -56,12 +59,13 @@ func _tap(action: String) -> void:
 	await _frames(2)
 
 
-# Põe a van num lugar do pátio (coordenadas a partir do centro dele), parada.
+# Põe a van parada em relação ao lugar da caçamba, com +x apontando para fora do pátio de carga
+# (posições e direções viram meia volta para o mundo, onde a entrada olha para oeste).
 func _park(local: Vector3, forward: Vector3, basis_override: Variant = null) -> void:
 	_release()
 	van.freeze = true
-	var basis: Basis = Basis.looking_at(forward) if basis_override == null else basis_override
-	van.global_transform = Transform3D(basis, pad + local + Vector3.UP * 0.55)
+	var basis: Basis = Basis.looking_at(Vector3(-forward.x, forward.y, -forward.z)) if basis_override == null else basis_override
+	van.global_transform = Transform3D(basis, home_spot + Vector3(-local.x, 0.55, -local.z))
 	van.linear_velocity = Vector3.ZERO
 	van.angular_velocity = Vector3.ZERO
 	van.reset_physics_interpolation()
@@ -81,9 +85,9 @@ func _fresh() -> void:
 func _pull_out(forward_turbo: bool) -> float:
 	await _fresh()
 	if forward_turbo:
-		await _park(Vector3(-1.0, 0.0, -6.0), Vector3.RIGHT)
+		await _park(Vector3(5.4, 0.0, 0.0), Vector3.RIGHT)
 	else:
-		await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+		await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	await _tap("interact")
 	if not cable.is_attached():
 		return -1.0
@@ -112,6 +116,7 @@ func _run() -> void:
 	cable = mission.cable
 	skip = bay.skip
 	pad = bay.global_position
+	home_spot = pad + Vector3(Site.SKIP_START.x, 0.0, Site.SKIP_START.z)
 	cable.released.connect(func(reason: String, _seconds: float, _moved: float) -> void: _releases.append(reason))
 	await _check_attach()
 	await _check_pull()
@@ -130,15 +135,15 @@ func _run() -> void:
 
 func _check_attach() -> void:
 	_check(skip.mass > 500.0 and skip.hooks.size() == 2 and cable.get_node_or_null("Cinta") != null, "caçamba pesada com dois olhais e cabo montado")
-	await _park(Vector3(8.0, 0.0, 4.0), Vector3.LEFT)
+	await _park(Vector3(12.0, 0.0, 10.0), Vector3.LEFT)
 	await _tap("interact")
 	_check(not cable.is_attached() and not cable.can_attach(), "longe do olhal não engata")
 	# Passando depressa não engata.
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	van.linear_velocity = Vector3(8.0, 0.0, 0.0)
 	await _frames(1)
 	_check(not cable.can_attach(), "em velocidade não há engate")
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	_check(cable.can_attach(), "parada junto ao olhal, dá para engatar")
 	await _tap("interact")
 	_check(cable.is_attached() and cable.front and cable.get_node("Cinta").visible, "engata pelo engate mais próximo (frente)")
@@ -148,12 +153,12 @@ func _check_attach() -> void:
 	var home: Vector3 = skip.global_position
 	await _tap("interact")
 	_check(not cable.is_attached() and not cable.get_node("Cinta").visible and skip.global_position.distance_to(home) < 0.05, "E solta sem mexer no objeto")
-	await _park(Vector3(-1.0, 0.0, -6.0), Vector3.RIGHT)
+	await _park(Vector3(5.4, 0.0, 0.0), Vector3.RIGHT)
 	await _tap("interact")
 	_check(cable.is_attached() and not cable.front, "de costas, engata na traseira")
 	cable.release("fim")
 	# Com o jogo pausado ou sem comando, o botão não faz nada.
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	van.set_player_input_enabled(false)
 	await _tap("interact")
 	_check(not cable.is_attached(), "sem comando do jogador não engata")
@@ -164,13 +169,13 @@ func _check_pull() -> void:
 	# Só o motor, sem cabo, não empurra a caçamba para dentro.
 	await _fresh()
 	var home: Vector3 = skip.global_position
-	await _park(Vector3(6.0, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(12.4, 0.0, 0.0), Vector3.LEFT)
 	Input.action_press("accelerate")
 	Input.action_press("turbo")
 	await _frames(200)
 	_release()
 	await _frames(90)
-	_check(skip.global_position.distance_to(home) < 0.5 and not bay.clear, "pancada com turbo não abre a baia (%.2f m)" % skip.global_position.distance_to(home))
+	_check(skip.global_position.distance_to(home) < 0.5 and not bay.clear, "pancada com turbo não abre a passagem (%.2f m)" % skip.global_position.distance_to(home))
 	var reverse: float = await _pull_out(false)
 	_check(reverse > 0.0 and reverse < 6.0, "de ré, a caçamba sai em poucos segundos (%.1f s)" % reverse)
 	_check(skip.global_basis.y.y > 0.98 and van.global_basis.y.y > 0.95, "nada tomba durante o reboque")
@@ -182,7 +187,7 @@ func _check_pull() -> void:
 	cable.release("fim")
 	# Puxar de lado também funciona, e o objeto gira conforme o olhal.
 	await _fresh()
-	await _park(Vector3(-2.6, 0.0, -6.0), Vector3.BACK)
+	await _park(Vector3(3.85, 0.0, 0.0), Vector3.BACK)
 	await _tap("interact")
 	var turned: float = skip.rotation.y
 	Input.action_press("accelerate")
@@ -195,14 +200,14 @@ func _check_pull() -> void:
 
 func _check_releases() -> void:
 	await _fresh()
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	await _tap("interact")
 	_releases.clear()
 	await _tap("reset_vehicle")
 	await _frames(30)
 	_check(_releases == ["reposicionada"] and not cable.is_attached(), "R solta o cabo: %s" % str(_releases))
 	# Van tombada.
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	await _tap("interact")
 	_releases.clear()
 	van.global_transform = Transform3D(van.global_basis.rotated(van.global_basis.z.normalized(), PI * 0.75), van.global_position + Vector3.UP * 0.6)
@@ -212,17 +217,17 @@ func _check_releases() -> void:
 	_check(not cable.is_attached(), "tombada não engata")
 	# Tranco absurdo: o gancho escapa em vez de explodir a física.
 	await _fresh()
-	await _park(Vector3(-1.0, 0.0, -6.0), Vector3.RIGHT)
+	await _park(Vector3(5.4, 0.0, 0.0), Vector3.RIGHT)
 	await _tap("interact")
 	_releases.clear()
-	van.linear_velocity = Vector3(52.0, 0.0, 0.0)
+	van.linear_velocity = Vector3(-52.0, 0.0, 0.0)
 	await _frames(30)
 	_check(_releases == ["rompeu"], "tranco extremo escapa o gancho: %s" % str(_releases))
 	_check(skip.linear_velocity.length() < 25.0, "a caçamba não é arremessada (%.1f m/s)" % skip.linear_velocity.length())
 	# Objeto perdido: volta ao lugar e o cabo solta.
 	await _fresh()
 	var home: Vector3 = skip.global_position
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	await _tap("interact")
 	_releases.clear()
 	skip.global_position = home + Vector3(0.0, -40.0, 0.0)
@@ -230,7 +235,7 @@ func _check_releases() -> void:
 	_check(skip.global_position.distance_to(home) < 0.6 and _releases == ["voltou"], "caçamba sumida volta para casa e o cabo solta: %s" % str(_releases))
 	# Pausa congela o reboque.
 	await _fresh()
-	await _park(Vector3(-1.2, 0.0, -6.0), Vector3.LEFT)
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	await _tap("interact")
 	Input.action_press("reverse")
 	await _frames(80)
@@ -248,26 +253,26 @@ func _check_recoveries() -> void:
 	# Puxar antes da hora é permitido e não adianta a missão.
 	await _fresh()
 	var seconds: float = await _pull_out(false)
-	_check(seconds > 0.0 and mission.get_current_service() == "gerador" and controller.get_results().services_completed == 0, "abrir a baia fora de ordem não avança a missão")
+	_check(seconds > 0.0 and mission.get_current_service() == "gerador" and controller.get_results().services_completed == 0, "abrir a passagem fora de ordem não avança a missão")
 	cable.release("fim")
-	# Arrastada de volta para a frente da baia, dá para puxar de novo.
-	_check(bay.clear, "baia segue aberta")
-	skip.global_position = pad + Vector3(-4.0, 1.07, -6.0)
+	# Arrastada de volta para a entrada, dá para puxar de novo.
+	_check(bay.clear, "passagem segue aberta")
+	skip.global_position = pad + Site.SKIP_START
 	skip.linear_velocity = Vector3.ZERO
 	await _frames(40)
-	_check(not bay.clear, "voltando para a entrada, a baia conta como travada")
-	await _park(Vector3(1.4, 0.0, -6.0), Vector3.LEFT)
+	_check(not bay.clear, "voltando para a entrada, a passagem conta como travada")
+	await _park(Vector3(5.2, 0.0, 0.0), Vector3.LEFT)
 	await _tap("interact")
 	_check(cable.is_attached(), "engata de novo onde ela estiver")
 	Input.action_press("reverse")
-	var again: bool = await _until(func() -> bool: return bay.clear, 8.0)
+	var again: bool = await _until(func() -> bool: return bay.clear, 10.0)
 	_release()
 	_check(again, "e puxa de novo")
 	cable.release("fim")
-	# Puxada torta, de ré, com a van bem para o lado: o alívio solta a caçamba presa nos muros.
+	# Puxada torta, de ré, com a van bem para o lado.
 	await _fresh()
 	var stuck_home: Vector3 = skip.global_position
-	await _park(Vector3(-3.3, 0.0, -1.6), Vector3(-0.55, 0.0, -0.84).normalized())
+	await _park(Vector3(3.15, 0.0, 4.4), Vector3(-0.55, 0.0, -0.84).normalized())
 	await _tap("interact")
 	_check(cable.is_attached(), "engata de través")
 	Input.action_press("reverse")
@@ -277,42 +282,44 @@ func _check_recoveries() -> void:
 	cable.release("fim")
 	# Presa por dentro: o motor consegue empurrar a caçamba para fora.
 	await _fresh()
-	await _park(Vector3(-10.0, 0.0, -6.0), Vector3.RIGHT)
+	await _park(Vector3(-6.0, 0.0, 0.0), Vector3.RIGHT)
 	var home: Vector3 = skip.global_position
 	Input.action_press("accelerate")
-	var pushed: bool = await _until(func() -> bool: return skip.global_position.x > home.x + 1.5, 8.0)
+	var pushed: bool = await _until(func() -> bool: return skip.global_position.x < home.x - 1.5, 8.0)
 	_release()
-	_check(pushed, "preso dentro da baia, dá para empurrar a caçamba para fora")
+	_check(pushed, "preso no pátio de carga, dá para empurrar a caçamba para fora")
 	# Sair de ré atravessado não engancha em nada.
 	await _fresh()
-	skip.global_position = home + Vector3(12.0, 0.0, 9.0)
+	skip.global_position = home + Vector3(-8.0, 0.0, -12.0)
 	await _frames(20)
-	for case: Array in [[20.0, -6.7], [-25.0, -5.3], [35.0, -6.0]]:
-		await _park(Vector3(-9.6, 0.0, case[1]), Vector3.LEFT.rotated(Vector3.UP, deg_to_rad(case[0])))
+	for case: Array in [[20.0, -0.7], [-25.0, 0.7], [28.0, 0.0]]:
+		await _park(Vector3(-4.6, 0.0, case[1]), Vector3.LEFT.rotated(Vector3.UP, deg_to_rad(case[0])))
 		Input.action_press("reverse")
-		var out: bool = await _until(func() -> bool: return van.global_position.x > pad.x - 3.5, 7.0)
+		var out: bool = await _until(func() -> bool: return van.global_position.x < home.x - 2.9, 8.0)
 		_release()
-		_check(out, "sai de ré da baia a %+.0f graus" % case[0])
-	# Atravessada dentro da baia (depois de um tombo, por exemplo): o jogo ensina e o R duplo resolve.
-	await _fresh()
-	skip.global_position = home + Vector3(12.0, 0.0, 9.0)
-	await _frames(20)
+		_check(out, "sai de ré do pátio de carga a %+.0f graus" % case[0])
+	# De frente com turbo contra a doca: o batente segura a van no chão.
+	await _park(Vector3(-2.0, 0.0, 0.0), Vector3.LEFT)
+	Input.action_press("accelerate")
+	Input.action_press("turbo")
+	await _frames(200)
+	_release()
+	await _frames(60)
+	var reached: float = van.global_position.x - pad.x
+	_check(van.global_basis.y.y > 0.95 and van.global_position.y < pad.y + 1.0 and reached < Site.DOCK_X, "turbo contra a doca não sobe na plataforma (x %.1f)" % reached)
+	# De frente na parede de contêineres, com turbo: nada de subir por ela; o jogo lembra do R e a ré resolve.
 	var notes: Array[String] = []
 	mission.message_posted.connect(func(text: String, _seconds: float) -> void: notes.append(text))
 	# A dica vale uma vez por partida e pode já ter saído nos ensaios anteriores.
 	mission._hints.erase("presa")
-	await _park(Vector3(-10.4, 0.0, -6.0), Vector3.FORWARD)
-	var wedged: Vector3 = van.global_position
+	await _park(Vector3(-8.0, 0.0, 0.0), Vector3.FORWARD)
 	Input.action_press("accelerate")
-	# Sobe um pouco no muro antes de parar de vez: dá tempo para isso e para os 4 s da dica.
+	Input.action_press("turbo")
 	await _frames(540)
 	_release()
-	var hinted: bool = notes.any(func(text: String) -> bool: return text.begins_with("Presa?"))
-	var moved: float = van.global_position.distance_to(wedged)
-	_check(moved < 5.0, "atravessada na baia a van não sai só acelerando (andou %.1f m)" % moved)
-	_check(hinted, "e o jogo lembra de como reposicionar")
-	await _tap("reset_vehicle")
-	await _frames(60)
-	await _tap("reset_vehicle")
-	await _frames(90)
-	_check(van.global_position.distance_to(wedged) > 12.0 and van.global_basis.y.y > 0.9, "dois R tiram a van da baia (%.1f m)" % van.global_position.distance_to(wedged))
+	_check(notes.any(func(text: String) -> bool: return text.begins_with("Presa?")), "encostada na parede, o jogo lembra de como reposicionar")
+	var against: Vector3 = van.global_position
+	Input.action_press("reverse")
+	var back: bool = await _until(func() -> bool: return van.global_position.distance_to(against) > 4.0, 6.0)
+	_release()
+	_check(back and van.global_basis.y.y > 0.9, "e sai de ré sem R")

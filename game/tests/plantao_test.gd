@@ -10,6 +10,7 @@ const MENU := "res://scenes/main_menu.tscn"
 const State := preload("res://scripts/session_controller.gd").State
 const FINAL_MESSAGE := preload("res://scripts/plantao_mission.gd").FINAL_MESSAGE
 const Pump := preload("res://scripts/pump_challenge.gd")
+const Site := preload("res://scripts/serra_yard_site.gd")
 # Partidas fora de cada volume, relativas ao ponto de serviço (x, z).
 const STARTS := {"captacao": Vector2(-10.6, 6.6)}
 const ACTIONS: Array[String] = ["accelerate", "reverse", "steer_left", "steer_right", "interact", "reset_vehicle", "turbo"]
@@ -93,18 +94,28 @@ func _place(at: Vector3, towards: Vector3) -> void:
 	await _frames(40)
 
 
-# Diante do olhal da caçamba, no lado aberto da baia (sem consultar o chão: a caçamba está no meio).
+# Diante do olhal de fora da caçamba, no pátio de manobra (sem consultar o chão).
 func _face_skip() -> void:
-	var pad: Vector3 = mission.bay.global_position
+	var skip_at: Vector3 = mission.bay.global_position + Site.SKIP_START
 	_release()
 	van.freeze = true
-	van.global_transform = Transform3D(Basis.looking_at(Vector3.LEFT), pad + Vector3(-1.2, 0.55, -6.0))
+	van.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(skip_at.x - 5.2, mission.bay.global_position.y + 0.65, skip_at.z))
 	van.linear_velocity = Vector3.ZERO
 	van.angular_velocity = Vector3.ZERO
 	van.reset_physics_interpolation()
 	await physics_frame
 	van.freeze = false
 	await _frames(40)
+
+
+# "Pular" pela entrada interna da Godot: a cena escuta eventos, não o estado das ações.
+func _send_interact() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = "interact"
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
 
 
 func _start_of(id: String) -> void:
@@ -305,7 +316,7 @@ func _check_delivery() -> void:
 	_check(controller.get_results().services_completed == 2 and mission.get_current_service() == "patio", "energia religada leva ao pátio")
 	_check(site.powered and van.player_input_enabled and hud.visible and not mission.sequence.active and not controller.presenting, "controle, HUD e energia de volta")
 	_check(root.get_camera_3d() != null and root.get_camera_3d().get_parent() != mission.sequence, "a câmera de condução volta")
-	_check(hud._step.text == "03 / 04" and _objective() == "Busque o módulo no pátio" and "Energia de volta. Há um módulo reserva no pátio." in _messages, "objetivo do pátio")
+	_check(hud._step.text == "03 / 04" and _objective() == "Busque o módulo no complexo industrial" and "Energia de volta. Há um módulo reserva no pátio." in _messages, "objetivo do pátio")
 	_point("energia").finish()
 	_check(controller.get_results().services_completed == 2 and controller.get_results().tow_distance == 0.0, "sem conclusão repetida; o gerador não conta como sucata")
 
@@ -316,18 +327,19 @@ func _check_yard() -> void:
 	var spot: Vector3 = _point("patio").global_position
 	var skip: RigidBody3D = bay.skip
 	var home: Vector3 = skip.global_position
+	var loading: Node = mission.loading
 	_messages.clear()
 	# Diante da caçamba: objetivo, dica única e a ação de engatar.
 	await _face_skip()
 	await process_frame
-	_check(_objective() == "Tire a caçamba da frente", "perto da baia o objetivo fala da caçamba: " + _objective())
+	_check(_objective() == "Retire a caçamba", "no complexo o objetivo fala da caçamba: " + _objective())
 	_check(_messages == ["A van tem um cabo: encoste num olhal amarelo."], "uma dica sobre o cabo: %s" % str(_messages))
 	# Empurrar não resolve.
 	Input.action_press("accelerate")
 	await _frames(150)
 	_release()
 	await _frames(40)
-	_check(skip.global_position.distance_to(home) < 0.4 and not bay.clear and not _point("patio").repaired, "empurrar a caçamba não abre a baia")
+	_check(skip.global_position.distance_to(home) < 0.4 and not bay.clear and not _point("patio").repaired, "empurrar a caçamba não abre a passagem")
 	# Engatar, puxar de ré e soltar.
 	await _face_skip()
 	await process_frame
@@ -336,7 +348,7 @@ func _check_yard() -> void:
 	await process_frame
 	_check(mission.cable.is_attached() and _prompt().get_text() == "Soltar cabo", "E engata e passa a soltar")
 	Input.action_press("reverse")
-	var cleared: bool = await _until(func() -> bool: return bay.clear, 9.0)
+	var cleared: bool = await _until(func() -> bool: return bay.clear, 12.0)
 	_release()
 	await _frames(40)
 	_check(cleared and skip.global_position.distance_to(home) > 3.0, "puxar de ré tira a caçamba do caminho (%.1f m)" % skip.global_position.distance_to(home))
@@ -345,29 +357,50 @@ func _check_yard() -> void:
 	await _tap("interact")
 	var after: Dictionary = controller.get_results()
 	_check(not mission.cable.is_attached() and after.tow_connections == 2 and after.tow_distance > 3.0, "E solta; o arrasto entra no relatório (%.1f m)" % after.tow_distance)
-	# Teleporte para a vaga não embarca.
-	await _place(spot, spot + Vector3.RIGHT * 5.0)
-	await _frames(90)
-	_check(not _point("patio").repaired, "teleporte para dentro da baia não embarca o módulo")
-	# Entrar dirigindo, como um jogador (a caçamba sai de lado para o piloto automático).
-	skip.global_position = pad + Vector3(1.0, 1.07, 3.0)
+	# A caçamba sai de lado, para o piloto automático ter a entrada livre.
+	skip.global_position = pad + Vector3(26.0, 1.07, -6.0)
 	skip.linear_velocity = Vector3.ZERO
-	await _frames(20)
-	await _place(pad + Vector3(0.5, 0.7, -6.0), spot)
+	# Atravessada na vaga não carrega.
+	await _place(spot, spot + Vector3.BACK * 5.0)
 	await process_frame
-	_check(_objective() == "Pare junto ao módulo", "baia livre: o objetivo pede para parar no módulo")
-	Input.action_press("accelerate")
-	await _until(func() -> bool: return van.global_position.x < pad.x - 6.8, 5.0)
-	_release()
-	var collected: bool = await _until(func() -> bool: return _point("patio").repaired, 5.0)
-	await _frames(60)
-	_check(collected and not bay.has_module() and mission.effects.carries_module(), "entrar na baia embarca o módulo no teto")
-	_check("Módulo amarrado no teto" in _messages, "coleta confirmada")
-	_check(van.global_basis.y.y > 0.9, "a van para de pé no fundo da baia (%.2f)" % van.global_basis.y.y)
+	_check(_prompt().get_text() == "Alinhe a van com as faixas", "atravessada: pede para alinhar (%s)" % _prompt().get_text())
+	await _tap("interact")
+	_check(not loading.active and not _point("patio").repaired, "atravessada não inicia o carregamento")
+	# Entrar dirigindo, como um jogador.
+	await _place(pad + Vector3(24.0, 0.0, Site.LOAD_ZONE.z), spot)
+	await process_frame
+	_check(_objective() == "Posicione a van para carregamento", "passagem livre: o objetivo pede a vaga (%s)" % _objective())
+	await _drive(spot, 5.0, true)
+	await _frames(40)
+	await process_frame
+	_check(not _point("patio").repaired and van.global_basis.y.y > 0.9, "parar na vaga não carrega sozinho")
+	_check(_objective() == "Carregue o módulo" and _prompt().get_text() == "Carregar módulo", "na vaga: ação de carregar (%s / %s)" % [_objective(), _prompt().get_text()])
+	var stopped: Vector3 = van.global_position
+	var driving: Camera3D = root.get_camera_3d()
+	var started: int = Time.get_ticks_msec()
+	await _tap("interact")
+	_check(loading.playing and not van.player_input_enabled and van.freeze and controller.presenting, "E inicia a cena: sem comandos e van parada")
+	var pause_menu: Node = scene.get_node("PauseMenu")
+	await create_timer(1.0).timeout
+	pause_menu.open()
+	var held: float = loading._time
+	await create_timer(0.5).timeout
+	_check(paused and loading.playing and loading._time == held, "pausa congela o carregamento")
+	pause_menu.resume()
+	while loading.playing and Time.get_ticks_msec() - started < 20000:
+		await process_frame
+	var length: float = (Time.get_ticks_msec() - started) / 1000.0 - 0.5
+	await _frames(40)
+	_check(_point("patio").repaired and not bay.has_module() and mission.effects.carries_module(), "o módulo termina no teto (%.1f s)" % length)
+	_check(root.get_camera_3d() == driving and van.player_input_enabled and not van.freeze and not controller.presenting and van.global_position.distance_to(stopped) < 0.3, "câmera e comandos de volta, van no lugar")
+	_check("Carga pronta. Leve o módulo até a captação." in _messages and _objective() == "Leve o módulo até a captação" and controller.get_results().services_completed == 3, "etapa fechada: %s" % _objective())
 	Input.action_press("reverse")
-	var out: bool = await _until(func() -> bool: return van.global_position.x > pad.x - 3.0, 6.0)
+	var out: bool = await _until(func() -> bool: return van.global_position.x < pad.x + 30.0, 8.0)
 	_release()
-	_check(out, "dá para sair da baia de ré")
+	_check(out and mission.effects.carries_module(), "dá para sair da área de carga com o módulo")
+	await _frames(40)
+	await _press_reset()
+	_check(mission.effects.carries_module(), "R não perde o módulo")
 
 
 func _check_intake() -> void:
@@ -525,6 +558,19 @@ func _check_restart_and_rescue() -> void:
 	await scene_changed
 	_check(await _bind() and scene.get_instance_id() != old and not paused, "reiniciar pela pausa no pátio, com o cabo preso")
 	_check(controller.get_results().services_completed == 0 and mission.get_current_service() == "gerador" and not mission.cable.is_attached(), "o reinício volta à etapa 1")
+	# Pular a cena do carregamento aplica o mesmo estado final, uma vez só.
+	_point("gerador").finish()
+	_point("energia").finish()
+	mission.bay.skip.global_position = mission.bay.global_position + Vector3(26.0, 1.07, -6.0)
+	var spot: Vector3 = _point("patio").global_position
+	await _place(spot, spot + Vector3.RIGHT * 5.0)
+	await _tap("interact")
+	_check(mission.loading.playing, "van na vaga inicia o carregamento na nova partida")
+	await create_timer(0.8).timeout
+	await _send_interact()
+	await _frames(40)
+	_check(not mission.loading.active and _point("patio").repaired and mission.effects.carries_module() and not mission.bay.has_module() and van.player_input_enabled and not van.freeze and controller.get_results().services_completed == 3, "pular conclui o carregamento")
+	_check(mission.get_current_service() == "captacao" and _point("captacao").active, "a captação fica liberada")
 
 
 func _check_menu() -> void:

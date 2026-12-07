@@ -18,16 +18,24 @@ func build(van: Node3D) -> void:
 func load_module() -> void:
 	if _cargo != null:
 		return
-	_cargo = Node3D.new()
+	_cargo = module_model()
 	_cargo.name = "ModuloNoTeto"
 	_van.add_child(_cargo)
 	_cargo.position = ROOF
-	Parts.box(_cargo, Vector3(0.0, 0.31, 0.0), Vector3(0.8, 0.55, 0.62), Parts.YELLOW, 0.3, Vector3(0.0, PI * 0.5, 0.0), true)
-	Parts.box(_cargo, Vector3(0.0, 0.42, 0.0), Vector3(0.66, 0.1, 0.84), Parts.WATER_LIGHT, 1.2)
-	for z: float in [-0.24, 0.24]:
-		Parts.box(_cargo, Vector3(0.0, 0.32, z), Vector3(1.0, 0.62, 0.07), Parts.DARK)
-	Parts.box(_cargo, Vector3(0.0, 0.02, 0.0), Vector3(1.3, 0.1, 1.0), Parts.STEEL)
-	Parts.bake(_cargo)
+
+
+## O módulo de reposição, com a base no zero: o mesmo na doca do pátio, no gancho e no teto.
+static func module_model() -> Node3D:
+	var node := Node3D.new()
+	Parts.box(node, Vector3(0.0, 0.4, 0.0), Vector3(0.74, 0.66, 0.96), Parts.YELLOW, 0.3, Vector3.ZERO, true)
+	Parts.box(node, Vector3(0.0, 0.52, 0.0), Vector3(0.78, 0.12, 1.0), Parts.WATER_LIGHT, 1.2)
+	for z: float in [-0.28, 0.28]:
+		Parts.box(node, Vector3(0.0, 0.41, z), Vector3(1.2, 0.72, 0.08), Parts.DARK)
+	Parts.box(node, Vector3(0.0, 0.03, 0.0), Vector3(1.5, 0.12, 1.18), Parts.STEEL)
+	Parts.box(node, Vector3(0.0, 0.79, 0.0), Vector3(0.34, 0.12, 0.34), Parts.STEEL)
+	Parts.box(node, Vector3(0.0, 0.87, 0.0), Vector3(0.5, 0.06, 0.1), Parts.RUST)
+	Parts.bake(node)
+	return node
 
 
 func unload_module() -> void:

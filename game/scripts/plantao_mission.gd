@@ -1,9 +1,9 @@
 extends Node
-## Plantão da Serra — Água de volta (WP-03E, ampliado no WP-07 e no WP-12B). Quatro etapas: tirar o
-## gerador do pântano; levá-lo ao repetidor, instalar e religar a energia; no pátio, tirar com o cabo a
-## caçamba que trava a baia e pegar o módulo; na captação, instalar e pressurizar a linha com o motor da
-## van. Entrega a ordem ao SessionController, comanda a resposta do mundo e informa ao HUD o objetivo, o
-## destino e a ação. Estado, entrada, motor e relatório continuam com o controlador.
+## Plantão da Serra — Água de volta (WP-03E, ampliado nos WP-07, 12B e 12C). Quatro etapas: tirar o
+## gerador do pântano; levá-lo ao repetidor, instalar e religar a energia; no complexo industrial, tirar
+## com o cabo a caçamba da entrada e carregar o módulo na van; na captação, instalar e pressurizar a linha
+## com o motor. Entrega a ordem ao SessionController, comanda a resposta do mundo e informa ao HUD o
+## objetivo, o destino e a ação. Estado, entrada, motor e relatório continuam com o controlador.
 
 ## Confirmação ou dica passageira para o HUD.
 signal message_posted(text: String, seconds: float)
@@ -15,6 +15,8 @@ const Point = preload("res://scripts/plantao_point.gd")
 const Effects = preload("res://scripts/plantao_effects.gd")
 const Audio = preload("res://audio/plantao_audio.gd")
 const Bay = preload("res://scripts/patio_bay.gd")
+const Loading = preload("res://scripts/loading_sequence.gd")
+const YardSite = preload("res://scripts/serra_yard_site.gd")
 const Cable = preload("res://scripts/tow/tow_cable.gd")
 const Load = preload("res://scripts/tow/tow_load.gd")
 const Pump = preload("res://scripts/pump_challenge.gd")
@@ -33,9 +35,9 @@ const BRIEFING := "Sem energia no repetidor. Busque o gerador no pântano."
 const FINAL_MESSAGE := "Abastecimento restabelecido"
 const CONFIRMATION_TIME: float = 3.5
 const HINT_TIME: float = 6.0
-## Perto disto da baia, o objetivo passa a falar da caçamba (com folga para não piscar).
-const BAY_NEAR: float = 32.0
-const BAY_FAR: float = 38.0
+## Perto disto da vaga de carga, o objetivo passa a falar da caçamba (com folga para não piscar).
+const BAY_NEAR: float = 40.0
+const BAY_FAR: float = 46.0
 ## Cabo frouxo por este tempo, sem a passagem livre: lembrar de afastar a van.
 const SLACK_HINT_TIME: float = 3.0
 ## Entre o módulo instalado e a mangueira ligar sozinha.
@@ -53,6 +55,9 @@ const SEAT_TIME: float = 0.9
 ## Distância do quadro (ou do gerador) em que dá para conectar a alimentação.
 const CONNECT_REACH: float = 9.0
 const CONNECT_SPEED: float = 2.0
+## Carregamento: van quase parada, em pé e mais ou menos no rumo das faixas (cosseno), de frente ou de ré.
+const LOAD_SPEED: float = 1.5
+const LOAD_FACING: float = 0.64
 
 const STAGES := {
 	"gerador": {
@@ -67,12 +72,12 @@ const STAGES := {
 	},
 	"patio": {
 		"equipment": "GeradorPatio", "marker_height": 4.2,
-		"objective": "Busque o módulo no pátio",
-		"done": "Módulo amarrado no teto",
+		"objective": "Busque o módulo no complexo industrial",
+		"done": "Carga pronta. Leve o módulo até a captação.",
 	},
 	"captacao": {
 		"equipment": "BombaPrincipal", "marker_height": 4.8,
-		"objective": "Leve o módulo à captação",
+		"objective": "Leve o módulo até a captação",
 		"done": FINAL_MESSAGE,
 	},
 }
@@ -90,6 +95,7 @@ var pump: Pump
 var site: Node3D
 var generator: Trailer
 var sequence: Sequence
+var loading: Loading
 ## O gerador já está na vaga (permanente até o fim da partida).
 var installed: bool = false
 
@@ -150,7 +156,7 @@ func _ready() -> void:
 	set_physics_process(true)
 
 
-# Peças do mundo: carga do teto, as cenas do repetidor, a baia do pátio, o cabo e a bomba.
+# Peças do mundo: carga do teto, as cenas do repetidor e do carregamento, a caçamba, o cabo e a bomba.
 func _build_world(markers: Dictionary) -> void:
 	effects = Effects.new()
 	effects.name = "Efeitos"
@@ -166,12 +172,18 @@ func _build_world(markers: Dictionary) -> void:
 	sequence.finished.connect(_on_powered)
 	bay = Bay.new()
 	bay.name = "Baia"
-	bay.setup(_van)
+	var yard := (markers.patio as Node3D).get_parent() as Node3D
+	bay.setup(yard, _van)
 	# Cada marcador é filho da instalação, posta no centro do seu pátio.
-	bay.position = ((markers.patio as Node3D).get_parent() as Node3D).global_position
+	bay.position = yard.global_position
 	add_child(bay)
 	bay.path_changed.connect(_on_path_changed)
 	bay.skip.returned_home.connect(func() -> void: _log("load_returned"))
+	loading = Loading.new()
+	loading.name = "Carregamento"
+	loading.setup(yard, _van, _controller)
+	add_child(loading)
+	loading.finished.connect(_on_loaded)
 	cable = Cable.new()
 	cable.name = "Cabo"
 	cable.van_path = NodePath("../../" + String(_van.name))
@@ -232,11 +244,9 @@ func _create_point(id: String) -> Point:
 			point.half_extents = Vector2(RepeaterSite.BAY_HALF.y, RepeaterSite.BAY_HALF.x)
 			point.zone_yaw = -RepeaterSite.BAY_FORWARD.angle()
 		"patio":
-			# Só o interior da baia: de fora dos muros não há como entrar no volume.
-			point.kind = Point.Kind.STOP
-			point.half_extents = Bay.SERVICE_HALF
-			point.stopped_speed = 2.8
-			point.repair_duration = 0.35
+			# Concluída ao fim do carregamento; o volume é a vaga de carga.
+			point.kind = Point.Kind.EVENT
+			point.half_extents = YardSite.LOAD_HALF
 		"captacao":
 			point.kind = Point.Kind.HOLD
 			point.radius = 3.8
@@ -269,9 +279,11 @@ func get_objective_text() -> String:
 		"patio":
 			if not _near_bay:
 				return STAGES.patio.objective
+			if point.is_van_nearby():
+				return "Carregue o módulo"
 			if bay.clear:
-				return "Pare junto ao módulo"
-			return "Puxe a caçamba para fora" if cable.is_attached() else "Tire a caçamba da frente"
+				return "Posicione a van para carregamento"
+			return "Puxe a caçamba para fora" if cable.is_attached() else "Retire a caçamba"
 		"captacao":
 			if point.waiting:
 				return "Pressurize a linha" if pump.running else "Ligue a van à bomba"
@@ -285,6 +297,8 @@ func get_marker_target() -> Variant:
 	if point != null and (_current == "gerador" or _current == "energia"):
 		return _generator_marker()
 	if point == null or pump.running or point.is_van_nearby():
+		return null
+	if _current == "patio" and loading.active:
 		return null
 	if _current == "patio" and _near_bay and not bay.clear:
 		if cable.is_attached():
@@ -312,11 +326,19 @@ func get_prompt() -> Dictionary:
 			return {}
 		var still: bool = _van.linear_velocity.length() <= CONNECT_SPEED
 		return _action("Conectar alimentação", &"interact", 0.0) if still else _action("Pare para conectar", &"", 0.0)
+	if _current == "patio":
+		if loading.active:
+			return {}
+		# Cabo preso ou ao alcance tem a vez; senão, a vaga oferece o carregamento.
+		if point.is_van_nearby() and not cable.is_attached() and not cable.can_attach():
+			if not _van_aligned():
+				return _action("Alinhe a van com as faixas", &"", 0.0)
+			if _van.linear_velocity.length() > LOAD_SPEED:
+				return _action("Pare para carregar", &"", 0.0)
+			return _action("Carregar módulo", &"interact", 0.0)
 	if point.kind != Point.Kind.EVENT and point.is_van_nearby():
 		var slow: bool = point.get_horizontal_speed() <= point.stopped_speed
 		var ratio: float = point.get_repair_progress() / 100.0
-		if point.kind == Point.Kind.STOP:
-			return _action("Pegando o módulo" if slow else "Pare para pegar o módulo", &"", ratio if slow else 0.0)
 		if point.waiting:
 			return _action("Ligar a van à bomba", &"interact", 0.0) if slow else _action("Pare para ligar a bomba", &"", 0.0)
 		return _action("Instalar módulo", &"interact", ratio) if slow else _action("Pare para instalar", &"", 0.0)
@@ -357,7 +379,7 @@ func _physics_process(delta: float) -> void:
 		"energia":
 			_run_delivery(delta)
 		"patio":
-			_patio_hints(distance)
+			_run_loading(distance)
 		"captacao":
 			_run_intake(delta)
 
@@ -375,6 +397,33 @@ func _watch_stuck(delta: float) -> void:
 	if _stuck >= STUCK_HINT_TIME:
 		_stuck = 0.0
 		_hint("presa", "Presa? %s reposiciona; aperte de novo para voltar a um ponto seguro." % ("Y" if InputDevice.gamepad else "R"))
+
+
+# Parada na vaga, a interação chama a ponte rolante.
+func _run_loading(distance: float) -> void:
+	if loading.active:
+		return
+	if (_van.player_input_enabled and points.patio.is_van_nearby() and _van_ready_to_load()
+			and Input.is_action_just_pressed("interact")):
+		loading.start()
+		_log("module_loading", {"since_stage_s": snappedf(_controller.elapsed_time - _stage_started, 0.01)})
+		return
+	bay.set_guide(bay.clear)
+	_patio_hints(distance)
+
+
+func _van_aligned() -> bool:
+	var forward := Vector2(-_van.global_basis.z.x, -_van.global_basis.z.z).normalized()
+	return absf(forward.x) >= LOAD_FACING
+
+
+func _van_ready_to_load() -> bool:
+	return (not cable.is_attached() and not cable.can_attach() and not _van.is_reset_pending()
+		and _van.global_basis.y.y > 0.8 and _van.linear_velocity.length() <= LOAD_SPEED and _van_aligned())
+
+
+func _on_loaded() -> void:
+	points.patio.finish()
 
 
 func _patio_hints(distance: float) -> void:
@@ -456,7 +505,7 @@ func _on_cable_jammed() -> void:
 	if _towed == generator and generator != null and generator.bog > 0.0:
 		_turbo_hint()
 	if _current == "patio" and not bay.clear:
-		_hint("emperrada", "Emperrou: puxe mais reto, para fora da baia.")
+		_hint("emperrada", "Emperrou: puxe mais reto, para longe da entrada.")
 
 
 func _on_installed() -> void:
@@ -488,6 +537,7 @@ func _on_completed(id: String) -> void:
 		"energia":
 			_audio.restore_repeater()
 		"patio":
+			bay.set_guide(false)
 			bay.take_module()
 			effects.load_module()
 			_log("module_collected")

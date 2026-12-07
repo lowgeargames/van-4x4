@@ -9,6 +9,7 @@ const Ramps := preload("res://scripts/serra_ramps.gd")
 const Drift := preload("res://scripts/serra_drift.gd")
 const Swamp := preload("res://scripts/serra_swamp.gd")
 const Repeater := preload("res://scripts/serra_repeater.gd")
+const Yard = preload("res://scripts/serra_yard.gd")
 const SHADERS := "res://assets/environment/serra/shaders/"
 const TEXTURES := "res://assets/environment/serra/textures/"
 const QUATERNIUS := "res://assets/environment/quaternius_nature/"
@@ -306,9 +307,11 @@ func _place_installations() -> void:
 		var place := packed.instantiate() as Node3D
 		place.name = site
 		place.position = marker.global_position
-		# O repetidor é remontado por código sobre a cena antiga (WP-12B).
+		# Repetidor (WP-12B) e pátio (WP-12C) são remontados por código sobre as cenas antigas.
 		if site == "Repetidor":
 			place.set_script(Repeater)
+		elif site == "PatioIndustrial":
+			place.set_script(Yard)
 		holder.add_child(place)
 		for area: Rect2 in place.get_meta("keep_out", []):
 			keep_out.append(Rect2(area.position + Vector2(marker.global_position.x, marker.global_position.z), area.size))
