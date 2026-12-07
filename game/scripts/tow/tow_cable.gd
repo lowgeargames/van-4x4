@@ -15,6 +15,7 @@ const Load = preload("res://scripts/tow/tow_load.gd")
 const Strap = preload("res://scripts/tow/strap_visual.gd")
 const AudioKit = preload("res://audio/audio_kit.gd")
 const VanController = preload("res://scripts/van_controller.gd")
+const VanHitch = preload("res://scripts/van_hitch.gd")
 
 ## Distância do engate ao olhal para poder prender, em metros.
 const REACH: float = 3.6
@@ -24,15 +25,13 @@ const ATTACH_SPEED: float = 4.0
 const KEEP_SPEED: float = 1.5
 const KEEP_REACH: float = 0.4
 const LENGTH_MIN: float = 3.0
+## Comprimento máximo padrão (o da caçamba); cada objeto pode encurtar.
 const LENGTH_MAX: float = 6.5
 const SLACK: float = 0.4
-## Mola e amortecimento do cabo esticado, em N/m e N·s/m, e o teto da tração, em N.
-const STIFFNESS: float = 55000.0
-const DAMPING: float = 8000.0
+## Teto de tração do olhal mais forte, para dosar o som do tranco.
 const MAX_FORCE: float = 22000.0
-## Esticado além do comprimento por isto, o gancho escapa (só num tranco absurdo).
-const SNAP_STRETCH: float = 3.0
-## Engates em coordenadas da van, altos o bastante para a cinta aparecer por cima da carroceria.
+## Pontos de tração, em coordenadas da van: onde a força age e de onde se mede o alcance. A cinta traseira
+## é desenhada saindo do engate sob o para-choque (VanHitch.EYE).
 const HITCH_FRONT := Vector3(0.0, 0.9, -2.2)
 const HITCH_REAR := Vector3(0.0, 0.9, 2.35)
 ## Com o cabo frouxo, troca de engate quando o outro fica este tanto mais perto.
@@ -73,6 +72,8 @@ var _tipped: float = 0.0
 var _last_van := Vector3.ZERO
 var _last_load := Vector3.ZERO
 var _was_taut: bool = false
+# Passos até a carga voltar para junto da van reposicionada.
+var _follow: int = 0
 var _clank: AudioStreamPlayer
 var _thud: AudioStreamPlayer
 
@@ -121,12 +122,13 @@ func attach() -> bool:
 	hook = _candidate_hook
 	front = _candidate_front
 	var distance: float = hitch_position(front).distance_to(load_body.hook_position(hook))
-	length = clampf(distance + SLACK, LENGTH_MIN, LENGTH_MAX)
+	length = clampf(distance + SLACK, LENGTH_MIN, load_body.cable_length_max)
 	attached_time = 0.0
 	moved = 0.0
 	tension = 0.0
 	slack_time = 0.0
 	_jam = 0.0
+	_follow = 0
 	_was_taut = false
 	_last_load = load_body.global_position
 	_candidate = null
@@ -165,14 +167,34 @@ func _physics_process(delta: float) -> void:
 		if pressed:
 			attach()
 		return
-	if jumped:
+	if jumped and load_body.stays_hooked:
+		_follow = 3
+	if jumped and not load_body.stays_hooked:
 		release("reposicionada")
-	elif _tipped >= TIPPED_TIME:
+	elif _tipped >= TIPPED_TIME and not load_body.stays_hooked:
 		release("capotada")
 	elif pressed:
 		release("jogador")
+	elif _follow > 0:
+		_bring_along()
 	else:
 		_pull(delta)
+
+
+# Espera a van assentar no lugar novo e traz a carga; se ela estiver longe, o cabo solta.
+func _bring_along() -> void:
+	tension = 0.0
+	if _van.is_reset_pending():
+		return
+	_follow -= 1
+	if _follow > 0:
+		return
+	if not load_body.follow_van(_van):
+		release("reposicionada")
+		return
+	var distance: float = hitch_position(front).distance_to(load_body.hook_position(hook))
+	length = clampf(distance + SLACK, LENGTH_MIN, load_body.cable_length_max)
+	_last_load = load_body.global_position
 
 
 func _process(_delta: float) -> void:
@@ -195,7 +217,7 @@ func _find_candidate() -> void:
 				for use_front: bool in [false, true]:
 					var distance: float = hitch_position(use_front).distance_to(eye)
 					# O olhal precisa estar do lado de fora, virado para o engate.
-					if distance < best and body.hook_facing(i).dot(hitch_position(use_front) - eye) > -0.3:
+					if distance < best and body.hook_facing(i).dot(hitch_position(use_front) - eye) > body.facing_limit:
 						best = distance
 						found = body
 						found_hook = i
@@ -230,7 +252,7 @@ func _pull(delta: float) -> void:
 			front = not front
 			hitch = hitch_position(front)
 			distance = other
-	if distance > length + SNAP_STRETCH:
+	if distance > length + load_body.cable_snap:
 		release("rompeu")
 		return
 	tension = 0.0
@@ -240,12 +262,12 @@ func _pull(delta: float) -> void:
 		var van_speed: Vector3 = _van.linear_velocity + _van.angular_velocity.cross(hitch - van_center)
 		var load_speed: Vector3 = load_body.linear_velocity + load_body.angular_velocity.cross(eye - load_body.global_position)
 		var parting: float = (load_speed - van_speed).dot(along)
-		tension = clampf((distance - length) * STIFFNESS + parting * DAMPING, 0.0, MAX_FORCE)
+		tension = clampf((distance - length) * load_body.cable_stiffness + parting * load_body.cable_damping, 0.0, load_body.cable_force)
 		var pull: Vector3 = along * tension
 		# Quase só no plano: o cabo não ergue nem enterra a van.
 		var on_van := Vector3(pull.x, pull.y * 0.2, pull.z)
 		_van.apply_force(on_van, van_center.lerp(hitch, LEVER) - _van.global_position)
-		load_body.apply_force(Vector3(-pull.x, 0.0, -pull.z), eye - load_body.global_position)
+		load_body.apply_force(Vector3(-pull.x, -pull.y * load_body.lift_share, -pull.z), eye - load_body.global_position)
 	var taut: bool = tension > YANK_FORCE
 	if taut and not _was_taut and slack_time > 0.2:
 		AudioKit.shot(_thud, linear_to_db(clampf(tension / MAX_FORCE, 0.25, 1.0)) - 3.0, 0.7)
@@ -272,12 +294,14 @@ func _watch_jam(delta: float) -> void:
 
 
 func _draw_strap() -> void:
-	var from: Vector3 = hitch_position(front, true)
+	var from: Vector3 = hitch_position(front, true) if front else _van.get_global_transform_interpolated() * VanHitch.EYE
 	var to: Vector3 = load_body.hook_position(hook, true)
-	var distance: float = from.distance_to(to)
+	# A folga vem dos pontos de tração, para a cinta esticar junto com a física.
+	var distance: float = hitch_position(front, true).distance_to(to)
 	var spare: float = maxf(0.0, length - distance)
 	# Barriga aproximada de uma corda com a sobra disponível.
-	_strap.draw_between(from, to, minf(sqrt(0.375 * distance * spare), 1.2))
+	# Saindo baixo, a folga deita no chão em vez de afundar nele.
+	_strap.draw_between(from, to, minf(sqrt(0.375 * distance * spare), 1.2), Strap.FLOOR_DROP if front else 0.25)
 
 
 func _on_load_returned() -> void:

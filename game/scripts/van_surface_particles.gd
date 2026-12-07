@@ -59,6 +59,8 @@ const STYLES := {
 	},
 }
 
+const MURK := Color(0.66, 0.5, 0.3)
+
 ## Multiplica toda a emissão das rodas (0 desliga; opção gráfica futura).
 @export_range(0.0, 2.0) var intensity: float = 1.0
 ## Parcela das rodas dianteiras em relação às traseiras.
@@ -205,7 +207,9 @@ func _update_wheel(wheel: Dictionary, delta: float, velocity: Vector3, speed: fl
 	if ground == Ground.WATER:
 		wheel.wet = 1.0
 		point.y = maxf(point.y, float(_van.get_meta("water_surface_height", point.y)))
-	if ground != wheel.ground:
+	var murky: bool = ground == Ground.WATER and _van.has_meta("murky_water")
+	if ground != wheel.ground or murky != wheel.get("murky", false):
+		wheel.murky = murky
 		_apply_style(wheel, ground)
 		wheel.ground = ground
 
@@ -328,6 +332,12 @@ func _ground_at(point: Vector3) -> int:
 				or Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), _van.get_meta("water_surface_polygon")))
 		):
 			return Ground.WATER
+	# No pântano cada roda lê o próprio piso: poça com a van fora dela, lama na beira.
+	if _van.surface_source != null and _van.surface_source.has_method("water_at"):
+		if _van.surface_source.water_at(point):
+			return Ground.WATER
+		if point.x < -500.0 and _van.surface_source.mud_at(point):
+			return Ground.MUD
 	if _van.in_mud:
 		return Ground.MUD
 	if _van.surface_source != null:
@@ -361,6 +371,11 @@ func _apply_style(wheel: Dictionary, ground: int) -> void:
 		dart.scale_min = style.dart_size.x
 		dart.scale_max = style.dart_size.y
 	(wheel.dart as GPUParticles3D).draw_pass_1 = _dart_meshes[0 if ground == Ground.MUD else 1]
+	# Água do pântano: o mesmo respingo, barrento.
+	if ground == Ground.WATER and wheel.get("murky", false):
+		puff.color *= MURK
+		chunk.color *= MURK
+		dart.color *= MURK
 
 
 # Fora da água e da lama, o jato vira o pingo dos pneus molhados.

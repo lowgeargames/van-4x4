@@ -9,6 +9,7 @@ signal returned_home
 const Parts = preload("res://scripts/mission_parts.gd")
 const Kit = preload("res://scripts/fx_kit.gd")
 const AudioKit = preload("res://audio/audio_kit.gd")
+const Swamp = preload("res://scripts/serra_swamp.gd")
 
 const GROUP := &"tow_load"
 ## Só volta sozinho se sair do mundo: além da borda do mapa ou abaixo do relevo mais baixo (os
@@ -18,6 +19,19 @@ const LOWEST_Y: float = 20.0
 const LOWEST_FRICTION: float = 0.25
 const DUST_COLOR := Color(0.55, 0.42, 0.29, 0.85)
 
+## Como o cabo trata este objeto (os padrões são os da caçamba): mola, amortecimento, teto de força,
+## comprimento máximo e folga até escapar.
+var cable_stiffness: float = 55000.0
+var cable_damping: float = 8000.0
+var cable_force: float = 22000.0
+var cable_length_max: float = 6.5 # igual a TowCable.LENGTH_MAX
+var cable_snap: float = 3.0
+## Parcela da tração vertical que chega ao objeto (0 = só arrasta no plano).
+var lift_share: float = 0.0
+## Quantos metros o engate pode estar atrás do olhal para ainda prender (negativo).
+var facing_limit: float = -0.3
+## Preso mesmo com a van tombada ou reposicionada; precisa ter follow_van().
+var stays_hooked: bool = false
 ## Atrito com o chão: define o peso que se sente no cabo.
 var ground_friction: float = 0.62
 var home := Transform3D.IDENTITY
@@ -133,7 +147,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var at: Vector3 = global_position
-	if at.y < LOWEST_Y or absf(at.x) > MAP_EDGE or absf(at.z) > MAP_EDGE:
+	if at.y < LOWEST_Y or not Swamp.playable(Vector2(at.x, at.z), 500.0 - MAP_EDGE):
 		send_home()
 
 

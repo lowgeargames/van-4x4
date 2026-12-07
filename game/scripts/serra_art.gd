@@ -7,6 +7,7 @@ extends Node
 const Dressing := preload("res://scripts/serra_dressing.gd")
 const Ramps := preload("res://scripts/serra_ramps.gd")
 const Drift := preload("res://scripts/serra_drift.gd")
+const Swamp := preload("res://scripts/serra_swamp.gd")
 const SHADERS := "res://assets/environment/serra/shaders/"
 const TEXTURES := "res://assets/environment/serra/textures/"
 const QUATERNIUS := "res://assets/environment/quaternius_nature/"
@@ -133,6 +134,8 @@ func _style_terrain() -> void:
 	for layer: String in ["grass", "forest", "road", "gravel", "mud", "rock_ground", "rock_face"]:
 		material.set_shader_parameter("tex_" + layer, load(TEXTURES + layer + ".jpg"))
 	material.set_shader_parameter("tex_noise", _noise_texture())
+	material.set_shader_parameter("pass_a", PackedVector2Array(Swamp.APPROACHES[0]))
+	material.set_shader_parameter("pass_b", PackedVector2Array(Swamp.APPROACHES[1]))
 	material.set_shader_parameter("tex_drift", ImageTexture.create_from_image(Drift.mask()))
 	material.set_shader_parameter("drift_rect", Vector4(Drift.MASK_ORIGIN.x, Drift.MASK_ORIGIN.y, Drift.MASK_SIZE.x, Drift.MASK_SIZE.y))
 	material.set_shader_parameter("drift_mouths", Vector4(Drift.ACCESS[0][0].x, Drift.ACCESS[0][0].y, Drift.ACCESS[1][0].x, Drift.ACCESS[1][0].y))

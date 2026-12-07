@@ -84,6 +84,14 @@ func _key_of(position: Vector3) -> Vector2i:
 	return Vector2i(floori(position.x / CELL), floori(position.z / CELL))
 
 
+## Árvores criadas fora do mundo pronto (pântano), com a meta "instances" já preenchida.
+func register(multi: MultiMeshInstance3D) -> void:
+	if _nature != null:
+		_register(multi)
+		# O sensor das células vizinhas é reavaliado no próximo passo.
+		_van_cell = Vector2i(1 << 20, 1 << 20)
+
+
 func _register(multi: MultiMeshInstance3D) -> void:
 	var swapped_out: Dictionary = multi.get_meta("swapped_out", {})
 	# Poses das árvores criadas pelo ArtLayer; vazio nas que vêm do mundo pronto.

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Surface = preload("res://scripts/van_controller.gd").Surface
 const Drift = preload("res://scripts/serra_drift.gd")
+const Swamp = preload("res://scripts/serra_swamp.gd")
 
 # Mesmas constantes do shader; se o gerador mudar as fórmulas, atualizar aqui também.
 const LAKE := Vector2(130.0, 8.0)
@@ -23,6 +24,8 @@ const ABOVE_GROUND: float = 2.5
 
 # Por setor: [vértices, normais, cores] da malha pronta (grade de 2 m, 101 x 101).
 var _sectors: Array = []
+## Cenário do pântano (WP-12A), dono do piso a oeste de x = -500.
+var swamp: Node3D
 
 
 func _init(world: Node3D) -> void:
@@ -35,6 +38,11 @@ func _init(world: Node3D) -> void:
 
 ## Consulta o vértice mais próximo: custo fixo, sem física nem busca na árvore.
 func surface_at(point: Vector3) -> int:
+	if point.x < -500.0 and swamp != null:
+		return swamp.surface_at(point)
+	# A passagem para o pântano é terra batida (o shader do terreno a pinta).
+	if Swamp.approach_distance(Vector2(point.x, point.z)) < 3.4:
+		return Surface.DIRT
 	var gx: int = clampi(roundi((point.x + 500.0) / 2.0), 0, 500)
 	var gz: int = clampi(roundi((point.z + 500.0) / 2.0), 0, 500)
 	var sx: int = mini(floori(gx / 100.0), 4)
@@ -85,6 +93,8 @@ func _forest(p: Vector2) -> float:
 ## do terreno (shore_mud em serra_terrain.gdshader), lida no vértice mais próximo. Só conta com a van
 ## rente ao chão; a água é decidida pela zona do lago, não aqui.
 func mud_at(point: Vector3) -> bool:
+	if point.x < -500.0 and swamp != null:
+		return swamp.mud_at(point)
 	var gx: int = clampi(roundi((point.x + 500.0) / 2.0), 0, 500)
 	var gz: int = clampi(roundi((point.z + 500.0) / 2.0), 0, 500)
 	var sx: int = mini(floori(gx / 100.0), 4)
@@ -110,3 +120,8 @@ func _shore_mud(p: Vector2, height: float, slope: float) -> float:
 	var uv: Vector2 = (p - LAKE) / RADII
 	var radius: float = maxf(uv.length(), maxf(uv.dot(Vector2(-0.82, -0.57)) / 0.77, uv.dot(Vector2(0.82, -0.58)) / 0.85))
 	return mud * (1.0 - smoothstep(1.35, 1.6, radius))
+
+
+## Água fora da zona do lago: as poças do pântano.
+func water_at(point: Vector3) -> bool:
+	return point.x < -500.0 and swamp != null and swamp.water_at(point)

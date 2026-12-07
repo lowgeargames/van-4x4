@@ -45,6 +45,10 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
 - **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
 - **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
+- **07/12/2026 · Claude Code local · WP-12A.1 (engate traseiro sob o para-choque; cinta saindo dele) implementado e testado na Godot 4.7.2. Aguarda conferência do responsável; sem commit.** [Handoff do WP-12A.1](#handoff-do-wp-12a1)
+- **07/12/2026 · Responsável (playtest do WP-12A):** expansão, pântano, lama e poças, vegetação morta, modelo e peso da carretinha e condução no reboque aprovados; pedido só o ajuste do engate.
+- **07/12/2026 · Claude Code local · WP-12A (expansão da Serra, Pântano da Serra e carretinha geradora) implementado e validado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12A](#handoff-do-wp-12a)
+- **07/12/2026 · Responsável:** WP-11B e WP-11B.1 aprovados e commitados (`ee8cab4`).
 - **07/12/2026 · Responsável (playtest do WP-11B):** complexo de drift aprovado (traçado, superfície, objetos e composição); pedido só o ajuste do áudio no asfalto.
 - **07/12/2026 · Claude Code local · WP-11B.1 (áudio no asfalto: sem terra na arrancada, rolagem grave e discreta, canto de pneu na derrapagem) implementado e testado por automação na Godot 4.7.2. Aguarda escuta; sem commit.** [Handoff do WP-11B.1](#handoff-do-wp-11b1)
 - **07/12/2026 · Claude Code local · WP-11B (complexo de drift na faixa sul: asfalto, circuito, pátio, cerca e destrutíveis; rampa da oficina retirada; mundo regerado) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11B](#handoff-do-wp-11b)
@@ -79,9 +83,11 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-08B auditoria e limpeza | Aprovado e commitado (`5087ca9`). Nenhuma mudança de jogo. |
 | WP-09 release `0.1.0-beta.1` | **Builds Windows e Linux geradas; Windows validado por automação; aguarda a validação humana; sem commit.** |
 | WP-10 / 10.1 / 10.2 gameplay e recompensas | Aprovados e publicados pelo responsável. |
-| WP-11A terreno, lama e rampas naturais | **Implementado e testado por automação; aguarda playtest humano; sem commit.** Pendências registradas: capturas 2 e 3 do playtest de 06/12 (rampas artificiais) → WP-11B; captura 4 (câmera do dosador da captação) → WP-12A. |
+| WP-11A terreno, lama e rampas naturais | **Implementado e testado por automação; aguarda playtest humano; sem commit.** Pendências registradas: capturas 2 e 3 do playtest de 06/12 (rampas artificiais) → WP-11B; captura 4 (câmera do dosador da captação) → melhorias nas missões existentes. |
 | WP-11A.2 revisão do terreno e ramponas | **Ramponas aprovadas pelo responsável no playtest; sem commit.** |
 | WP-11A.3 limpeza pontual do cenário | **Implementado e testado por automação; aguarda conferência visual; sem commit.** |
+| WP-12A expansão, pântano e carretinha | **Aprovado no playtest de 07/12; sem commit.** |
+| WP-12A.1 engate traseiro | **Implementado e testado por automação; aguarda conferência; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -2430,3 +2436,47 @@ Substituem o agrupamento do handoff anterior.
 1. `feat(world): add the Serra drift complex` — todo o conteúdo de `game/` (mundo, asfalto, cenário, van, áudio, telemetria, gerador e testes)
 2. `docs(wp11b): record the drift complex and asphalt audio` — `docs/`
 
+
+## Handoff do WP-12A
+
+07/12/2026 · Claude Code local · sem commit.
+
+- **Mapa:** o 1000×1000 m original mais um setor de 600×600 m a oeste (x −1100 a −500, z −500 a 100); caixa total 1600×1000 m, em L. Paredes invisíveis em ±491 e, no pântano, x −1091 e z −491 / 91. Horizonte substituído em execução; `serra_world.scn` não foi regerado.
+- **Acesso, pela estrada do circuito:** passagem norte (≈ −381, −102), plana e fácil; trilha sul (≈ −325, 6), sobe a crista. Há placa nas duas.
+- **Pântano:** layout em `scripts/serra_swamp.gd` (38 poças, 11 morros, duas trilhas); terreno gerado por `tools/build_serra_swamp.gd` em `serra_swamp.scn` + `swamp_trails.res`; cenário, água e árvores secas em `scripts/serra_swamp_scenery.gd`. Água e lama usam a física, as partículas e os sons que já existiam.
+- **Carretinha:** ≈ 4,2 × 2,1 × 2,4 m, 320 kg (caçamba do pátio: 900 kg; van: 1000 kg), atolada em (−851, −196). Mesmo cabo e mesmo comando do pátio, com parâmetros por carga em `tow_load.gd`.
+- **Recuperação:** R / Y com o cabo preso traz a carretinha em pé para trás da van (até 60 m; mais longe, o cabo solta e ela fica); atolada, não é movida; fora do mapa, volta ao último lugar seguro.
+- **Testes (07/12, Claude):** `smoke_test` 0 falhas; `reboque_test` 0 falhas; roteiro temporário fora do repositório (entrada pelas duas passagens, lama e água, engate, arrancada, saída rebocando em subida, soltar e engatar, carretinha de teto, recuperações, fora do mapa); quatro capturas com janela. Os dois testes do repositório rodaram antes dos últimos ajustes visuais.
+- **Limitações:** carretinha só na exploração livre (o plantão ganha o terreno, sem ela); árvore em pé quebra com a van, não com a carretinha; desempenho não medido; sensação de reboque, dificuldade, aparência e áudio dependem do playtest.
+- **Arquivos novos (`game/`):** `scripts/serra_swamp.gd`, `scripts/serra_swamp_scenery.gd`, `scripts/tow/trailer.gd`, `trailer_model.gd`, `trailer_rig.gd`, `tools/build_serra_swamp.gd`, `assets/environment/serra/serra_swamp.scn`, `swamp_trails.res`, `shaders/serra_swamp.gdshader`, `shaders/serra_bog_water.gdshader` e os `.uid`.
+- **Alterados:** `scripts/serra_art.gd`, `serra_dressing.gd`, `serra_exploration.gd`, `serra_limits.gd`, `serra_surfaces.gd`, `serra_trees.gd`, `nature_interactions.gd`, `van_surface_particles.gd`, `water_impact_splash.gd`, `tow/tow_cable.gd`, `tow/tow_load.gd`, `serra_terrain.gdshader`. `export_presets.cfg` passou a excluir o gerador novo da exportação.
+
+### Roteiro de playtest
+
+1. Abra `game/scenes/serra_exploration.tscn` e aperte F6 (a exploração livre não está no menu). Siga o circuito até a placa norte e entre no pântano.
+2. Atravesse uma poça e um trecho de lama; confira cor, respingos e som.
+3. Ache o gerador, engate pela frente (E / X) e arranque.
+4. Saia pela trilha sul rebocando; use turbo, salte, vire forte.
+5. Solte e engate de novo; capote a carretinha e a van e use R / Y.
+6. Volte ao pátio e confira a missão da caçamba no plantão.
+
+### Commits sugeridos
+
+1. `feat(world): add the Serra swamp and towable generator trailer` — todo o `game/` (as duas partes dependem uma da outra)
+2. `docs(wp12a): record the swamp and trailer` — `docs/`
+
+## Handoff do WP-12A.1
+
+07/12/2026 · Claude Code local · sem commit.
+
+- **Engate:** suporte grafite com argola sob o para-choque traseiro, em `scripts/van_hitch.gd` (nó `TowHitch` em `van_prototype.tscn`). Só desenho, sem colisão; a malha da van não mudou.
+- **Cabo:** a cinta traseira sai de `VanHitch.EYE`, para qualquer carga. A tração continua em `TowCable.HITCH_REAR` (0,9 m acima da origem), então a física do reboque não mudou. Engate dianteiro e mangueira da captação ficaram como estavam.
+- **Testes (07/12, Claude):** `reboque_test` 0 falhas, sem erros nem avisos; capturas com o cabo na carretinha e na caçamba.
+- **Arquivos:** `scripts/van_hitch.gd` (+ `.uid`), `scripts/tow/tow_cable.gd`, `scripts/tow/strap_visual.gd`, `scenes/van_prototype.tscn`.
+
+### Commits consolidados (WP-12A e WP-12A.1)
+
+Substituem o agrupamento do handoff anterior.
+
+1. `feat(world): add the Serra swamp, generator trailer and rear tow hitch` — todo o `game/`
+2. `docs(wp12a): record the swamp, trailer and tow hitch` — `docs/`

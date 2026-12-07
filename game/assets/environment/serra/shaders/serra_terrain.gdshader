@@ -54,6 +54,10 @@ uniform vec3 c_curb : source_color = vec3(0.66, 0.17, 0.12);
 // sem um contorno fechado.
 uniform vec4 drift_mouths = vec4(90.0, 247.0, -262.0, 340.0);
 
+// WP-12A · passagem para o pântano: dois trechos de terra batida até a borda oeste (scripts/serra_swamp.gd).
+uniform vec2 pass_a[4];
+uniform vec2 pass_b[4];
+
 // Constantes do gerador (tools/build_serra_world.gd).
 const vec2 LAKE = vec2(130.0, 8.0);
 const vec2 RADII = vec2(94.0, 152.0);
@@ -96,6 +100,11 @@ float shore_mud(vec2 p, float h, float slope) {
 	return m;
 }
 
+float segment_distance(vec2 p, vec2 a, vec2 b) {
+	vec2 ab = b - a;
+	return length(p - a - ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 0.001), 0.0, 1.0));
+}
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 p = wp.xz;
@@ -123,6 +132,13 @@ void vertex() {
 	float field = 0.5 + 0.5 * sin(p.x / 83.0 + 1.7) * cos(p.y / 71.0 - 0.6);
 	float wet = 1.0 - smoothstep(0.2, 3.6, h - WATER);
 	float bed = 1.0 - smoothstep(WATER - 1.2, WATER + 0.1, h);
+	if (p.x < -300.0 && p.y > -140.0 && p.y < 40.0) {
+		float way = 1000.0;
+		for (int i = 0; i < 3; i++) {
+			way = min(way, min(segment_distance(p, pass_a[i], pass_a[i + 1]), segment_distance(p, pass_b[i], pass_b[i + 1])));
+		}
+		dirt = max(dirt, 1.0 - smoothstep(2.6, 4.6, way));
+	}
 	v_w = vec4(dirt, forest, h, wet);
 	// A lama da margem entra depois do cálculo da terra batida (que só conhece o banco do vau).
 	v_m = vec4(max(mud, shore_wet), patch_w, patchy, bed);

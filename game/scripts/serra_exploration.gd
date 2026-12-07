@@ -7,6 +7,8 @@ const PauseMenu = preload("res://scripts/pause_menu.gd")
 const Surfaces = preload("res://scripts/serra_surfaces.gd")
 const VanController = preload("res://scripts/van_controller.gd")
 const Ambience = preload("res://audio/serra_ambience.gd")
+const SwampScenery = preload("res://scripts/serra_swamp_scenery.gd")
+const TrailerRig = preload("res://scripts/tow/trailer_rig.gd")
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
 @export var show_site_boards: bool = false
@@ -15,11 +17,17 @@ const Ambience = preload("res://audio/serra_ambience.gd")
 @export var session_controller_path: NodePath
 
 var _surfaces: Surfaces
+var _swamp: SwampScenery
 
 @onready var _van: VanController = $VanPrototype
 
 
 func _enter_tree() -> void:
+	# Pântano (WP-12A): terreno e horizonte entram antes do ArtLayer.
+	_swamp = SwampScenery.new()
+	_swamp.name = "Pantano"
+	add_child(_swamp)
+	_swamp.attach_terrain($World)
 	# O mundo é estático: interpolar a física dos seus MultiMeshes só gerava um aviso ao recarregar.
 	$World.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var pad: Marker3D = $World/Sites/Oficina
@@ -43,14 +51,17 @@ func _ready() -> void:
 	for node: GeometryInstance3D in $ArtLayer.warmup_nodes:
 		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
 	_add_limits()
+	_add_swamp()
 	_add_complex()
 	_add_pause_menu()
 	_add_ambience()
 	# Pasto e rocha mudam a resistência e a aderência fora da estrada.
 	_surfaces = Surfaces.new($World)
+	_surfaces.swamp = _swamp
 	$VanPrototype.surface_source = _surfaces
 	if not session_controller_path.is_empty():
 		return
+	_add_trailer()
 	var engine: Node = $VanPrototype/VanAudio
 	engine.set_vehicle($VanPrototype)
 	if not $VisualWarmup.is_prepared:
@@ -63,6 +74,8 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if _surfaces == null:
 		return
+	_swamp.update_water(_van)
+	_swamp.update_air(_van.global_position)
 	var muddy: bool = not _van.in_water and _surfaces.mud_at(_van.global_position)
 	if muddy != _van.in_mud:
 		_van.in_mud = muddy
@@ -80,7 +93,23 @@ func _add_limits() -> void:
 	var limits := Limits.new()
 	limits.name = "MapLimits"
 	limits.setup($World, get_node_or_null("ArtLayer"), $VanPrototype)
+	limits.swamp = _swamp
 	add_child(limits)
+
+
+# Água, árvores mortas e placas do pântano (o terreno já entrou no _enter_tree).
+func _add_swamp() -> void:
+	_swamp.dress($ArtLayer, $TreeCollisions, $Environment, $MapLimits.ground_height)
+	for node: GeometryInstance3D in _swamp.warmup_nodes:
+		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
+
+
+# A carretinha do gerador, atolada no pântano, e o cabo para tirá-la. No plantão ela ainda não entra.
+func _add_trailer() -> void:
+	var rig := TrailerRig.new()
+	rig.name = "Carretinha"
+	rig.setup($VanPrototype, _surfaces, $MapLimits, $VisualWarmup)
+	add_child(rig)
 
 
 # Cerca do limite sul, muretas e placas do complexo de drift (WP-11B).

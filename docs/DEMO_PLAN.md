@@ -274,13 +274,21 @@ Os pedidos vêm do beta test ([PLAYTEST_FEEDBACK.md](PLAYTEST_FEEDBACK.md)). Nã
 
 Câmera lenta cinematográfica em saltos extraordinários, se houver tempo e viabilidade técnica.
 
-### WP-12A — Melhorias nas missões existentes · P0
+### WP-12A — Expansão da Serra, Pântano e Carretinha · P0 · 07/12
+
+- Redefinido pelo responsável. Setor novo de 600×600 m a oeste da Serra (x −1100 a −500, z −500 a 100) com o Pântano da Serra: lama em vários tons, poças marrons, árvores secas, trilhas e duas passagens de acesso. O mapa antigo não foi esticado nem regerado.
+- Carretinha geradora própria (modelo procedural, 320 kg, quatro rodas, corpo rígido), atolada dentro do pântano e rebocada pelo mesmo guincho do pátio (E / X). Disponível na exploração livre (`serra_exploration.tscn`, F6).
+- Ainda sem missão: a integração com a campanha é o próximo pacote.
+- **Estado:** aprovado no playtest de 07/12/2026. [Handoff](DEMO_STATUS.md#handoff-do-wp-12a).
+- **WP-12A.1 — engate traseiro (07/12):** engate sob o para-choque e cinta saindo dele; implementado, aguarda conferência. [Handoff](DEMO_STATUS.md#handoff-do-wp-12a1).
+
+### Melhorias nas missões existentes · P0 (antes chamado de WP-12A)
 
 Diagnóstico interativo do repetidor; painel de manutenção com sinalização luminosa; breve sequência mostrando o pátio, a caçamba e o módulo; melhores pontos de aprisionamento físico na área do guincho; câmera dedicada ao puzzle da captação, independente da orientação da van; feedback visual de funcionamento dos equipamentos reparados.
 
 ### WP-12B — Resgate e encerramento · P0
 
-Missão da carretinha de manutenção atolada ou presa na Serra, recuperada com o guincho existente. A carretinha tem física real (pode ser arrastada, saltar e capotar com a van) e é levada à oficina, encerrando o plantão, com uma pequena apresentação final e a tela de resultados.
+Campanha em torno da carretinha geradora do WP-12A: buscar o gerador atolado no pântano e rebocá-lo até o repetidor, seguindo pelas demais tarefas até o encerramento com apresentação final e tela de resultados.
 
 ### WP-12C — Música e dicas · P0
 

@@ -11,6 +11,8 @@ const Kit = preload("res://scripts/fx_kit.gd")
 @export_range(0.1, 3.0) var impact_cooldown: float = 1.0
 @export_range(0.2, 2.0) var reset_grace_time: float = 0.6
 @export_range(0.1, 2.0) var rearm_clearance: float = 0.45
+## Cor da água: branca no lago, barrenta no pântano (definir antes de entrar na árvore).
+var tint := Color.WHITE
 
 var _polygon = PackedVector2Array()
 var _body: RigidBody3D
@@ -56,7 +58,7 @@ func _build_effects() -> void:
 	_material.direction = Vector3(0.0, 1.0, 0.0)
 	_material.spread = 58.0
 	_material.gravity = Vector3(0.0, -13.0, 0.0)
-	_material.color = Color(0.82, 0.95, 0.98)
+	_material.color = Color(0.82, 0.95, 0.98) * tint
 	_emitter.process_material = _material
 	_emitter.draw_pass_1 = Kit.streak_mesh(0.95)
 	_emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -68,7 +70,7 @@ func _build_effects() -> void:
 	mist.direction = Vector3(0.0, 1.0, 0.0)
 	mist.spread = 65.0
 	mist.gravity = Vector3(0.0, -2.5, 0.0)
-	mist.color = Color(0.94, 0.99, 1.0, 0.44)
+	mist.color = Color(0.94, 0.99, 1.0, 0.44) * tint
 	var spray: Mesh = Kit.puff_mesh()
 	(spray.surface_get_material(0) as ShaderMaterial).set_shader_parameter("ground_lift", 0.3)
 	_mist = _add_emitter("Mist", 22, 1.0, spray, mist, true)
@@ -79,7 +81,7 @@ func _build_effects() -> void:
 	ring.initial_velocity_min = 0.0
 	ring.initial_velocity_max = 0.0
 	ring.gravity = Vector3.ZERO
-	ring.color = Color(0.93, 0.98, 0.97, 0.9)
+	ring.color = Color(0.93, 0.98, 0.97, 0.9) * tint
 	_ring = _add_emitter("Ring", 3, 1.5, Kit.foam_mesh(), ring, true)
 
 	var wake: ParticleProcessMaterial = Kit.process(Kit.Motion.DRIFT)
@@ -88,7 +90,7 @@ func _build_effects() -> void:
 	wake.initial_velocity_min = 0.0
 	wake.initial_velocity_max = 0.0
 	wake.gravity = Vector3.ZERO
-	wake.color = Color(0.90, 0.97, 0.96, 0.62)
+	wake.color = Color(0.90, 0.97, 0.96, 0.62) * tint
 	_wake = _add_emitter("Wake", 48, 2.1, Kit.foam_mesh(), wake, false)
 
 
@@ -100,6 +102,16 @@ func _add_emitter(label: String, amount: int, lifetime: float, mesh: Mesh, proce
 	emitter.visible = false
 	add_child(emitter)
 	return emitter
+
+
+## Poças sem área própria (pântano): quem controla informa o contorno ao entrar e ao sair.
+func engage(body: Node3D, polygon: PackedVector2Array) -> void:
+	_polygon = polygon
+	_on_body_entered(body)
+
+
+func disengage(body: Node3D) -> void:
+	_on_body_exited(body)
 
 
 func _on_body_entered(body: Node3D) -> void:

@@ -322,6 +322,9 @@ func _burst(index: int, origin: Vector3, direction: Vector3, speed: float) -> vo
 
 # Cor da copa pela espécie; as árvores douradas dos marcos soltam folhas amarelas.
 func _leaf_color(index: int) -> Color:
+	# Árvore morta do pântano não tem folha: só lascas secas.
+	if String(_multis[index].name).begins_with("Dead"):
+		return Color(0.46, 0.37, 0.24)
 	var mesh: Mesh = _multis[index].multimesh.mesh
 	for surface in mesh.get_surface_count():
 		var material := mesh.surface_get_material(surface) as ShaderMaterial

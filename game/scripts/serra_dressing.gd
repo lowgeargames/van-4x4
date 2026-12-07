@@ -6,6 +6,7 @@ extends RefCounted
 ## Futuro: assar este resultado no serra_world.scn pelo gerador e remover o cálculo em tempo de carga.
 
 const Drift := preload("res://scripts/serra_drift.gd")
+const Swamp := preload("res://scripts/serra_swamp.gd")
 const STEP := 2.0
 const HALF := 500.0
 const GRID := 501
@@ -246,7 +247,7 @@ func _blocked(p: Vector2, margin: float = 0.0) -> bool:
 	for area: Rect2 in keep_out:
 		if area.grow(margin).has_point(p):
 			return true
-	return Drift.reserved(p, margin)
+	return Drift.reserved(p, margin) or Swamp.reserved(p, margin)
 
 
 func _push(model: String, p: Vector2, height: float, sink: float, yaw: float) -> void:
@@ -297,8 +298,8 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 					continue
 				var option: int = int(rng.randf() / SWAP_SHARE)
 				if option >= options.size():
-					# Árvore em cima do complexo de drift: some, depois do mesmo sorteio de sempre.
-					if Drift.reserved(Vector2(world_t.origin.x, world_t.origin.z), 1.0):
+					# Árvore em cima do complexo de drift ou na passagem do pântano: some, depois do mesmo sorteio.
+					if Drift.reserved(Vector2(world_t.origin.x, world_t.origin.z), 1.0) or Swamp.reserved(Vector2(world_t.origin.x, world_t.origin.z), 1.0):
 						_hide(multi, i, swapped_out)
 					continue
 				var old_scale: float = world_t.basis.x.length()

@@ -5,8 +5,10 @@ extends Node3D
 ## a esse ponto, para ninguém ficar preso.
 
 const VanController = preload("res://scripts/van_controller.gd")
+const Swamp = preload("res://scripts/serra_swamp.gd")
 
-# Face interna da parede, em metros a partir do centro do mapa (o terreno vai até 500).
+# Face interna da parede, em metros a partir do centro do mapa antigo (o terreno dele vai até 500). A
+# oeste, entre z = -500 e 100, o mapa continua no pântano (scripts/serra_swamp.gd).
 const WALL: float = 491.0
 const WALL_THICKNESS: float = 4.0
 const WALL_HEIGHT: float = 600.0
@@ -32,6 +34,8 @@ const SEED: int = 5527
 
 ## Recuperações automáticas e de destravamento nesta partida.
 var rescue_count: int = 0
+## Cenário do pântano (WP-12A): cotas a oeste de x = -500.
+var swamp: Node3D
 
 var _world: Node3D
 var _art: Node
@@ -76,7 +80,7 @@ func _physics_process(delta: float) -> void:
 	if _van.is_reset_pending():
 		return
 	var position_now: Vector3 = _van.global_position
-	if absf(position_now.x) > OUTSIDE or absf(position_now.z) > OUTSIDE or position_now.y < LOWEST_Y:
+	if not Swamp.playable(Vector2(position_now.x, position_now.z), 500.0 - OUTSIDE) or position_now.y < LOWEST_Y:
 		_rescue()
 		return
 	_check_time += delta
@@ -86,7 +90,7 @@ func _physics_process(delta: float) -> void:
 			_rescue()
 			return
 	# Longe da borda, capotar faz parte do jogo e o R resolve.
-	var at_edge: bool = maxf(absf(position_now.x), absf(position_now.z)) > EDGE_BAND
+	var at_edge: bool = not Swamp.playable(Vector2(position_now.x, position_now.z), 500.0 - EDGE_BAND)
 	var helpless: bool = (_van.global_basis.y.y < 0.35 or _van.ground_contacts == 0) and _van.linear_velocity.length() < 1.5
 	_edge_stuck = _edge_stuck + delta if at_edge and helpless else 0.0
 	if _edge_stuck >= EDGE_STUCK_TIME:
@@ -127,7 +131,7 @@ func _rescue() -> void:
 
 func _is_safe(position_now: Vector3) -> bool:
 	return (
-		absf(position_now.x) < SAFE_LIMIT and absf(position_now.z) < SAFE_LIMIT
+		Swamp.playable(Vector2(position_now.x, position_now.z), 500.0 - SAFE_LIMIT)
 		and _van.ground_contacts >= 3 and _van.global_basis.y.y > 0.85
 		and not _van.in_water and not _van.in_mud
 		and absf(position_now.y - ground_height(position_now.x, position_now.z)) < 3.0
@@ -149,6 +153,8 @@ func _remember(position_now: Vector3) -> void:
 
 ## Cota do piso pela malha dos setores (grade de 2 m), sem consultar a física.
 func ground_height(x: float, z: float) -> float:
+	if x < -500.0 and swamp != null:
+		return swamp.ground_height(x, z)
 	var gx: float = clampf((x + 500.0) / 2.0, 0.0, 499.999)
 	var gz: float = clampf((z + 500.0) / 2.0, 0.0, 499.999)
 	var sector := Vector2i(mini(int(gx / 100.0), 4), mini(int(gz / 100.0), 4))
@@ -173,26 +179,41 @@ func _build_walls() -> void:
 	slippery.friction = 0.0
 	body.physics_material_override = slippery
 	body.add_to_group(&"camera_ignore")
-	var middle: float = WALL + WALL_THICKNESS * 0.5
-	var length: float = (WALL + WALL_THICKNESS) * 2.0
-	for side: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]:
+	# Contorno em L: o quadrado antigo e o retângulo do pântano. [eixo, posição, de, até]: parede ao longo
+	# do outro eixo.
+	var outer: float = WALL + WALL_THICKNESS * 0.5
+	var inset: float = 500.0 - outer
+	var area: Rect2 = Swamp.AREA
+	for wall: Array in [
+		[Vector2.AXIS_Y, -outer, area.position.x + inset, outer],
+		[Vector2.AXIS_X, outer, -outer, outer],
+		[Vector2.AXIS_Y, outer, -outer, outer],
+		[Vector2.AXIS_X, -outer, area.end.y - inset, outer],
+		[Vector2.AXIS_Y, area.end.y - inset, area.position.x + inset, -outer],
+		[Vector2.AXIS_X, area.position.x + inset, -outer, area.end.y - inset],
+	]:
+		var along: float = float(wall[3]) - float(wall[2]) + WALL_THICKNESS
+		var middle: float = (float(wall[2]) + float(wall[3])) * 0.5
+		var flat: bool = wall[0] == Vector2.AXIS_Y
 		var box := BoxShape3D.new()
-		box.size = Vector3(length, WALL_HEIGHT, WALL_THICKNESS) if side.x == 0.0 else Vector3(WALL_THICKNESS, WALL_HEIGHT, length)
+		box.size = Vector3(along, WALL_HEIGHT, WALL_THICKNESS) if flat else Vector3(WALL_THICKNESS, WALL_HEIGHT, along)
 		var shape := CollisionShape3D.new()
 		shape.shape = box
-		shape.position = Vector3(side.x * middle, WALL_HEIGHT * 0.5 - 50.0, side.y * middle)
+		shape.position = Vector3(middle, WALL_HEIGHT * 0.5 - 50.0, wall[1]) if flat else Vector3(wall[1], WALL_HEIGHT * 0.5 - 50.0, middle)
 		body.add_child(shape)
 	add_child(body)
 
 
-# Rochas rente à parede e pinheiros atrás dela, agrupados por trecho de borda.
+# Rochas rente à parede e pinheiros atrás dela, agrupados por trecho de borda. Os quatro lados do mapa
+# antigo saem primeiro (o trecho oeste que virou passagem fica sem nada), depois os três do pântano.
 func _build_border() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
-	for side in 4:
-		for segment in int(1000.0 / SEGMENT):
+	for run: Array in [[0, -500.0, 500.0], [1, -500.0, 500.0], [2, -500.0, 500.0], [3, -500.0, 500.0], [4, -1100.0, -500.0], [5, -1100.0, -500.0], [6, -500.0, 100.0]]:
+		var side: int = run[0]
+		for segment in int((float(run[2]) - float(run[1])) / SEGMENT):
 			var batches: Dictionary = {}
-			var start: float = -500.0 + segment * SEGMENT
+			var start: float = float(run[1]) + segment * SEGMENT
 			var along: float = start
 			while along < start + SEGMENT:
 				_scatter(batches, ROCKS[rng.randi() % ROCKS.size()], side, along, rng.randf_range(493.0, 495.5), rng.randf_range(1.8, 4.2), 0.3, rng)
@@ -222,7 +243,13 @@ func _scatter(batches: Dictionary, model: String, side: int, along: float, depth
 	var mesh: Mesh = _art.styled_mesh(model)
 	if mesh == null:
 		return
-	var p := Vector2(along, -depth) if side == 0 else (Vector2(along, depth) if side == 1 else (Vector2(-depth, along) if side == 2 else Vector2(depth, along)))
+	# Lados 4 a 6: norte, sul e oeste do pântano, com o mesmo recuo da borda.
+	var inset: float = 500.0 - depth
+	var p: Vector2 = [Vector2(along, -depth), Vector2(along, depth), Vector2(-depth, along), Vector2(depth, along),
+		Vector2(along, -depth), Vector2(along, Swamp.AREA.end.y - inset), Vector2(Swamp.AREA.position.x + inset, along)][side]
+	# Onde o mapa continua no pântano não há borda.
+	if side == 2 and along < Swamp.AREA.end.y:
+		return
 	var box: AABB = mesh.get_aabb()
 	var size: float = height / maxf(box.size.y, 0.001)
 	var y: float = ground_height(p.x, p.y) - box.position.y * size - height * buried

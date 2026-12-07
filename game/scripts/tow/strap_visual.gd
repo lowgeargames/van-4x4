@@ -27,9 +27,9 @@ func get_warmup_node() -> GeometryInstance3D:
 	return _links[0]
 
 
-## "sag" é quanto o meio desce, em metros.
-func draw_between(from: Vector3, to: Vector3, sag: float) -> void:
-	var floor_y: float = minf(from.y, to.y) - FLOOR_DROP
+## "sag" é quanto o meio desce, em metros; "drop", quanto abaixo da ponta mais baixa ele pode chegar.
+func draw_between(from: Vector3, to: Vector3, sag: float, drop: float = FLOOR_DROP) -> void:
+	var floor_y: float = minf(from.y, to.y) - drop
 	var previous: Vector3 = from
 	for i in SEGMENTS:
 		var t: float = float(i + 1) / SEGMENTS
