@@ -10,9 +10,10 @@ signal connected
 const Puzzle = preload("res://scripts/ui/power_puzzle.gd")
 
 ## Planos fora do repetidor, em metros a partir do centro de cada instalação: [de, alvo, até, alvo
-## final, abertura]. O do pátio (WP-12C) vem do alto sudoeste: o complexo, a caçamba e o módulo atrás.
+## final, abertura]. O do pátio (WP-12C) vem do alto sudoeste: o complexo, a caçamba e o módulo atrás. O
+## da captação (WP-12D) desce do alto sudeste até o conjunto que recebe o módulo.
 const YARD_SHOT := [Vector3(-8.0, 27.0, 46.0), Vector3(36.0, 3.0, 2.0), Vector3(12.0, 15.0, 27.0), Vector3(45.0, 1.8, 7.0), 56.0]
-const INTAKE_SHOT := [Vector3(11.0, 7.0, 4.0), Vector3(1.0, 1.8, -9.0), Vector3(7.5, 5.0, 0.5), Vector3(1.0, 1.8, -9.0), 55.0]
+const INTAKE_SHOT := [Vector3(18.0, 26.0, 34.0), Vector3(-9.0, 1.0, -16.0), Vector3(7.0, 12.0, 9.0), Vector3(-7.0, 2.0, -19.0), 56.0]
 
 var puzzle: Puzzle
 

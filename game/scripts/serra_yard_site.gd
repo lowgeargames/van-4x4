@@ -39,13 +39,13 @@ static func place(local: Vector3) -> Vector3:
 	return Vector3(CENTER.x + local.x, LEVEL + local.y, CENTER.y + local.z)
 
 
-## Distância ao contorno (negativa dentro dele), em coordenadas locais.
-static func outline_distance(p: Vector2) -> float:
+## Distância a um contorno (negativa dentro dele), em coordenadas locais dele.
+static func outline_distance(p: Vector2, outline: Array = OUTLINE) -> float:
 	var nearest: float = INF
 	var inside: bool = false
-	for i in OUTLINE.size():
-		var a: Vector2 = OUTLINE[i]
-		var b: Vector2 = OUTLINE[(i + 1) % OUTLINE.size()]
+	for i in outline.size():
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
 		nearest = minf(nearest, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
 		if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x):
 			inside = not inside
@@ -60,11 +60,19 @@ static func reserved(p: Vector2, margin: float = 0.0) -> bool:
 	return outline_distance(local) < (13.0 if local.x > 30.0 else 6.0) + margin
 
 
-## Nivela os setores tocados, com malha, normais, LODs e colisão novos (os recursos em cache ficam).
+## Nivela o platô do pátio.
 static func flatten(world: Node3D) -> void:
-	var keep: Array = _protected(world)
-	var low := Vector2i(((CENTER + Vector2(-24, -42) - Vector2.ONE * MARGIN + Vector2.ONE * 500.0) / 2.0).floor()) - Vector2i.ONE * 2
-	var high := Vector2i(((CENTER + Vector2(66, 46) + Vector2.ONE * MARGIN + Vector2.ONE * 500.0) / 2.0).ceil()) + Vector2i.ONE * 2
+	level_ground(world, CENTER, LEVEL, OUTLINE, MARGIN, _protected(world))
+
+
+## Nivela os setores tocados por um contorno, com malha, normais, LODs e colisão novos (os recursos
+## em cache ficam). "keep" são os trechos que não mudam. Usado também pela captação.
+static func level_ground(world: Node3D, center: Vector2, level: float, outline: Array, margin: float, keep: Array) -> void:
+	var area := Rect2(outline[0], Vector2.ZERO)
+	for point: Vector2 in outline:
+		area = area.expand(point)
+	var low := Vector2i(((center + area.position - Vector2.ONE * margin + Vector2.ONE * 500.0) / 2.0).floor()) - Vector2i.ONE * 2
+	var high := Vector2i(((center + area.end + Vector2.ONE * margin + Vector2.ONE * 500.0) / 2.0).ceil()) + Vector2i.ONE * 2
 	var cells: int = RepeaterSite.SECTOR_CELLS
 	var side: int = RepeaterSite.SECTOR_SIDE
 	var sectors: Dictionary = {}
@@ -86,10 +94,10 @@ static func flatten(world: Node3D) -> void:
 				var p := Vector2(cell) * 2.0 - Vector2.ONE * 500.0
 				var height: float = vertices[k].y
 				var color: Color = tones[k]
-				var far: float = outline_distance(p - CENTER)
-				if far < MARGIN:
-					var weight: float = (1.0 - smoothstep(0.0, MARGIN, far)) * _freedom(p, keep)
-					height = lerpf(height, LEVEL, weight)
+				var far: float = outline_distance(p - center, outline)
+				if far < margin:
+					var weight: float = (1.0 - smoothstep(0.0, margin, far)) * _freedom(p, keep)
+					height = lerpf(height, level, weight)
 					color = color.lerp(RepeaterSite.EARTH, (1.0 - smoothstep(-0.5, 2.5, far)) * _freedom(p, keep))
 					touched[cell] = true
 				heights[cell] = height
@@ -121,21 +129,27 @@ static func flatten(world: Node3D) -> void:
 		(body.get_node("GroundCollision") as CollisionShape3D).shape = mesh.create_trimesh_shape()
 
 
-# Trechos que o nivelamento não toca: [de, até, meia largura, transição].
-static func _protected(world: Node3D) -> Array:
+## Trechos de estrada perto de "center", no formato do "keep": [de, até, meia largura, transição].
+static func route_segments(world: Node3D, center: Vector2, routes: Array[String]) -> Array:
 	var keep: Array = []
-	for route: String in ["Circuito", "Vau"]:
+	for route: String in routes:
 		var curve: Curve3D = (world.get_node("Routes/" + route) as Path3D).curve
 		var last := Vector2.INF
 		for i in int(curve.get_baked_length() / 4.0) + 1:
 			var at: Vector3 = curve.sample_baked(i * 4.0)
 			var p := Vector2(at.x, at.z)
-			if p.distance_to(CENTER) > 110.0:
+			if p.distance_to(center) > 110.0:
 				last = Vector2.INF
 				continue
 			if last != Vector2.INF:
 				keep.append([last, p, 3.5, 5.5])
 			last = p
+	return keep
+
+
+# Trechos que o nivelamento do pátio não toca.
+static func _protected(world: Node3D) -> Array:
+	var keep: Array = route_segments(world, CENTER, ["Circuito", "Vau"])
 	for spec: Dictionary in Ramps.SPECS + Ramps.STRUCTURES:
 		if spec.id in ["rampona_represa", "duplo_a", "duplo_b"]:
 			var heading: Vector2 = Ramps.heading(spec)

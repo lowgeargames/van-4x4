@@ -419,6 +419,8 @@ func _check_game() -> void:
 	_check(mission.played == ["pump_start"], "chegada e troca de etapa mudas; só a bomba soa (%s)" % str(mission.played))
 	_check(ambience.get_place_sound("Captacao") == "intake_ok.wav", "bomba volta a funcionar")
 	_check(not audio.engine_enabled, "som da van desliga no encerramento")
+	# O encerramento encenado é pulado para chegar ao relatório.
+	plantao.finale.skip()
 	await _wait(2.5)
 	_check(ui.played.has("results"), "som do relatório")
 	_check(audio.presence < 0.05 and not audio.get_node("Motor").get_child(0).playing, "motor mudo no relatório")

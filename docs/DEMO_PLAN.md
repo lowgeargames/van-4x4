@@ -297,13 +297,15 @@ Diagnóstico interativo do repetidor; painel de manutenção com sinalização l
 
 - Redefinido pelo responsável. O pátio vira o Complexo Industrial da Serra (galpões, silos, tanques, chaminé, contêineres, pórticos), com muito espaço de manobra; a caçamba trava a entrada da área de carga e o módulo é posto no teto da van por uma ponte rolante, numa cena curta e pulável.
 - Atualizado só o plano do pátio na sequência do repetidor. Captação sem mudanças (WP-12D).
-- **Estado:** implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-12c).
+- **Estado:** aprovado no playtest de 07/12/2026 e commitado (`f6d543f`). [Handoff](DEMO_STATUS.md#handoff-do-wp-12c).
 
-### WP-12D — Captação · P0
+### WP-12D — Captação e conclusão da campanha · P0 · 07/12
 
-Reformulação da etapa da captação.
+- Redefinido pelo responsável. Captação muito ampliada, com estação de manutenção; o módulo é instalado numa cena curta e pulável; a pressurização ganha câmera própria e medidor; e o plantão termina com a cinematográfica "A Serra volta a funcionar" antes do relatório.
+- Atualizado só o plano da captação na sequência do repetidor. A mecânica da pressão não mudou.
+- **Estado:** implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-12d).
 
-### Encerramento, música e dicas · P0
+### WP-12E — Encerramento, música e dicas · P0
 
 Apresentação final e tela de encerramento; trilha instrumental de rock vintage com licença adequada, volume de música independente e pop-ups suaves reutilizáveis para dicas e instruções.
 

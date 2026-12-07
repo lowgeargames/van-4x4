@@ -16,10 +16,14 @@ const Effects = preload("res://scripts/plantao_effects.gd")
 const Audio = preload("res://audio/plantao_audio.gd")
 const Bay = preload("res://scripts/patio_bay.gd")
 const Loading = preload("res://scripts/loading_sequence.gd")
+const Install = preload("res://scripts/install_sequence.gd")
+const IntakeSite = preload("res://scripts/serra_intake_site.gd")
 const YardSite = preload("res://scripts/serra_yard_site.gd")
 const Cable = preload("res://scripts/tow/tow_cable.gd")
 const Load = preload("res://scripts/tow/tow_load.gd")
 const Pump = preload("res://scripts/pump_challenge.gd")
+const PressureView = preload("res://scripts/pressure_view.gd")
+const Finale = preload("res://scripts/finale_sequence.gd")
 const InputDevice = preload("res://scripts/ui/input_device.gd")
 const VanController = preload("res://scripts/van_controller.gd")
 const Trailer = preload("res://scripts/tow/trailer.gd")
@@ -92,10 +96,14 @@ var effects: Effects
 var bay: Bay
 var cable: Cable
 var pump: Pump
+var view: PressureView
 var site: Node3D
 var generator: Trailer
 var sequence: Sequence
 var loading: Loading
+var intake: Node3D
+var install: Install
+var finale: Finale
 ## O gerador já está na vaga (permanente até o fim da partida).
 var installed: bool = false
 
@@ -104,7 +112,6 @@ var _stage_started: float = 0.0
 var _near_bay: bool = false
 var _hints: Dictionary = {}
 var _inside: Dictionary = {}
-var _installing: bool = false
 var _engage_left: float = -1.0
 var _tow_attaches: int = 0
 var _path_reported: bool = false
@@ -144,7 +151,6 @@ func _ready() -> void:
 		point.repair_completed.connect(_on_completed.bind(id))
 		paths.append(NodePath("../%s/%s" % [name, point.name]))
 	points.captacao.installed.connect(_on_installed)
-	points.captacao.interrupted.connect(_on_interrupted)
 	# O controlador ainda não passou pelo _ready: recebe a sequência antes de validá-la.
 	_controller.repair_objective_paths = paths
 	_controller.objective_changed.connect(_on_objective_changed)
@@ -184,6 +190,18 @@ func _build_world(markers: Dictionary) -> void:
 	loading.setup(yard, _van, _controller)
 	add_child(loading)
 	loading.finished.connect(_on_loaded)
+	intake = (markers.captacao as Node3D).get_parent() as Node3D
+	intake.van = _van
+	install = Install.new()
+	install.name = "Instalacao"
+	install.setup_install(intake, effects, _van, _controller)
+	add_child(install)
+	install.finished.connect(_on_module_seated)
+	finale = Finale.new()
+	finale.name = "Encerramento"
+	finale.setup(intake, site, _van, _controller)
+	add_child(finale)
+	_controller.outro = finale
 	cable = Cable.new()
 	cable.name = "Cabo"
 	cable.van_path = NodePath("../../" + String(_van.name))
@@ -195,11 +213,22 @@ func _build_world(markers: Dictionary) -> void:
 	pump = Pump.new()
 	pump.name = "Bomba"
 	pump.setup(_van)
-	pump.position = ((markers.captacao as Node3D).get_parent() as Node3D).global_position
+	pump.position = intake.global_position
 	add_child(pump)
 	pump.engaged.connect(func() -> void: _log("pump_engage", {"progress": snappedf(pump.progress, 0.01)}))
 	pump.disengaged.connect(func(reason: String) -> void:
 		_log("pump_release", {"reason": reason, "progress": snappedf(pump.progress, 0.01)}))
+	view = PressureView.new()
+	view.name = "VistaDaPressao"
+	view.setup(pump)
+	add_child(view)
+	pump.engaged.connect(view.open)
+	# Concluída, a câmera volta na hora: a cinematográfica final entra no mesmo quadro.
+	pump.disengaged.connect(func(reason: String) -> void:
+		if reason == "pronto":
+			view.cut()
+		else:
+			view.close())
 	pump.burst.connect(_on_burst)
 	pump.completed.connect(_on_pump_completed)
 	var warmup: Node = get_node_or_null(warmup_path)
@@ -248,10 +277,10 @@ func _create_point(id: String) -> Point:
 			point.kind = Point.Kind.EVENT
 			point.half_extents = YardSite.LOAD_HALF
 		"captacao":
-			point.kind = Point.Kind.HOLD
-			point.radius = 3.8
+			# Instalação ao fim da cena do pórtico; conclusão pela pressão na linha.
+			point.kind = Point.Kind.EVENT
+			point.radius = IntakeSite.BAY_RADIUS
 			point.stopped_speed = 0.8
-			point.repair_duration = 1.5
 			point.two_steps = true
 	return point
 
@@ -298,7 +327,7 @@ func get_marker_target() -> Variant:
 		return _generator_marker()
 	if point == null or pump.running or point.is_van_nearby():
 		return null
-	if _current == "patio" and loading.active:
+	if (_current == "patio" and loading.active) or (_current == "captacao" and install.active):
 		return null
 	if _current == "patio" and _near_bay and not bay.clear:
 		if cable.is_attached():
@@ -336,12 +365,13 @@ func get_prompt() -> Dictionary:
 			if _van.linear_velocity.length() > LOAD_SPEED:
 				return _action("Pare para carregar", &"", 0.0)
 			return _action("Carregar módulo", &"interact", 0.0)
-	if point.kind != Point.Kind.EVENT and point.is_van_nearby():
-		var slow: bool = point.get_horizontal_speed() <= point.stopped_speed
-		var ratio: float = point.get_repair_progress() / 100.0
+	if _current == "captacao":
+		if install.active or not point.is_van_nearby():
+			return {}
+		var slow: bool = point.get_horizontal_speed() <= (point.stopped_speed if point.waiting else LOAD_SPEED)
 		if point.waiting:
 			return _action("Ligar a van à bomba", &"interact", 0.0) if slow else _action("Pare para ligar a bomba", &"", 0.0)
-		return _action("Instalar módulo", &"interact", ratio) if slow else _action("Pare para instalar", &"", 0.0)
+		return _action("Instalar módulo", &"interact", 0.0) if slow else _action("Pare para instalar", &"", 0.0)
 	if cable.is_attached():
 		return _action("Soltar cabo", &"interact", 0.0)
 	if cable.can_attach():
@@ -437,13 +467,16 @@ func _patio_hints(distance: float) -> void:
 
 func _run_intake(delta: float) -> void:
 	var point: Point = points.captacao
-	var progress: float = point.get_repair_progress() / 100.0
-	if not point.waiting and not point.repaired:
-		if progress > 0.0 and not _installing:
-			_installing = true
+	if install.active:
+		return
+	if not point.waiting:
+		if point.repaired:
+			return
+		intake.set_guide(true)
+		if (_van.player_input_enabled and point.is_van_nearby() and _van_ready_to_install()
+				and Input.is_action_just_pressed("interact")):
+			install.start()
 			_log("interaction_start", {"stage": "captacao"})
-		elif progress <= 0.0:
-			_installing = false
 		return
 	if _engage_left >= 0.0:
 		_engage_left -= delta
@@ -454,10 +487,20 @@ func _run_intake(delta: float) -> void:
 		_engage_pump()
 
 
+# Só com o módulo a bordo (é o carregado no pátio), a van de pé e quase parada.
+func _van_ready_to_install() -> bool:
+	return (effects.carries_module() and not _van.is_reset_pending() and _van.global_basis.y.y > 0.8
+		and _van.linear_velocity.length() <= LOAD_SPEED)
+
+
+func _on_module_seated() -> void:
+	points.captacao.finish()
+
+
 func _engage_pump() -> void:
 	_engage_left = -1.0
 	if pump.engage():
-		_post("Motor na bomba: segure a pressão no verde. %s solta." % ("LT" if InputDevice.gamepad else "S"), HINT_TIME)
+		_post("Mantenha a pressão na faixa verde. %s solta." % ("LT" if InputDevice.gamepad else "S"), HINT_TIME)
 
 
 # Entradas e saídas de cada área de serviço, em qualquer ordem.
@@ -509,15 +552,9 @@ func _on_cable_jammed() -> void:
 
 
 func _on_installed() -> void:
-	effects.unload_module()
 	_engage_left = ENGAGE_DELAY
 	_log("module_installed", {"since_stage_s": snappedf(_controller.elapsed_time - _stage_started, 0.01)})
 	_post("Módulo instalado. Falta pressão na linha.", CONFIRMATION_TIME)
-
-
-func _on_interrupted(reason: String) -> void:
-	_installing = false
-	_log("interaction_interrupted", {"stage": "captacao", "reason": reason})
 
 
 func _on_burst() -> void:
@@ -545,6 +582,8 @@ func _on_completed(id: String) -> void:
 			# Antes do fechamento do controlador, para o arrasto entrar no relatório.
 			cable.release("fim")
 			cable.enabled = false
+			intake.set_guide(false)
+			finale.queue()
 	_post(STAGES[id].done, HINT_TIME if id == "gerador" or id == "energia" else CONFIRMATION_TIME)
 
 

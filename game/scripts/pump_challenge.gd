@@ -15,7 +15,7 @@ const Strap = preload("res://scripts/tow/strap_visual.gd")
 const Kit = preload("res://scripts/fx_kit.gd")
 const AudioKit = preload("res://audio/audio_kit.gd")
 const VanController = preload("res://scripts/van_controller.gd")
-const Cable = preload("res://scripts/tow/tow_cable.gd")
+const Hitch = preload("res://scripts/van_hitch.gd")
 
 ## Faixa verde e limite da válvula, de 0 a 1.
 const BAND := Vector2(0.52, 0.84)
@@ -31,11 +31,11 @@ const BURST_PENALTY: float = 0.34
 const BURST_PAUSE: float = 0.9
 const SEGMENTS: int = 10
 ## Posições a partir do centro da captação.
-const COUPLING := Vector3(-1.7, 0.95, -9.05)
-const GAUGE := Vector3(3.9, 0.0, -8.0)
+const COUPLING := Vector3(-5.2, 0.95, -17.9)
+const GAUGE := Vector3(0.8, 0.0, -18.5)
 ## A válvula de alívio fica no alto da coluna, onde o jato aparece inteiro.
-const VALVE := Vector3(3.9, 4.55, -7.9)
-const OUTLET := Vector3(7.2, 2.2, -8.6)
+const VALVE := Vector3(0.8, 4.55, -18.4)
+const OUTLET := Vector3(8.0, 2.4, -23.2)
 
 var pressure: float = 0.0
 var progress: float = 0.0
@@ -49,8 +49,8 @@ var blowing: float = 0.0
 
 var _van: VanController
 var _over: float = 0.0
-var _front: bool = true
-var _hose: Strap
+## Três trechos: da conexão da van ao chão, pelo lado dela e até o acoplamento.
+var _hose: Array[Strap] = []
 var _wheel: Node3D
 var _pointer: Node3D
 var _dim: Array[MeshInstance3D] = []
@@ -85,11 +85,13 @@ func _ready() -> void:
 	_build_wheel()
 	_build_outlet()
 	Parts.bake(_fixed)
-	_hose = Strap.new()
-	_hose.name = "Mangueira"
-	_hose.build(Parts.DARK, Parts.BLUE, 0.2, 0.15)
-	add_child(_hose)
-	_hose.hide()
+	for i in 3:
+		var run := Strap.new()
+		run.name = "Mangueira%d" % i
+		run.build(Parts.DARK, Parts.BLUE, 0.17, 0.15)
+		add_child(run)
+		run.hide()
+		_hose.append(run)
 	_motor = AudioKit.player(self, AudioKit.loop("ambience/intake_ok.wav"), &"SFX")
 	_gush = AudioKit.player(self, AudioKit.loop("loops/roll_water.wav"), &"SFX")
 	_splash = AudioKit.player(self, AudioKit.sound("sfx/gameplay/agua_forte/agua_1.wav"), &"SFX")
@@ -98,21 +100,16 @@ func _ready() -> void:
 
 
 func get_warmup_nodes() -> Array[GeometryInstance3D]:
-	return [_lamp_ready, _hose.get_warmup_node()]
+	return [_lamp_ready, _hose[0].get_warmup_node()]
 
 
-## Liga a mangueira ao engate mais próximo e prende a van; o progresso anterior continua.
+## Liga a mangueira à conexão traseira da van e a prende; o progresso anterior continua.
 func engage() -> bool:
 	if running or done:
 		return false
 	running = true
 	_over = 0.0
-	var coupling: Vector3 = global_position + COUPLING
-	var front_hitch: Vector3 = _van.global_transform * Cable.HITCH_FRONT
-	var rear_hitch: Vector3 = _van.global_transform * Cable.HITCH_REAR
-	_front = front_hitch.distance_squared_to(coupling) <= rear_hitch.distance_squared_to(coupling)
 	_van.drive_locked = true
-	_hose.show()
 	_draw_hose()
 	AudioKit.shot(_clank, -7.0, 0.85)
 	engaged.emit()
@@ -124,7 +121,8 @@ func disengage(reason: String) -> void:
 		return
 	running = false
 	_van.drive_locked = false
-	_hose.hide()
+	for run: Strap in _hose:
+		run.hide()
 	AudioKit.shot(_clank, -11.0, 1.15)
 	disengaged.emit(reason)
 
@@ -201,12 +199,28 @@ func _near() -> bool:
 	return _van.global_position.distance_squared_to(global_position) < 70.0 * 70.0
 
 
+# Sai sempre da conexão traseira. Com o acoplamento atrás da van, vai direto; senão, desce ao chão e
+# contorna pelo lado, sem atravessar a carroceria.
 func _draw_hose() -> void:
-	var from: Vector3 = _van.get_global_transform_interpolated() * (Cable.HITCH_FRONT if _front else Cable.HITCH_REAR)
-	var to: Vector3 = global_position + COUPLING
+	var van: Transform3D = _van.get_global_transform_interpolated()
+	var from: Vector3 = van * Hitch.NOZZLE
 	# Mangueira viva: treme com a pressão.
-	var shake := Vector3(0.0, sin(Time.get_ticks_msec() * 0.045) * 0.045 * pressure, 0.0)
-	_hose.draw_between(from, to + shake, maxf(0.12, 0.55 - pressure * 0.5))
+	var to: Vector3 = global_position + COUPLING + Vector3.UP * sin(Time.get_ticks_msec() * 0.045) * 0.045 * pressure
+	var local: Vector3 = van.affine_inverse() * to
+	var sag: float = maxf(0.12, 0.55 - pressure * 0.5)
+	var around: bool = local.z < Hitch.NOZZLE.z + 0.3
+	_hose[0].visible = true
+	_hose[1].visible = around
+	_hose[2].visible = around
+	if not around:
+		_hose[0].draw_between(from, to, sag)
+		return
+	var side: float = -1.0 if local.x < 0.0 else 1.0
+	var behind: Vector3 = van * Vector3(side * 1.45, -0.42, 3.0)
+	var beside: Vector3 = van * Vector3(side * 1.65, -0.42, clampf(local.z, -1.6, 2.0))
+	_hose[0].draw_between(from, behind, 0.12, 0.05)
+	_hose[1].draw_between(behind, beside, sag * 0.2, 0.05)
+	_hose[2].draw_between(beside, to, sag, 0.15)
 
 
 func _show_pressure() -> void:
@@ -282,7 +296,7 @@ func _build_outlet() -> void:
 	spray.scale_max = 1.1
 	spray.color = Color(0.85, 0.95, 1.0, 0.7)
 	_foam = Kit.emitter("Respingo", 26, 0.8, Kit.puff_mesh(), spray)
-	_foam.position = OUTLET + Vector3(-2.2, -2.05, 1.5)
+	_foam.position = OUTLET + Vector3(-2.2, -1.85, 1.5)
 	add_child(_foam)
 	_relief = _jet("Alivio", 70, 0.9, Vector3(0.0, 1.0, 0.25), 14.0, Vector2(6.0, 10.0), Color(0.75, 0.92, 1.0, 1.0))
 	_relief.position = VALVE

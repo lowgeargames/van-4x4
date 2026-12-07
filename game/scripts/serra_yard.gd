@@ -1,28 +1,19 @@
-extends Node3D
+extends "res://scripts/site_builder.gd"
 ## Complexo industrial (WP-12C), montado sobre a cena antiga (só o ponto de serviço fica): armazém,
 ## oficina pesada, silos, tanques, contêineres e o pátio de carga sob a ponte rolante. Geometria fundida;
 ## só a ponte, o gancho, o módulo e as luzes de estado ficam em nós próprios, parados fora do carregamento.
 
-const Parts = preload("res://scripts/mission_parts.gd")
 const Site = preload("res://scripts/serra_yard_site.gd")
 const Effects = preload("res://scripts/plantao_effects.gd")
-const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const Sfx = preload("res://audio/repeater_sfx.gd")
 const AudioKit = preload("res://audio/audio_kit.gd")
 const BARREL = preload("res://scenes/physics_barrel.tscn")
 const CONE = preload("res://scenes/physics_cone.tscn")
 
 const SHEET := Color(0.47, 0.5, 0.53)
-const SHEET_DARK := Color(0.34, 0.37, 0.4)
-const ROOF := Color(0.24, 0.26, 0.29)
 const BLUE := Color(0.19, 0.34, 0.5)
 const BLUE_DARK := Color(0.12, 0.22, 0.34)
 const RED := Color(0.58, 0.19, 0.12)
-const CREAM := Color(0.7, 0.67, 0.58)
-const PAD := Color(0.5, 0.48, 0.44)
-const GLASS := Color(0.09, 0.13, 0.17)
-const INSIDE := Color(0.045, 0.05, 0.06)
-const PAINT := Color(0.9, 0.68, 0.1)
 
 ## Do ponto de içamento (a trave do gancho) até a base do módulo pendurado.
 const HANG: float = 1.35
@@ -31,8 +22,6 @@ const PARK_HOOK: float = 4.4
 
 var module: Node3D
 
-var _frame: Node3D
-var _detail: Node3D
 var _guide: Node3D
 var _beacon: Node3D
 var _bridge: Node3D
@@ -45,7 +34,7 @@ var _clunk: AudioStreamPlayer3D
 
 
 func _ready() -> void:
-	_strip()
+	_strip(Site.LOAD_ZONE)
 	_frame = _holder("Estrutura")
 	_detail = _holder("Detalhes")
 	_build_gates()
@@ -68,21 +57,6 @@ func _ready() -> void:
 	_build_sound()
 	_build_props()
 	set_state(0)
-
-
-# Da cena antiga ficam só o corpo de colisão (vazio) e o ponto de serviço, que passa à vaga de carga.
-func _strip() -> void:
-	var doomed: Array[Node] = []
-	for child: Node in get_children():
-		if child.name == &"Colisoes":
-			doomed.append_array(child.get_children())
-		elif child.name != &"PontoServico":
-			doomed.append(child)
-	for node: Node in doomed:
-		node.get_parent().remove_child(node)
-		node.free()
-	(get_node("PontoServico") as Node3D).position = Site.LOAD_ZONE
-	set_meta("keep_out", [])
 
 
 # ---- Estados e animação --------------------------------------------------------------------------
@@ -237,13 +211,7 @@ func _build_dock() -> void:
 	_box(_detail, cabinet + Vector3(0.0, 1.35, -0.47), Vector3(1.0, 0.55, 0.04), Parts.DARK)
 	for i in 3:
 		_box(_detail, cabinet + Vector3(-0.28 + i * 0.28, 0.75, -0.47), Vector3(0.14, 0.14, 0.05), Parts.STEEL)
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.5, 1.9, 0.9)
-	var collider := CollisionShape3D.new()
-	collider.name = "Col_GeradorPatio"
-	collider.shape = shape
-	collider.position = cabinet + Vector3.UP * 0.95
-	get_node("Colisoes").add_child(collider)
+	_named_collider("Col_GeradorPatio", cabinet + Vector3.UP * 0.95, Vector3(1.5, 1.9, 0.9))
 	# Pilha de caixas ao lado do módulo, na própria doca.
 	for crate: Array in [[1.9, 0.5, 1.0], [2.9, 0.4, 0.8], [11.9, 0.6, 1.2], [12.9, 0.45, 0.9]]:
 		_box(_frame, Vector3(Site.COURT_BACK - 1.0, Site.DOCK_HEIGHT + crate[1], crate[0]), Vector3(crate[2], crate[1] * 2.0, crate[2]),
@@ -424,10 +392,7 @@ func _build_markings() -> void:
 func _build_lights() -> void:
 	for at: Vector3 in [Vector3(15.0, 0.0, -19.5), Vector3(15.0, 0.0, 39.0), Vector3(34.0, 0.0, -19.0), Vector3(34.0, 0.0, 24.0),
 			Vector3(63.5, 0.0, 26.0), Vector3(-9.0, 0.0, -19.0)]:
-		_cylinder(_frame, at + Vector3.UP * 5.5, 0.14, 11.0, Parts.STEEL)
-		_box(_detail, at + Vector3.UP * 11.1, Vector3(1.4, 0.4, 0.6), Parts.DARK)
-		_box(_detail, at + Vector3(0.0, 10.86, 0.0), Vector3(1.2, 0.1, 0.45), Color(1.0, 0.9, 0.65), 1.1)
-		_solid(at + Vector3.UP * 1.8, Vector3(0.34, 3.6, 0.34), 0.0, true)
+		_lamp_post(at)
 
 
 # ---- Peças que se mexem ou acendem ---------------------------------------------------------------
@@ -515,17 +480,6 @@ func _build_sound() -> void:
 	_clunk = _speaker(Sfx.plug(), 2.0)
 
 
-func _speaker(stream: AudioStream, volume: float) -> AudioStreamPlayer3D:
-	var node := AudioStreamPlayer3D.new()
-	node.stream = stream
-	node.bus = &"SFX"
-	node.volume_db = volume
-	node.unit_size = 10.0
-	node.max_distance = 70.0
-	add_child(node)
-	return node
-
-
 # Tambores e cones soltos, longe das rotas.
 func _build_props() -> void:
 	for at: Vector3 in [Vector3(61.5, 0.0, -20.8), Vector3(60.4, 0.0, -20.2), Vector3(61.0, 0.0, -19.2), Vector3(38.0, 0.0, 40.5),
@@ -539,94 +493,6 @@ func _prop(scene: PackedScene, at: Vector3) -> void:
 	var body := scene.instantiate() as Node3D
 	body.position = at
 	add_child(body)
-
-
-# ---- Peças ---------------------------------------------------------------------------------------
-
-func _holder(title: String) -> Node3D:
-	var node := Node3D.new()
-	node.name = title
-	add_child(node)
-	return node
-
-
-func _box(holder: Node3D, center: Vector3, size: Vector3, color: Color, glow: float = 0.0, yaw: float = 0.0, shadow: bool = false) -> void:
-	Parts.box(holder, center, size, color, glow, Vector3(0.0, yaw, 0.0), shadow)
-
-
-func _cylinder(holder: Node3D, center: Vector3, radius: float, height: float, color: Color, turn: Vector3 = Vector3.ZERO, sides: int = 10) -> void:
-	var node: MeshInstance3D = Parts.visual(Parts.cylinder_mesh(radius, height, color, sides), center, turn)
-	if radius > 1.0:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	holder.add_child(node)
-
-
-# Tronco de cone (funis e coberturas dos silos e tanques).
-func _cone(holder: Node3D, center: Vector3, bottom: float, top: float, height: float, color: Color) -> void:
-	var shape := CylinderMesh.new()
-	shape.bottom_radius = bottom
-	shape.top_radius = top
-	shape.height = height
-	shape.radial_segments = 14
-	shape.rings = 0
-	holder.add_child(Parts.visual(Parts._painted(shape, color, 0.0), center))
-
-
-# Barra entre dois pontos (tubos, cabos e treliça).
-func _rod(holder: Node3D, from: Vector3, to: Vector3, radius: float, color: Color) -> void:
-	var along: Vector3 = to - from
-	var node: MeshInstance3D = Parts.visual(Parts.cylinder_mesh(radius, along.length(), color, 6), (from + to) * 0.5)
-	node.basis = Basis(Quaternion(Vector3.UP, along.normalized()))
-	holder.add_child(node)
-
-
-func _solid(center: Vector3, size: Vector3, yaw: float = 0.0, thin: bool = false, friction: float = 1.0) -> void:
-	Parts.collider(self, center, size, thin, friction).rotation.y = yaw
-
-
-# Corpo de um prédio de chapa: paredes, rodapé de concreto, nervuras e o colisor.
-func _shell(center: Vector3, size: Vector3, color: Color) -> void:
-	_box(_frame, center + Vector3.UP * size.y * 0.5, size, color, 0.0, 0.0, true)
-	_box(_frame, center + Vector3.UP * 0.45, Vector3(size.x + 0.16, 0.9, size.z + 0.16), PAD.darkened(0.3))
-	var dark: Color = color.darkened(0.18)
-	for i in int(size.x / 2.0) + 1:
-		var x: float = -size.x * 0.5 + size.x * i / float(int(size.x / 2.0))
-		for side: float in [-1.0, 1.0]:
-			_box(_detail, center + Vector3(x, size.y * 0.5 + 0.4, side * (size.z * 0.5 + 0.04)), Vector3(0.14, size.y - 0.8, 0.08), dark)
-	for i in int(size.z / 2.0) + 1:
-		var z: float = -size.z * 0.5 + size.z * i / float(int(size.z / 2.0))
-		for side: float in [-1.0, 1.0]:
-			_box(_detail, center + Vector3(side * (size.x * 0.5 + 0.04), size.y * 0.5 + 0.4, z), Vector3(0.08, size.y - 0.8, 0.14), dark)
-	_solid(center + Vector3.UP * size.y * 0.5, Vector3(size.x + 0.2, size.y, size.z + 0.2))
-
-
-# Portão de enrolar voltado para +z; "open" levanta a folha e mostra o escuro de dentro.
-func _roll_door(foot: Vector3, width: float, height: float, open: float) -> void:
-	_box(_detail, foot + Vector3(0.0, height * 0.5, 0.1), Vector3(width, height, 0.06), INSIDE)
-	var drop: float = height * (1.0 - open)
-	_box(_detail, foot + Vector3(0.0, height - drop * 0.5, 0.16), Vector3(width - 0.1, drop, 0.06), SHEET_DARK)
-	for i in int(drop / 0.45):
-		_box(_detail, foot + Vector3(0.0, height - 0.3 - i * 0.45, 0.2), Vector3(width - 0.1, 0.05, 0.04), Parts.STEEL)
-	for side: float in [-1.0, 1.0]:
-		for i in 11:
-			_box(_detail, foot + Vector3(side * (width * 0.5 + 0.18), 0.23 + i * 0.45, 0.14), Vector3(0.3, 0.45, 0.14),
-				PAINT if i % 2 == 0 else Parts.DARK)
-	_box(_detail, foot + Vector3(0.0, height + 0.18, 0.16), Vector3(width + 0.7, 0.36, 0.2), ROOF)
-
-
-func _person_door(foot: Vector3, yaw: float) -> void:
-	var out := Basis(Vector3.UP, yaw)
-	_box(_detail, foot + out * Vector3(0, 1.15, 0.12), Vector3(1.2, 2.3, 0.06), ROOF, 0.0, yaw)
-	_box(_detail, foot + out * Vector3(0, 1.1, 0.16), Vector3(1.0, 2.15, 0.05), Parts.RUST, 0.0, yaw)
-	_box(_detail, foot + out * Vector3(0.32, 1.05, 0.2), Vector3(0.08, 0.2, 0.05), CREAM, 0.0, yaw)
-	_box(_detail, foot + out * Vector3(0, 2.5, 0.45), Vector3(1.6, 0.1, 0.7), ROOF, 0.0, yaw)
-
-
-func _window(center: Vector3, yaw: float, size: Vector2) -> void:
-	var out := Basis(Vector3.UP, yaw)
-	_box(_detail, center + out * Vector3(0, 0, 0.1), Vector3(size.x + 0.18, size.y + 0.18, 0.07), ROOF, 0.0, yaw)
-	_box(_detail, center + out * Vector3(0, 0, 0.145), Vector3(size.x, size.y, 0.03), GLASS, 0.0, yaw)
-	_box(_detail, center + out * Vector3(0, 0, 0.17), Vector3(0.07, size.y, 0.03), ROOF, 0.0, yaw)
 
 
 # Contêiner com as nervuras da chapa; "foot" é o centro da base.
@@ -645,29 +511,6 @@ func _container(foot: Vector3, yaw: float, color: Color, length: float, height: 
 		_box(_detail, middle + out * Vector3(x, 0.0, length * 0.5 + 0.02), Vector3(0.06, height - 0.3, 0.05), Parts.STEEL, 0.0, yaw)
 
 
-# Faixas amarelas e pretas num pilar.
-func _stripes(foot: Vector3, width: float, count: int) -> void:
-	for i in count:
-		_box(_detail, foot + Vector3.UP * (0.22 + i * 0.44), Vector3(width, 0.44, width), PAINT if i % 2 == 0 else Parts.DARK)
-
-
-func _bollard(at: Vector3) -> void:
-	_stripes(at, 0.34, 3)
-	_solid(at + Vector3.UP * 0.66, Vector3(0.36, 1.32, 0.36), 0.0, true)
-
-
-func _fence(from: Vector3, to: Vector3) -> void:
-	var along: Vector3 = to - from
-	var length: float = along.length()
-	var count: int = maxi(1, ceili(length / 2.6))
-	var yaw: float = atan2(along.x, along.z)
-	for i in count + 1:
-		_box(_detail, from + along * (float(i) / count) + Vector3.UP * 0.9, Vector3(0.12, 1.8, 0.12), Parts.STEEL, 0.0, yaw)
-	for y: float in [0.45, 1.05, 1.65]:
-		_box(_detail, from + along * 0.5 + Vector3.UP * y, Vector3(0.05, 0.07, length), Parts.STEEL, 0.0, yaw)
-	_solid(from + along * 0.5 + Vector3.UP * 0.9, Vector3(0.2, 1.8, length), yaw, true, 0.05)
-
-
 func _forklift(at: Vector3, yaw: float) -> void:
 	var out := Basis(Vector3.UP, yaw)
 	_box(_frame, at + out * Vector3(0, 0.75, 0.2), Vector3(1.4, 0.8, 2.0), PAINT, 0.0, yaw, true)
@@ -680,30 +523,3 @@ func _forklift(at: Vector3, yaw: float) -> void:
 		_box(_detail, at + out * Vector3(x * 0.5, 0.18, -1.6), Vector3(0.14, 0.1, 1.3), Parts.STEEL, 0.0, yaw)
 	_box(_detail, at + out * Vector3(0, 2.55, 0.3), Vector3(1.4, 0.1, 1.3), Parts.DARK, 0.0, yaw)
 	_solid(at + Vector3.UP * 1.0, Vector3(1.6, 2.0, 2.4), yaw)
-
-
-func _arrow(at: Vector3, yaw: float) -> void:
-	var out := Basis(Vector3.UP, yaw)
-	_box(_detail, at + out * Vector3(0, 0.016, -0.4), Vector3(0.45, 0.03, 2.2), PAINT, 0.0, yaw)
-	for side: float in [-1.0, 1.0]:
-		_box(_detail, at + out * Vector3(side * 0.48, 0.018, 0.62), Vector3(0.4, 0.03, 1.5), PAINT, 0.0, yaw - side * 0.72)
-
-
-func _sign(center: Vector3, yaw: float, text: String, pixel: float, board: bool) -> void:
-	var out := Basis(Vector3.UP, yaw)
-	if board:
-		var size := Vector3(text.length() * 96.0 * pixel * 0.5 + 0.4, 96.0 * pixel * 1.2 + 0.18, 0.08)
-		_box(_detail, center - out * Vector3(0, 0, 0.05), size, PAINT, 0.0, yaw)
-		_box(_detail, center - out * Vector3(0, 0, 0.03), size - Vector3(0.1, 0.1, 0.02), Color(0.1, 0.11, 0.12), 0.0, yaw)
-	var label := Label3D.new()
-	label.text = text
-	label.font = ArcadeUi.STRONG
-	label.font_size = 96
-	label.outline_size = 0
-	label.pixel_size = pixel
-	label.modulate = Color(0.96, 0.93, 0.82)
-	label.double_sided = false
-	label.position = center + out * Vector3(0, 0, 0.03)
-	label.rotation.y = yaw
-	label.visibility_range_end = 160.0
-	add_child(label)

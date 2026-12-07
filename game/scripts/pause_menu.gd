@@ -80,8 +80,8 @@ func is_open() -> bool:
 	return _open
 
 
-## A pausa só vale com a contagem ou a sessão em andamento; não durante o preparo
-## (aquecimento visual) nem depois do fim, quando o relatório assume.
+## A pausa só vale com a contagem, a sessão ou o encerramento encenado; não durante o preparo
+## (aquecimento visual) nem com o relatório na tela.
 func can_pause() -> bool:
 	if _busy or LoadingScreen.is_active():
 		return false
@@ -90,6 +90,9 @@ func can_pause() -> bool:
 		return warmup == null or warmup.is_prepared
 	if _controller == null:
 		return false
+	if _controller.state == SessionController.State.FINISHED:
+		# O encerramento encenado também pode ser pausado.
+		return _controller.outro != null and _controller.outro.playing
 	return _controller.state == SessionController.State.COUNTDOWN or _controller.state == SessionController.State.RUNNING
 
 

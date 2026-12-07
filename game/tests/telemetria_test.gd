@@ -250,8 +250,8 @@ func _check_complete() -> void:
 	await _frames(30)
 	var point: Node3D = mission.points.captacao
 	await _park(point.global_position + Vector3(0.0, 0.55, 0.4), Vector3.FORWARD)
-	Input.action_press("interact")
-	await _until(func() -> bool: return point.waiting, 4.0)
+	await _tap("interact")
+	await _until(func() -> bool: return point.waiting, 8.0)
 	_release()
 	await _until(func() -> bool: return mission.pump.running, 3.0)
 	for i in 1200:
@@ -264,6 +264,9 @@ func _check_complete() -> void:
 			Input.action_release("accelerate")
 		await physics_frame
 	_release()
+	# O encerramento encenado é pulado aqui.
+	await _frames(10)
+	mission.finale.skip()
 	await _until(func() -> bool: return controller.state == State.RESULTS, 8.0)
 	await _frames(10)
 	var data: Dictionary = _summary(folder)
@@ -301,6 +304,8 @@ func _check_close_and_disable() -> void:
 	mission.points.captacao._complete_repair()
 	await _frames(5)
 	mission.points.captacao.finish()
+	await _frames(5)
+	mission.finale.skip()
 	await _until(func() -> bool: return controller.state == State.RESULTS, 8.0)
 	await _frames(5)
 	probe.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)

@@ -35,6 +35,9 @@ var _steps: Array[Node3D] = []
 var _screen_on: Node3D
 var _lines: Array[Node3D] = []
 var _alert: MeshInstance3D
+var _water_label: Label3D
+var _water_band: MeshInstance3D
+var _water_ok: bool = false
 var _blink: Timer
 var _guide: Node3D
 var _cable: Node3D
@@ -113,11 +116,28 @@ func show_line(index: int, silent: bool = false) -> void:
 	_screen_on.visible = true
 	for i in mini(index + 1, _lines.size()):
 		_lines[i].visible = true
-	if index >= 3 and _blink.is_stopped():
+	if index >= 3 and _blink.is_stopped() and not _water_ok:
 		_alert.visible = true
 		_blink.start()
 	if not silent:
 		_play(Sfx.screen(), to_global(SCREEN), -3.0, 1.0 if index < 3 else 0.7)
+
+
+## Água de volta (WP-12D): a última linha do monitor troca o alerta por "OPERACIONAL".
+func restore_water(silent: bool = false) -> void:
+	if _water_ok:
+		return
+	_water_ok = true
+	energize(STEPS - 1, true)
+	for i in _lines.size():
+		show_line(i, true)
+	_blink.stop()
+	_alert.hide()
+	_water_band.hide()
+	_water_label.text = "ABASTECIMENTO DE ÁGUA: OPERACIONAL"
+	_water_label.modulate = Parts.READY
+	if not silent:
+		_play(Sfx.screen(), to_global(SCREEN), -2.0, 1.25)
 
 
 ## Gerador ligado: som que só se ouve por perto, escapamento e o tremor da carroceria.
@@ -519,7 +539,8 @@ func _build_screen() -> void:
 		line.add_child(_label(SCREEN + Vector3(0, texts[i][1], 0.275), 0.0, texts[i][0], texts[i][2], texts[i][3]))
 		_lines.append(line)
 	# A tarja vermelha fica sempre; o que pisca é o brilho por cima dela.
-	Parts.box(_lines[3], SCREEN + Vector3(0, -1.3, 0.238), Vector3(6.4, 0.72, 0.01), Parts.FAULT, 0.35)
+	_water_label = _lines[3].get_child(0) as Label3D
+	_water_band = Parts.box(_lines[3], SCREEN + Vector3(0, -1.3, 0.238), Vector3(6.4, 0.72, 0.01), Parts.FAULT, 0.35)
 	_alert = Parts.box(_lines[3], SCREEN + Vector3(0, -1.3, 0.25), Vector3(6.4, 0.72, 0.01), Parts.FAULT, 1.1)
 	_alert.visible = false
 	_blink = Timer.new()

@@ -20,6 +20,8 @@ const VIEW := [Vector3(36.9, 5.3, 15.0), Vector3(47.0, 2.4, 7.0), Vector3(38.8, 
 var _yard: Node3D
 var _from := Transform3D.IDENTITY
 var _to := Transform3D.IDENTITY
+## Legenda quando o módulo assenta.
+var _seated_text: String = "Carga pronta"
 
 
 func setup(yard: Node3D, van: VanController, controller: SessionController) -> void:
@@ -28,7 +30,7 @@ func setup(yard: Node3D, van: VanController, controller: SessionController) -> v
 	_controller = controller
 
 
-## Começa o carregamento; a missão já conferiu a posição.
+## Começa o içamento; a missão já conferiu a posição.
 func start() -> void:
 	if active:
 		return
@@ -36,14 +38,22 @@ func start() -> void:
 	_van.linear_velocity = Vector3.ZERO
 	_van.angular_velocity = Vector3.ZERO
 	_van.freeze = true
-	_from = _yard.module_rest()
-	_to = _van.global_transform * Transform3D(Basis.IDENTITY, Effects.ROOF)
+	_prepare()
 	_yard.set_guide(false)
 	_yard.set_state(1)
 	_yard.hide_beacon()
-	var view: Array = [_world(VIEW[0]), _world(VIEW[1]), _world(VIEW[2]), _world(VIEW[3]), VIEW[4]]
-	_roll([_shot(view, SECONDS, false, "", [[0.05, _yard.run_motor.bind(true)], [GRAB, _yard.play_clunk],
+	_roll([_shot(_view(), SECONDS, false, "", [[0.05, _yard.run_motor.bind(true)], [GRAB, _yard.play_clunk],
 		[SEATED, _seat]])])
+
+
+# De onde o módulo sai e onde ele assenta.
+func _prepare() -> void:
+	_from = _yard.module_rest()
+	_to = _van.global_transform * Transform3D(Basis.IDENTITY, Effects.ROOF)
+
+
+func _view() -> Array:
+	return [_world(VIEW[0]), _world(VIEW[1]), _world(VIEW[2]), _world(VIEW[3]), VIEW[4]]
 
 
 func _world(local: Vector3) -> Vector3:
@@ -80,7 +90,7 @@ func _seat() -> void:
 	_yard.play_clunk()
 	_yard.set_state(2)
 	_yard.run_motor(false)
-	_caption.text = "Carga pronta"
+	_caption.text = _seated_text
 
 
 func _apply_final() -> void:
@@ -88,9 +98,13 @@ func _apply_final() -> void:
 	_yard.run_motor(false)
 
 
-func _release() -> void:
-	# Terminada ou pulada: o módulo sai do pátio no mesmo quadro em que aparece no teto.
+# Terminada ou pulada: o módulo sai do pátio no mesmo quadro em que aparece no teto.
+func _handover() -> void:
 	_yard.take_module()
+
+
+func _release() -> void:
+	_handover()
 	_yard.park_crane()
 	_van.freeze = false
 	super()

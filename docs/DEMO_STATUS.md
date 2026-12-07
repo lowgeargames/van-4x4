@@ -45,7 +45,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
 - **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
 - **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
-- **07/12/2026 · Claude Code local · WP-12C (complexo industrial no lugar do pátio, nova área de carga com a caçamba e carregamento do módulo por ponte rolante) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12C](#handoff-do-wp-12c)
+- **07/12/2026 · Claude Code local · WP-12D (captação reformulada, instalação do módulo, câmera da pressurização e cinematográfica final) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12D](#handoff-do-wp-12d)
+- **07/12/2026 · Responsável:** WP-12C aprovado no playtest e commitado (`f6d543f`).
+- **07/12/2026 · Claude Code local · WP-12C (complexo industrial no lugar do pátio, nova área de carga com a caçamba e carregamento do módulo por ponte rolante) implementado e testado por automação na Godot 4.7.2.** [Handoff do WP-12C](#handoff-do-wp-12c)
 - **07/12/2026 · Responsável:** WP-12B aprovado no playtest e commitado (`60536e2`).
 - **07/12/2026 · Claude Code local · WP-12B (campanha de quatro etapas, resgate do gerador, central do repetidor refeita, puzzle de energia e sequência em câmeras reais) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12B](#handoff-do-wp-12b)
 - **07/12/2026 · Responsável:** WP-12A e WP-12A.1 aprovados, commitados e publicados (`1998aa9`).
@@ -93,7 +95,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-12A expansão, pântano e carretinha | Aprovado e commitado (`1998aa9`). |
 | WP-12A.1 engate traseiro | Aprovado e commitado (`1998aa9`). |
 | WP-12B gerador e energia do repetidor | Aprovado e commitado (`60536e2`). |
-| WP-12C complexo industrial e carregamento | **Implementado e testado por automação; aguarda playtest humano; sem commit.** |
+| WP-12C complexo industrial e carregamento | Aprovado e commitado (`f6d543f`). |
+| WP-12D captação e conclusão da campanha | **Implementado e testado por automação; aguarda playtest humano; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -2549,3 +2552,39 @@ Substituem o agrupamento do handoff anterior.
 
 1. `feat(world): rebuild the yard as an industrial complex with module loading` — todo o `game/` num commit só: mundo, missão e testes se cruzam.
 2. `docs: record WP-12C` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.
+
+## Handoff do WP-12D
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Captação:** casa de bombas, caixa-d'água, três filtros com passarela, três bombas externas, bacia, dois reservatórios, torre de tomada d'água na represa, tubulações, sala de controle, galpão e cercas. Montada em código (`serra_intake.gd`); medidas em `serra_intake_site.gd`.
+- **Terreno:** platô local na cota 41,6 m, feito na carga (`serra_world.scn` não foi regerado). Estradas, margem, lamaçal e água preservados; a vegetação saiu só dali.
+- **Manutenção:** vaga MANUTENÇÃO, qualquer rumo, E / X só com o módulo na van. O pórtico leva o módulo ao conjunto em 4,6 s, pulável.
+- **Pressurização:** mangueira num bocal novo sob o para-choque traseiro (`Hitch.NOZZLE`, só visual); câmera fixa com manômetro, conjunto, mangueira e van, e medidor na borda direita. Constantes do puzzle intactas.
+- **Antes e depois:** bombas paradas, luzes vermelhas e painel de falha; depois, rotores, água na bacia, luzes verdes, zumbido espacial e o monitor do repetidor em `OPERACIONAL`.
+- **Encerramento:** quatro planos (cerca de 11 s), puláveis, com pausa. As estatísticas fecham na pressão estabilizada e o relatório abre uma vez, ao fim da cena (`SessionController.outro`).
+- **Testes (07/12, Claude, `--headless`):** `plantao_test` e `smoke_test` com 0 falhas no código final (aviso conhecido de `ObjectDB` no smoke). `telemetria_test` e `audio_test` (261 verificações) com 0 falhas antes dos últimos ajustes de enquadramento. Fluxo com janela, fora do repositório, para as capturas; enquadramento do puzzle conferido também em 4:3 e 720p.
+- **Capturas:** `van-4x4-capturas/wp12d/`.
+- **Não testado:** dirigir pela captação com mãos humanas; áudio, não ouvido; controle físico; desempenho; build. `reboque_test` não foi rodado.
+- **Limitações:** no plano final a LG-01 é reposicionada na saída do pátio; a mangueira não tem colisão; o batente cobre só a frente do conjunto; em 4:3 a van aparece cortada no puzzle; a telemetria não emite mais `interaction_interrupted`; `mission/repair.wav` ficou sem uso.
+- **Arquivos novos (`game/scripts/`, com `.uid`):** `site_builder.gd`, `serra_intake.gd`, `serra_intake_site.gd`, `install_sequence.gd`, `pressure_view.gd`, `finale_sequence.gd`, `ui/pressure_meter.gd`.
+- **Alterados (`game/`):** `scripts/loading_sequence.gd`, `pause_menu.gd`, `plantao_mission.gd`, `pump_challenge.gd`, `repeater_sequence.gd`, `serra_art.gd`, `serra_dressing.gd`, `serra_exploration.gd`, `serra_repeater.gd`, `serra_yard.gd`, `serra_yard_site.gd`, `session_controller.gd`, `van_hitch.gd`, `audio/plantao_audio.gd`, `audio/README.md` e os testes `audio`, `plantao` e `telemetria`.
+
+### Roteiro de playtest
+
+1. Carregue o módulo no complexo e chegue à captação pelo oeste e, em outra partida, pelo vau.
+2. Pare na vaga em rumos diferentes e instale (E / X); em outra partida, pule a cena.
+3. Na pressurização: confira o manômetro, estoure a pressão uma vez, solte (S / LT), use R, pause e conclua.
+4. Assista ao encerramento; em outra partida, pule. O relatório deve abrir uma vez só.
+5. `Jogar novamente`: captação desligada e módulo de volta ao complexo.
+6. Confira o plano da captação na sequência do repetidor, a circulação e a margem com lama.
+
+### Commits sugeridos
+
+1. `refactor(world): share the installation builder and ground leveling` — `site_builder.gd` (com `.uid`), `serra_yard.gd`, `serra_yard_site.gd`.
+2. `feat(campaign): rebuild the water intake and finish the campaign` — o resto de `game/`: mundo, missão e testes se cruzam.
+3. `docs: record WP-12D` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.
+
+### Próximo passo
+
+Playtest do responsável. Depois, WP-12E (apresentação dos resultados, música e créditos), ainda não iniciado.

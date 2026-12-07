@@ -1,14 +1,14 @@
 extends Node
-## Sons do mundo na missão: a catraca enquanto o módulo é instalado e a bomba voltando a girar.
+## Sons do mundo na missão: a bomba voltando a girar e os sons de cada instalação (a manutenção da
+## captação e o içamento do módulo têm os próprios sons, no pórtico).
 ## Chegada, troca de etapa e confirmações não têm som (WP-06). Observa; não muda regra nenhuma.
 ## Cabo, caçamba e pressão têm os próprios sons nos componentes deles.
 
 const Kit = preload("res://audio/audio_kit.gd")
 const SessionController = preload("res://scripts/session_controller.gd")
-const Point = preload("res://scripts/plantao_point.gd")
 
-## Atraso entre a pressão restabelecida e a bomba arrancar.
-const PUMP_DELAY: float = 0.5
+## Atraso até a bomba arrancar: o encerramento mostra primeiro o manômetro.
+const PUMP_DELAY: float = 2.1
 
 @export_range(-30.0, 6.0) var volume_db: float = -4.0
 
@@ -19,13 +19,11 @@ var ambience: Node
 var played: Array[String] = []
 
 var _pump: AudioStreamPlayer
-var _loop: AudioStreamPlayer
 var _pump_left: float = -1.0
 
 
 func _ready() -> void:
 	_pump = Kit.player(self, Kit.sound("mission/pump_start.wav"), &"SFX")
-	_loop = Kit.player(self, Kit.loop("mission/repair.wav"), &"SFX")
 	if mission == null or controller == null:
 		set_process(false)
 		return
@@ -56,14 +54,3 @@ func _process(delta: float) -> void:
 			Kit.shot(_pump, volume_db + 1.0)
 			if ambience != null:
 				ambience.set_place_sound("Captacao", "ambience/intake_ok.wav")
-	_repair_loop()
-
-
-# Enquanto o jogador segura a instalação, a catraca sobe de tom. Parar para pegar o módulo é mudo.
-func _repair_loop() -> void:
-	var progress: float = 0.0
-	if controller.state == SessionController.State.RUNNING and not get_tree().paused:
-		for point: Point in mission.points.values():
-			if point.kind == Point.Kind.HOLD and point.active and not point.repaired and not point.waiting:
-				progress = maxf(progress, point.get_repair_progress() / 100.0)
-	Kit.drive(_loop, 1.0 if progress > 0.0 and progress < 1.0 else 0.0, volume_db - 3.0, 0.85 + 0.55 * progress)

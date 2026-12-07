@@ -18,8 +18,9 @@ anterior** (`van_engine_audio.gd`), mantido só para o laboratório e para compa
 
 Barramentos: `Master` (limitador) ← `Vehicle` ← `Surfaces`; `SFX`, `UI`, `Ambient` ← `Master`.
 
-Desde o WP-06 a missão só toca `mission/repair.wav` (instalação) e `mission/pump_start.wav`.
-Os demais arquivos de `mission/` (chamado, contagem, diagnóstico, confirmação, embarque,
+Desde o WP-12D a missão só toca `mission/pump_start.wav` (a instalação na captação usa o motor e o
+estalo do pórtico).
+Os demais arquivos de `mission/` (catraca, chamado, contagem, diagnóstico, confirmação, embarque,
 interrupção e encerramento) continuam sendo gerados, mas o jogo não os usa; ficam para a limpeza.
 A tela de resultados reaproveita `ui/slider.wav` na contagem e `stunt/` nos impactos e fechos.
 

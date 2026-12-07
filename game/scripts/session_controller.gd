@@ -43,6 +43,9 @@ var _countdown_tween: Tween
 var _stats: SessionStats = SessionStats.new()
 ## Cinematográfica da missão em andamento: o relógio e os contadores esperam.
 var presenting: bool = false
+## Encerramento encenado (WP-12D): quem tiver "pending", "playing" e o sinal "finished". Sem ele, vale
+## results_delay.
+var outro: Node
 
 @onready var _prop_tracker: Node = get_node_or_null("../PropImpactTracker")
 @onready var _playground: Node = get_node_or_null("../Playground")
@@ -274,7 +277,14 @@ func _finish_session() -> void:
 		_countdown_tween.kill()
 	if _countdown != null:
 		_countdown.hide()
-	if results_delay > 0.0:
+	if outro != null and outro.pending:
+		# Relógio e estatísticas já fecharam: a cena não altera o relatório. Um quadro a mais, para o comando
+		# que a pula não chegar aos botões.
+		await outro.finished
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	elif results_delay > 0.0:
 		# O relógio já parou e a van não recebe comandos: só se assiste ao efeito.
 		await get_tree().create_timer(results_delay, false, true).timeout
 		if not is_inside_tree():
