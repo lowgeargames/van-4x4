@@ -181,7 +181,8 @@ func _repetidor(s: Site) -> void:
 	_slab(s, Rect2(13.2, -15.4, 3.9, 8.8), CONCRETE, 0.07)
 	_kit(s, "Gerador", "factory/machine-fortified", Vector2(15.1, -8.4), 90.0, 1.4)
 	_kit(s, "TanqueDiesel", "city/detail-tank", Vector2(15.2, -13.5), 90.0, 3.2)
-	_pipe(s, [Vector3(15.2, 0.8, -12.0), Vector3(15.2, 0.8, -9.5)], 0.09, STEEL)
+	# Do cotovelo do tanque até dentro da boca do gerador.
+	_pipe(s, [Vector3(15.2, 0.65, -12.35), Vector3(15.2, 0.65, -8.8)], 0.09, STEEL)
 	_fence(s, [Vector2(-1.6, -7.4), Vector2(-7.0, -8.9), Vector2(-7.0, -18.0), Vector2(18.0, -18.0), Vector2(18.0, -2.4), Vector2(9.6, -4.3)])
 	for p: Vector2 in [Vector2(-1.1, -7.2), Vector2(9.1, -4.2)]:
 		_kit(s, "Sinaleiro%d" % int(p.x), "factory/warning-orange", p, 0.0, 1.45, _ground(s, p))
@@ -246,8 +247,9 @@ func _patio(s: Site) -> void:
 	var south_b: float = _ground(s, Vector2(-10.6, 16.0))
 	_kit(s, "TanqueSulA", "city/detail-tank", Vector2(-15.0, 15.8), 90.0, 4.0, south_a)
 	_kit(s, "TanqueSulB", "city/detail-tank", Vector2(-10.6, 16.0), 90.0, 4.0, south_b)
-	_pipe(s, [Vector3(-15.0, south_a + 0.5, 17.8), Vector3(-15.0, south_a + 0.5, 18.9),
-		Vector3(-10.6, south_b + 0.5, 18.9), Vector3(-10.6, south_b + 0.5, 18.0)], 0.16, STEEL)
+	# As pontas entram nos cotovelos dos tanques (que vão até z 17,4 e 17,6).
+	_pipe(s, [Vector3(-15.0, south_a + 0.5, 17.3), Vector3(-15.0, south_a + 0.5, 18.9),
+		Vector3(-10.6, south_b + 0.5, 18.9), Vector3(-10.6, south_b + 0.5, 17.5)], 0.16, STEEL)
 	# Perímetro: aberto onde passam as estradas.
 	_fence(s, [Vector2(-1.8, -20.4), Vector2(-19.6, -20.4), Vector2(-19.6, -0.8)])
 	_fence(s, [Vector2(11.4, -20.8), Vector2(28.4, -20.8), Vector2(28.4, 19.4), Vector2(8.0, 19.4)])
@@ -892,8 +894,12 @@ func _append(s: Site, group: String, arrays: Array, xform: Transform3D, base: fl
 		buffer.uv2s.append(Vector2(above, glow))
 		buffer.colors.append(color)
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	for index in indices:
-		buffer.indices.append(first + index)
+	# Peça espelhada no kit (o city/detail-tank tem escala X -1): fundida, o sentido dos triângulos
+	# precisa ser invertido, senão o jogo desenha as faces de dentro.
+	var mirrored: bool = xform.basis.determinant() < 0.0
+	for i in range(0, indices.size(), 3):
+		for corner: int in ([0, 2, 1] if mirrored else [0, 1, 2]):
+			buffer.indices.append(first + indices[i + corner])
 
 
 func _collider(body: StaticBody3D, label: String, size: Vector3, xform: Transform3D) -> void:

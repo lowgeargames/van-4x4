@@ -39,6 +39,12 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **01/12/2026 · Claude Code local · WP-08B (auditoria geral, limpeza e otimização) concluído: correções seguras aplicadas, recomendações aguardam a revisão do responsável; sem commit.** [Handoff do WP-08B](#handoff-do-wp-08b)
 - **02/12/2026 · Responsável:** WP-08B aprovado, commitado e publicado (`5087ca9`).
 - **02/12/2026 · Claude Code local · WP-09 (release `0.1.0-beta.1`: presets Windows e Linux, pacotes em `Van4x4-Beta`) executado; executável Windows validado por automação; aguarda a validação humana; sem commit.** [Handoff do WP-09](#handoff-do-wp-09)
+- **06/12/2026 · Claude Code local · WP-11A (terreno: lama em toda a margem da represa e sete rampas naturais moldadas no próprio chão da Serra; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano (aparência da lama e das rampas, sensação dos saltos); sem commit.** [Handoff do WP-11A](#handoff-do-wp-11a)
+- **06/12/2026 · Responsável (playtest do WP-11A):** lama e distribuição das superfícies aprovadas; algumas rampas naturais estão em lugares que não são os ideais e quase todas são pequenas demais. O responsável vai escolher os novos locais; as rampas e o terreno ficam como estão até lá.
+- **06/12/2026 · Claude Code local · WP-11A.1 (ferramenta temporária de marcação do mapa) feita fora do repositório, na pasta `Van4x4-MapDesign` da Área de Trabalho; gravação, desfazer, preservação de registros e condução conferidos na Godot 4.7.2 com teclas injetadas dentro do motor (as teclas físicas ainda não foram testadas). Os pontos ficam em `Van4x4-MapDesign\pontos.json` e são a entrada do próximo ajuste das rampas.**
+- **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
+- **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
+- **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
 - **06/12/2026 · Claude Code local · WP-10.2 (polimento final das recompensas: topo central a 11% da altura, só número, multiplicador, estrelas e uma onomatopeia; chamas e raios novos; correção de três avisos da Godot) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.2](#handoff-do-wp-102)
 - **06/12/2026 · Claude Code local · WP-10.1 (ajuste fino do drift e recomposição da recompensa visual: freio de mão que preserva o embalo, seis níveis graduais, composição no topo central) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.1](#handoff-do-wp-101)
 - **06/12/2026 · Claude Code local · WP-10 (gameplay, controles e recompensas: legenda de controles, drift, níveis de recompensa, estrelas, resultados e telemetria) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10](#handoff-do-wp-10)
@@ -69,6 +75,10 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-08A diversão pelo caminho | Aprovado no playtest e commitado (`36fbb32`). Turbo no ar, seis rampas, caixas destrutíveis, barris e cones; resultado e telemetria. |
 | WP-08B auditoria e limpeza | Aprovado e commitado (`5087ca9`). Nenhuma mudança de jogo. |
 | WP-09 release `0.1.0-beta.1` | **Builds Windows e Linux geradas; Windows validado por automação; aguarda a validação humana; sem commit.** |
+| WP-10 / 10.1 / 10.2 gameplay e recompensas | Aprovados e publicados pelo responsável. |
+| WP-11A terreno, lama e rampas naturais | **Implementado e testado por automação; aguarda playtest humano; sem commit.** Pendências registradas: capturas 2 e 3 do playtest de 06/12 (rampas artificiais) → WP-11B; captura 4 (câmera do dosador da captação) → WP-12A. |
+| WP-11A.2 revisão do terreno e ramponas | **Ramponas aprovadas pelo responsável no playtest; sem commit.** |
+| WP-11A.3 limpeza pontual do cenário | **Implementado e testado por automação; aguarda conferência visual; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -2130,3 +2140,225 @@ p50 / desenhos por nível: 2,1 ms / 459 (0), 2,2 / 459 (1), 2,2 / 468 (2), 2,7 /
 5. `feat(telemetry): report drift in results and playtest logs` — `session_stats.gd`, `plantao_results.gd`, `playtest_probe.gd`, `docs/TELEMETRIA.md`
 6. `test(wp10): cover drift, legend, rewards and integration` — `game/tests/*`
 7. `docs(wp10): record feedback, plan and handoffs` — `docs/`
+
+## Handoff do WP-11A
+
+**06/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Terreno, lama e rampas naturais da Serra, sobre o WP-10.2 (commitado e publicado). **Implementado e testado por automação, com a física real da van; aguarda playtest humano (aparência da lama e das rampas, sensação dos saltos, aprovação artística).** Física da van, turbo, drift, pontuação, recompensas, HUD, câmera, missões e mapa (limites, setores, estradas, instalações) não foram tocados. Rampas artificiais da WP-08A ficaram como estão (WP-11B).
+
+### Lama da margem (como foi feita)
+
+- **Antes:** a única lama era o `MudBank` (um `Area3D` + uma caixa no shader) no vau. **Agora:** uma fórmula só, `shore_mud()`, igual no shader do terreno (`serra_terrain.gdshader`) e em GDScript (`serra_surfaces.gd: mud_at()`, lida no vértice mais próximo, sem física nem busca na árvore). `serra_exploration.gd` consulta `mud_at()` a cada quadro de física e liga `van.in_mud` (nunca com `in_water`). Tudo o que já reagia a `in_mud` continua valendo sem mudança: grip e arrasto de lama, partículas de roda (piso id 3), respingos na tela, som de condução e transição para a água. O `MudBank` foi removido do gerador (sem dezenas de `Area3D`; o vau é coberto pela mesma conta, com o retângulo antigo mantido como reforço).
+- **Largura variável:** o alcance da lama acima da água (nível 35 m) vai de 0,7 a 3 m, modulado por duas ondas lentas ao longo da margem; encostas íngremes (inclinação > ~0,2) e o que está longe do lago não recebem lama. Mediana de 8 m de faixa útil, de 2 a 17 m.
+- **Transição visual:** vegetação → solo úmido (camada escura sobre a grama, 55% no máximo) → lama (textura de lama) → água. A lama física começa no peso 0,46 do shader (meio da transição visual).
+- **Cobertura medida:** 72 de 72 direções ao redor do lago têm lama; sem lama longe do lago; o banco do vau continua lama; no ar não conta como lama.
+
+### Rampas naturais
+
+> Revisado no [WP-11A.2](#handoff-do-wp-11a2): `mirante`, `descida` e `encosta` foram retiradas. A tabela abaixo é o estado do WP-11A.
+
+Fonte única: `game/scripts/serra_ramps.gd` (tabela `SPECS`). O gerador soma `lift()` à altura de cada vértice, tinge a subida de terra (`dirt()`) e não deixa a vegetação nascer na rampa, numa folga de 2,5 m e no corredor de pouso (`reserved()`); a arte de execução (`serra_art.gd`) evita os mesmos retângulos (`keep_out_areas()`). Malha, colisão e normais saem do mesmo número, sem degraus (maior inclinação a cada metro: 10,6° a 30,9°, só na descida logo após a beirada).
+
+| # | Rampa | Posição (x, z) | Sentido | Subida × altura × meia-largura | Descida | Papel |
+|---|---|---|---|---|---|---|
+| 1 | Lombada da Oficina (`lombada`) | (−354, 236) | −157° | 15 × 1,5 × 4,6 m | 6 m | **A** — primeiro salto, na estrada da oficina; fácil, ~0,5 s de ar a 50 km/h |
+| 2 | Mirante do Vale (`mirante`) | (−334, 118) | 151° | 26 × 1,9 × 4,8 m | 8 m | extra, média, no trecho oeste |
+| 3 | Reta do Vale (`reta`) | (−124, 153) | 91° | 30 × 2,3 × 5,0 m | 9 m | **C** — grande, na reta entre a oficina e a captação; bom salto com turbo |
+| 4 | Descida da Serra (`descida`) | (221, −270) | 78° | 24 × 1,7 × 4,4 m | 9 m | **B** — saída do repetidor em direção ao pátio, descida com aterrissagem longa |
+| 5 | Encosta da Represa (`encosta`) | (270, 44) | −100° | 36 × 3,0 × 8,5 m | 20 m | **C/grande** — a maior e mais larga; sai da faixa do pátio em direção à represa, fora do centro da estrada; alternativa: o contorno lateral e as estradas |
+| 6 | Duplo do Pátio 1 (`duplo_a`) | (346, 55) | 162° | 14 × 1,0 × 4,8 m | 6 m | **D** — corcova baixa, primeira de duas encadeadas, na estrada que sai do pátio rumo ao repetidor |
+| 7 | Duplo do Pátio 2 (`duplo_b`) | (359, 9) | 168° | 16 × 1,7 × 5,0 m | 8 m | **D** — segunda corcova, maior, ~50 m depois da primeira |
+
+Variedade: alturas de 1,0 a 3,0 m, subidas de 14 a 36 m, larguras úteis de ~9 a ~17 m, expoentes de curvatura diferentes (mais ou menos "chata" no começo). Nenhuma fica no centro de uma estrada de missão; todas têm uma alternativa a poucos metros (testado: ao lado da rampa o terreno volta ao normal). Nenhum ponto de serviço (repetidor, pátio, captação) cai dentro de rampa ou corredor de pouso (o mais próximo é o pátio, a ~24 m do desenho da rampa 6).
+
+### O que mudou nos recursos gerados
+
+- **`game/assets/environment/serra/serra_world.scn` foi regerado** (10 104 149 → 10 102 856 bytes, mesmo número de setores/triângulos: 25 setores, 500 000 triângulos de solo). Semente e parâmetros iguais aos do mundo antigo (regerar o mundo antigo sem mudanças dá arquivo idêntico; isso foi conferido). Diferenças: 644 vértices de terreno moldados pelas rampas; cor de terra nas subidas; `MudBank` removido; **40 instâncias de vegetação a menos de 2 910, todas dentro de rampa/folga/corredor de pouso; nenhuma outra árvore ou pedra foi movida, nenhuma mudou de altura (conferido com janela)**. O restante do mundo (estradas, instalações, rotas, limites, recuperação) é idêntico.
+- Procedimento de regeração (só com autorização; grava no projeto): `godot --path game --script res://tools/build_serra_world.gd` (com janela, sem `--headless`). Para mexer numa rampa, editar `serra_ramps.gd` e regerar; a regeração inteira é determinística. Em 06/12 a regeração foi feita numa **cópia fora do repositório** e só o `.scn` final foi copiado para cá.
+- Sem asset binário novo além do `.scn`.
+
+### Testes executados (06/12/2026, Claude Code local, Godot 4.7.2, cópia sincronizada com o repositório + mundo final, `--headless`)
+
+| Teste | Resultado |
+|---|---|
+| `wp11a_terreno_test` (novo): tabela das rampas; terreno sem degraus; cobertura de lama em 72 direções, largura variável, sem lama longe; classificação real de superfície (`in_mud`, piso das partículas = lama) em cinco margens; lago, entrada e saída da água; para cada rampa, três saltos com a van real (moderado 14 m/s, alto 24 m/s, turbo): sai do chão, pousa de pé, segue dirigindo, pontua de verdade pelo `StuntMonitor`; contorno lateral; recuperação (R) depois do salto | 85 verificações ok, 0 falhas (1 verificação pulada: vegetação nas rampas precisa de janela, feita à parte) |
+| `serra_terrain_test` (ajustado: inclinação ≤ 20° na estrada fora das rampas, ≤ 26° dentro) | 25 setores, 40 bordas, 0 falhas |
+| `smoke_test` | 117 ok, 0 falhas |
+| `plantao_test` (missão de três etapas, pontos de serviço alcançáveis) / `diversao_test` / `driving_feel_test` / `wp10_integracao_test` / `ui_test` | 100 / 43 / 13 / 24 / 60 verificações, 0 falhas |
+| Verificação extra (janela, fora do repositório): vegetação antiga × nova; pontos de serviço × rampas | 40 removidas, 0 fora das rampas; 0 pontos de serviço em rampa |
+
+Sem `SCRIPT ERROR` nos logs. Aviso conhecido e anterior: `invalid UID` de `serra_exploration.tscn` (`serra_playground.gd`).
+
+**Resultados reais dos saltos** (van real, ar / alcance / altura): lombada 0,55 s, 7 m, 1,5 m (moderada) a 0,95 s, 30 m, 2,9 m (turbo); mirante 0,53 s → 1,02 s (37 m, 3,5 m); reta 0,72 s → 1,30 s (48 m, 3,9 m); descida 0,58 s → 2,35 s (123 m, 6,0 m); encosta 1,00 s → 1,87 s (66 m, 9,0 m); duplo 1 0,33 s → 0,78 s (27 m); duplo 2 0,60 s → 1,02 s (33 m). Pontuação real de 255 a 2 238 pontos por salto (exceto a descida com turbo: 0 pontos, ver limitações).
+
+### Desempenho (1280 × 720, sem V-Sync, janela, circuito com turbo, 25 s, mundo antigo × novo, 5 a 8 execuções alternadas de cada)
+
+Mediana do quadro 5,5 ms (ou 7,0 ms em execuções em que a máquina caiu de frequência) **nos dois mundos**; p95 6,2–6,7 ms nos dois; física 0,6–1,9 ms nos dois. Picos de ~31 ms em sequências curtas aparecem **em ambos os mundos** (o pior, 98 ms, foi no mundo antigo) e com tempo de CPU e de física normais no quadro: ruído da máquina, não custo do WP. Sem objetos novos: a lama é conta do shader e do GDScript (uma consulta de vértice por quadro de física), as rampas são terreno que já existia (sem colisor, material ou chamada de desenho novos). Conferir em máquina modesta no WP-13.
+
+### Capturas e mapa (fora do repositório)
+
+`C:\Users\luciano\Documents\Projetos\van-4x4-capturas\wp11a\`: `lama\lama_{sul,leste,oeste}_{0,1,2}.png` (van na faixa de lama, com partículas e respingos), `lama\salto_reta_*.png` e `lama\salto_encosta_*.png` (saltos reais com turbo), `rampas\<id>_{a,b,c}.png` (abordagem, lateral e pouso de cada rampa) e `mapa_aereo.png` (relevo, represa com a faixa de lama em marrom, estradas, locais O/R/P/C e as sete rampas numeradas na ordem da tabela, com seta no sentido do salto).
+
+### Pendências registradas e novo plano
+
+- **Capturas 2 e 3 do playtest** (rampas artificiais da WP-08A parecem enterradas ou suspensas; van entra por baixo) → **WP-11B**. **Captura 4** (dosador de pressão fora de vista quando a van estaciona de costas na captação) → **WP-12A**. Plano atualizado em `DEMO_PLAN.md` e `PLAYTEST_FEEDBACK.md`: WP-11A (este), WP-11B, WP-11C, WP-12A, WP-12B, WP-12C, WP-13, WP-14.
+- Nenhuma das rampas novas substitui as artificiais: as seis da WP-08A continuam como estão.
+
+### Regiões sugeridas para a futura missão de resgate da carretinha (não implementadas, não comprometidas)
+
+1. **Prainha da margem sul**, perto da estrada do Contorno (x 70–190, z 140–200): declive suave com faixa de lama larga, espaço para a carretinha atolar sem tocar rampas; volta pelo Contorno/Circuito sul até a oficina.
+2. **Trilha da Corta Serra** (de (−337, −176) a (−250, −258)): subida de 12–19°, crista rochosa, bom para o guincho puxando de cima e para o retorno morro abaixo. Alternativa: o banco leste da represa (x 224–250, z 30–110), que tem lama e fica longe das rampas 5 a 7.
+
+### Limitações e riscos
+
+- **Aguardando playtest humano:** aparência da camada de solo úmido e da faixa de lama (o shader foi conferido por capturas, não por aprovação artística), sensação dos saltos, se as rampas ficam divertidas sem serem óbvias, se a lama prende demais ou de menos.
+- Saltos com **turbo cheio** passam direto da curva seguinte de propósito (os testes só exigem pousar de pé); a **descida com turbo voa 123 m** (2,35 s) e não pontuou (causa não investigada; os outros saltos do mesmo local pontuaram); a **encosta com turbo** pode cair dentro do lago.
+- A encosta, depois do pouso, desacelera para ~7 m/s (mata e relevo adiante, medido em 7 a 10 m/s nos três saltos): aceitável, mas a mais "difícil" de repetir em velocidade.
+- A mata foi retirada só dentro das rampas e corredores de pouso; árvores logo ao lado continuam e podem pegar quem pousa torto.
+- `serra_ramps.gd` e `wp11a_terreno_test.gd` ganharam `.uid` gerados numa cópia fora do repositório; o editor da Godot (se estiver aberto) deve recarregar o `serra_world.scn` do disco.
+
+### Arquivos do WP-11A
+
+Novos: `game/scripts/serra_ramps.gd` (+ `.uid`), `game/tests/wp11a_terreno_test.gd` (+ `.uid`). Alterados: `game/assets/environment/serra/serra_world.scn` (regerado), `game/assets/environment/serra/shaders/serra_terrain.gdshader`, `game/scripts/serra_surfaces.gd`, `game/scripts/serra_exploration.gd`, `game/scripts/serra_art.gd`, `game/tools/build_serra_world.gd`, `game/tools/serra_vegetation.gd`, `game/tests/serra_terrain_test.gd`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`, `docs/PLAYTEST_FEEDBACK.md`.
+
+### Roteiro de playtest (≈ 10 min)
+
+1. Abrir `game/scenes/serra_exploration.tscn` (F6) com o editor fechado e recarregado do disco, ou F5 → Plantão da Serra.
+2. **Lama:** dar a volta pela margem da represa de van (sul, leste, oeste, norte): a faixa marrom deve acompanhar a água, mais larga em uns pontos e estreita noutros, com transição suave da grama; ao entrar, grip menor, partículas e respingos de lama, som de lama; ao entrar na água, o comportamento antigo de água; sair da água de volta à lama.
+3. **Rampas** (use o `mapa_aereo.png`): 1 (estrada da oficina), 2, 3 (reta do vale), 4 (saída do repetidor), 5 (encosta da represa, a maior), 6 e 7 (duas corcovas na estrada que sai do pátio rumo ao repetidor). Saltar a ~50, ~90 km/h e com turbo; olhar se a subida parece parte do terreno (sem degrau, sem buraco), se a pontuação e a recompensa aparecem e se dá para seguir dirigindo. Tentar também passar ao lado de cada uma.
+4. Pressionar R depois de um pouso ruim; conferir que a van volta de pé.
+5. Fazer o Plantão completo uma vez, para garantir que nada na rota das missões atrapalha.
+
+### Agrupamento de commits sugerido
+
+1. `feat(world): add natural terrain ramps table and regenerate the Serra` — `game/scripts/serra_ramps.gd` (+ `.uid`), `game/tools/build_serra_world.gd`, `game/tools/serra_vegetation.gd`, `game/scripts/serra_art.gd`, `game/assets/environment/serra/serra_world.scn`
+2. `feat(surfaces): mud strip around the reservoir shore` — `game/assets/environment/serra/shaders/serra_terrain.gdshader`, `game/scripts/serra_surfaces.gd`, `game/scripts/serra_exploration.gd`
+3. `test(wp11a): cover shore mud and natural ramps` — `game/tests/wp11a_terreno_test.gd` (+ `.uid`), `game/tests/serra_terrain_test.gd`
+4. `docs(wp11a): record playtest feedback, plan and handoff` — `docs/`
+
+(Os itens 1 e 2 mexem no mesmo `.scn` e no shader; se preferir um commit só para o terreno, junte-os.)
+
+## Handoff do WP-11A.2
+
+**06/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Revisão do terreno do WP-11A depois do playtest do responsável (rampas mal posicionadas e pequenas), nos seis locais marcados com a ferramenta do WP-11A.1. **Implementado e testado por automação com a física real da van; aguarda playtest humano (aparência, sensação dos saltos, aprovação artística).** Lama da margem, física da van, turbo, pontuação, câmera, HUD e missões não foram tocados.
+
+Referência de escala: o modelo da LG-01 tem 2,02 m de altura e o teto fica a ~2,1 m do chão em repouso; "cinco vans" ≈ 10,5 m.
+
+### O que há em cada local
+
+| Local | O que foi feito | Beirada (x, z) · rumo | Subida × altura × largura | Inclinação máx. | Altura |
+|---|---|---|---|---|---|
+| 1 | **Rampona de Aço** (`rampona_cinza`), estrutura cinza/grafite; a estrada continua ao lado | (−295,1; 59,2) · 146,3° | 24 × 7,5 × 9 m | 32,7° | beirada 11,3 m acima do chão (5,4 vans) |
+| 2 | **Rampona da Forquilha** (`forquilha`), terra moldada no terreno entre os dois caminhos | (−267,9; −206,4) · 112° | 30 × 11 × 11 m | 33,4° | aterro de até 12,2 m |
+| 3 | **Rampona do Cume** (`cume`), terra no alto da montanha, para o vale; corredor de chegada desde a estrada | (84,7; −250,2) · 43° | 30 × 10 × 12 m (corredor de 94 m) | 30,1° | ~20 m acima da estrada; aterro de até 14,8 m, corte de até 9,8 m |
+| 4 | Retiradas as **duas** elevações: a rampa natural `descida` (WP-11A) e o monte de terra `serra` (WP-08A). Estrada e caixas mantidas | — | — | — | — |
+| 5 | Retirado o monte de terra `descida` (era da **WP-08A**, não do WP-11A) | — | — | — | — |
+| 6 | **Rampona da Represa** (`rampona_represa`), tabuleiro cinza, treliças amarelas, faixas amarelo/preto; substitui a rampa de terra `encosta` | (275,5; 40,8) · −110,7° | 30 × 10,8 × 10 m | 35,3° | beirada 10,5 m acima do chão (5,0 vans) |
+
+- **Também retirada:** `mirante` (−334, 118). Com turbo desde longe ela lançava a van e fazia errar a Rampona de Aço. Seguem as naturais `lombada`, `reta`, `duplo_a` e `duplo_b`.
+- A Rampona da Represa foi deslocada 4 m para a direita e 4 m à frente do primeiro desenho: os postes da cerca do pátio caíam no eixo. A arrancada reta vai até ~56 m antes da beirada.
+- O muro de caixas e os barris da WP-08A que eram posicionados em relação às rampas retiradas ficaram nos mesmos pontos, agora fixos.
+
+### Como as estruturas são feitas
+
+- `game/scripts/serra_megaramp.gd`, montadas na carga: **uma malha** por rampona (cor por vértice, um material) com tabuleiro de 0,3 m de espessura, longarinas, pilares a cada 4 m com sapatas assentadas no relevo, travessas e treliças em X; **um colisor** (`ConcavePolygonShape3D`) com o próprio tabuleiro mais paredes nas laterais e no fundo.
+- Essas paredes, no plano das treliças, impedem a van de entrar por baixo (testado pelos dois lados e por trás). Não há colisor por viga.
+- As faixas são a própria cor das chapas, sem peça sobreposta no mesmo plano. Na entrada as chapas são subdivididas para o chão não furá-las (resta no máximo 1,3 cm, em 3 de 2970 amostras da Rampona de Aço).
+- Tabela única em `serra_ramps.gd` (`SPECS` = terreno, `STRUCTURES` = aço).
+- Defeitos vistos nas rampas artificiais antigas e **não** corrigidos aqui (WP-11B): faixa de aviso 1,2 cm acima do tabuleiro (z-fighting) e longarina lateral deslocada 6 cm.
+
+### Mundo regerado
+
+- `serra_world.scn` regerado numa cópia fora do repositório (mesma semente) e copiado para cá. Comparado ao mundo anterior ao WP-11A: 1538 vértices mudaram de altura, **nenhum fora das rampas atuais**; onde estavam `descida`, `encosta` e `mirante` a diferença é 0,000 m; no leito das estradas só mudam as quatro rampas pequenas que ficam nele e 3 vértices na borda junto à Forquilha (máx. 4,8 cm).
+- Mata (conferida com janela): 93 instâncias a menos, todas dentro de rampa, folga ou corredor; nenhuma nova; 3 acompanharam o chão.
+- **Correção no gerador:** a escolha das árvores corta em 133 m de altitude e consome sorteios diferentes dos dois lados do corte; o morro do Cume cruzava essa cota e embaralhava a mata do mapa inteiro. A vegetação agora sorteia pela altura de antes das rampas (`unshaped`).
+
+### Saltos medidos (autopiloto, van real)
+
+Velocidade na beirada · tempo no ar · distância · apogeu acima da beirada · maior altura sobre o chão · pontos.
+
+| Rampona | Normal | Turbo |
+|---|---|---|
+| Aço | 23,2 m/s · 3,8 s · 76 m · 7,9 m · 28 m · 1042 | 34,1 m/s · 6,4 s · 226 m · 20,2 m · 47 m · 24130 (com rolagem) |
+| Forquilha | 22,7 m/s · 2,5 s · 48 m · 7,4 m · 19 m · 699 | 33,4 m/s · 4,0 s · 143 m · 19,3 m · 28 m · 4474 |
+| Cume | 22,5 m/s · 5,9 s · 116 m · 6,3 m · 58 m · 1541 | 33,8 m/s · 6,6 s · 241 m · 16,3 m · 114 m · 5205 |
+| Represa (cai na água) | 21,6 m/s · 3,8 s · 68 m · 8,1 m · 26 m · 972 | 32,0 m/s · 5,0 s · 180 m · 20,7 m · 48 m · 2192 |
+
+Pontos e distâncias com turbo variam entre execuções. Partindo **parada**, a van chega à beirada das quatro, normal e com turbo, a partir de três distâncias cada.
+
+### Testes executados (06/12/2026, cópia limpa do repositório final, `--headless`)
+
+| Teste | Resultado |
+|---|---|
+| `wp11a_terreno_test` (atualizado para as ramponas) | 70 ok, 0 falhas (mata nas rampas pulada sem janela; conferida à parte) |
+| `smoke_test` | 117 ok, 0 falhas |
+| `diversao_test` | 43 ok, 0 falhas |
+| `plantao_test` (missões alcançáveis) | 100 ok, 0 falhas |
+| `serra_terrain_test` | 25 setores, 40 bordas, 0 falhas |
+
+Sem `SCRIPT ERROR`. Na cópia limpa não aparece o aviso `invalid UID` citado no WP-11A (era da cópia de testes reaproveitada). Permanecem os avisos de recursos não liberados ao encerrar os testes. Não houve medição de desempenho neste pacote.
+
+Capturas em `van-4x4-capturas/wp11a2/`, ao lado do repositório: `L1_rampona_aco`, `L2_forquilha`, `L3_cume`, `L6_represa` (`_a` visão da van, `_b` lateral, `_c` por trás), `L4_estrada` e `L5_descida`.
+
+### Limitações
+
+- Cair capotada é possível nos saltos com turbo (visto na Forquilha); com turbo no Cume a van voa mais de 200 m vale adentro.
+- Um pequeno quique logo antes de uma rampa pode fazer o salto não pontuar (comportamento do `StuntMonitor`, não alterado).
+- Os morros do Cume e da Forquilha têm laterais altas e íngremes: aprovação visual pendente.
+
+### Arquivos do WP-11A.2
+
+Novos: `game/scripts/serra_megaramp.gd` (+ `.uid`). Alterados: `game/scripts/serra_ramps.gd`, `game/scripts/serra_playground.gd`, `game/tools/build_serra_world.gd`, `game/tools/serra_vegetation.gd`, `game/tests/wp11a_terreno_test.gd`, `game/assets/environment/serra/serra_world.scn`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`. O WP-11A ainda não foi commitado: os dois pacotes podem ir num commit só (`feat(world): shore mud and big jump ramps on the Serra`).
+
+### Roteiro de playtest (≈ 10 min)
+
+1. Fechar a cena da Serra no editor (ou recarregar do disco) e rodar o jogo.
+2. Em cada rampona, uma subida normal e uma com turbo: olhar a entrada, a sensação na beirada, a altura, os giros no ar e a pontuação.
+3. Aço: passar também pela estrada ao lado e encostar nas treliças (não pode entrar por baixo).
+4. Forquilha: conferir que os dois caminhos (repetidor e encosta) continuam livres.
+5. Cume: chegar pela estrada e alinhar com o corredor.
+6. Represa: sair da água dirigindo e, em outra tentativa, com R.
+7. Locais 4 e 5: confirmar que a estrada voltou ao normal.
+8. Um Plantão completo.
+
+## Handoff do WP-11A.3
+
+**06/12/2026 · Claude Code local (Windows, Godot 4.7.2).** Limpeza pontual depois do playtest do WP-11A.2, no qual o responsável **aprovou as quatro ramponas**. Ramponas, lama, física, HUD, pontuação, missões e a ferramenta de marcação não foram tocados. **Aguarda a conferência visual do responsável.**
+
+### Rampas antigas (WP-08A) retiradas
+
+| Print | Rampa | Onde |
+|---|---|---|
+| 1 | `contorno` (madeira) | (76; 195), estrada para a captação |
+| 2 | `patio` (metal) | (335; 142), campo ao lado da estrada |
+| 3 | `represa` (madeira) | (231; 106), de frente para a água |
+
+Saíram a malha, o colisor e o registro de salto. As caixas que ficavam à frente de `patio` e `contorno` continuam no mesmo lugar, agora com posição fixa. Das rampas antigas resta só a `oficina`.
+
+### Tanques do pátio e do repetidor
+
+- **Causa:** o nó do modelo `city/detail-tank.glb` é espelhado (escala X −1). O gerador das instalações fundia as malhas sem inverter o sentido dos triângulos, e o jogo desenhava as faces de dentro (tanque "desmontado" e com buracos). O tubo entre os dois tanques também parava ~30 cm antes das conexões.
+- **Correção:** `tools/art/build_serra_installations.gd` inverte o sentido em peças espelhadas, e o tubo entra nos cotovelos. Foram regeradas numa cópia e trazidas só três malhas do pátio (`_city`, `_city_menor`, `_estrutura`). Nas duas primeiras mudou apenas o sentido dos triângulos dos três tanques; na terceira, apenas os vértices do tubo.
+- A cena `patio_industrial_serra.tscn` não foi alterada. Uma regeração completa acrescentaria um colisor ao trecho do tubo (hoje há 30 cm sem colisor, junto à caixa do tanque).
+- **Repetidor** (autorizado depois pelo responsável): o `TanqueDiesel` tinha o mesmo defeito, e o tubo de diesel estava solto nas duas pontas; agora vai do cotovelo do tanque até dentro do gerador. Trazidas `repetidor_serra_city_menor.res` (só o sentido dos triângulos) e `repetidor_serra_estrutura.res` (só o tubo e o cavalete que o trecho mais longo ganhou). A cena `repetidor_serra.tscn` não foi alterada: os colisores do tubo seguem os do trecho antigo, ~20 cm curtos junto ao gerador.
+
+### Validação (cópia do repositório, Godot 4.7.2)
+
+- Só existem as rampas `oficina`, `rampona_cinza` e `rampona_represa` (malhas e colisores); sob os três lugares limpos há apenas o chão; as 14 composições de objetos não mudaram de lugar.
+- `serra_world.scn`, `serra_ramps.gd` e `serra_megaramp.gd` idênticos aos do WP-11A.2 (ramponas intactas; saltos não repetidos).
+- `smoke_test` 117 ok · `diversao_test` 43 ok (agora espera 3 rampas) · `plantao_test` 100 ok · 0 falhas, sem `SCRIPT ERROR`; `smoke_test` e `plantao_test` repetidos após a correção do repetidor. Em `wp11a_terreno_test` foi atualizada a lista de rampas esperada, sem rodar de novo.
+- Tanques conferidos por captura: `van-4x4-capturas/wp11a3/`, ao lado do repositório.
+
+### Arquivos do WP-11A.3
+
+`game/scripts/serra_playground.gd`, `game/tests/diversao_test.gd`, `game/tests/wp11a_terreno_test.gd`, `tools/art/build_serra_installations.gd`, `game/assets/environment/serra/installations/patio_industrial_serra_{city,city_menor,estrutura}.res`, `game/assets/environment/serra/installations/repetidor_serra_{city_menor,estrutura}.res`, `docs/DEMO_PLAN.md`, `docs/DEMO_STATUS.md`.
+
+### Commits consolidados (WP-11A, 11A.1, 11A.2 e 11A.3)
+
+Substituem os agrupamentos sugeridos nos handoffs anteriores. A ferramenta do 11A.1 fica fora do repositório (só aparece nos documentos).
+
+1. `feat(world): add shore mud and big jump ramps to the Serra`
+   `game/assets/environment/serra/serra_world.scn`, `game/assets/environment/serra/shaders/serra_terrain.gdshader`, `game/scripts/serra_{art,exploration,surfaces,playground}.gd`, `game/scripts/serra_ramps.gd` (+ `.uid`), `game/scripts/serra_megaramp.gd` (+ `.uid`), `game/tools/build_serra_world.gd`, `game/tools/serra_vegetation.gd`, `game/tests/serra_terrain_test.gd`, `game/tests/diversao_test.gd`, `game/tests/wp11a_terreno_test.gd` (+ `.uid`)
+2. `fix(art): render the mirrored fuel tanks in the yard and repeater`
+   `tools/art/build_serra_installations.gd`, as três malhas `patio_industrial_serra_*.res` e as duas `repetidor_serra_*.res`
+3. `docs(wp11a): record playtests, plan and handoffs`
+   `docs/`

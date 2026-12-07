@@ -2,6 +2,7 @@ extends SceneTree
 ## Autoria offline do vale. As coordenadas X/Z e as larguras abaixo estão em metros.
 
 const Nature = preload("res://tools/serra_vegetation.gd")
+const Ramps = preload("res://scripts/serra_ramps.gd")
 const OUT := "res://assets/environment/serra/serra_world.scn"
 const SOIL := preload("res://assets/environment/terrain_showcase/ground_surface.tres")
 const STEP := 2
@@ -47,6 +48,8 @@ const CIRCUIT_Y := [51.4,60,75,70,65,64,59,63,70,79,89,100,112,119,115.8,120,
 
 var world := Node3D.new()
 var heights := PackedFloat32Array()
+## Alturas de antes das rampas: a mata sorteia por elas (ver serra_vegetation.gd).
+var unshaped := PackedFloat32Array()
 var distances := PackedFloat32Array()
 var road_levels := PackedFloat32Array()
 var widths := PackedFloat32Array()
@@ -193,6 +196,33 @@ func bake_grid() -> void:
 			var mud: float = 1.0-smoothstep(-1.5,2.0,maxf(bank.x,bank.y))
 			colors[k] = c.lerp(earth,dirt).lerp(Color(0.31,0.22,0.15),mud)
 	soften_cuts(natural, beds)
+	unshaped = heights.duplicate()
+	shape_ramps(beds)
+
+
+# Rampas naturais (WP-11A e 11A.2, tabela em scripts/serra_ramps.gd): soma o morro (ou nivela o corredor,
+# sem tocar o leito das estradas) e deixa a subida em terra à mostra. Vem depois da terraplenagem e da
+# suavização, que não a desfazem. A malha, a
+# colisão e as normais saem dessas mesmas alturas.
+func shape_ramps(beds: PackedFloat32Array) -> void:
+	var earth := Color(0.55,0.39,0.245)
+	var touched: int = 0
+	for z in GRID:
+		for x in GRID:
+			var p := Vector2(x*STEP-HALF,z*STEP-HALF)
+			var lift: float = Ramps.lift(p)
+			var grade: Vector2 = Ramps.grade(p)
+			var dirt: float = Ramps.dirt(p)
+			if lift <= 0.0 and grade.x <= 0.0 and dirt <= 0.0:
+				continue
+			var k: int = z*GRID+x
+			heights[k] += lift
+			if grade.x > 0.0:
+				var guard: float = smoothstep(beds[k]+1.0,beds[k]+5.0,distances[k])
+				heights[k] = lerpf(heights[k],grade.y,grade.x*guard)
+			colors[k] = colors[k].lerp(earth,dirt)
+			touched += 1
+	print("Rampas naturais: ",Ramps.SPECS.size()," · ",touched," vértices")
 
 
 # Cortes de terraplenagem não podem ficar muito mais íngremes que o morro original: fora do leito,
@@ -226,14 +256,14 @@ func steepness(map: PackedFloat32Array, k: int) -> float:
 	return maxf(maxf(absf(map[k-1]-h),absf(map[k+1]-h)),maxf(absf(map[k-GRID]-h),absf(map[k+GRID]-h))) / float(STEP)
 
 
-func ground(p: Vector2) -> float:
+func ground(p: Vector2, map: PackedFloat32Array = heights) -> float:
 	var g: Vector2 = ((p+Vector2.ONE*HALF)/STEP).clampf(0,GRID-1.001)
 	var cell := Vector2i(g.floor())
 	var k: int = cell.y*GRID+cell.x
 	var uv: Vector2 = g-Vector2(cell)
 	if uv.x+uv.y <= 1.0:
-		return heights[k]+uv.x*(heights[k+1]-heights[k])+uv.y*(heights[k+GRID]-heights[k])
-	return heights[k+GRID+1]+(1.0-uv.x)*(heights[k+GRID]-heights[k+GRID+1])+(1.0-uv.y)*(heights[k+1]-heights[k+GRID+1])
+		return map[k]+uv.x*(map[k+1]-map[k])+uv.y*(map[k+GRID]-map[k])
+	return map[k+GRID+1]+(1.0-uv.x)*(map[k+GRID]-map[k+GRID+1])+(1.0-uv.y)*(map[k+1]-map[k+GRID+1])
 
 
 func mesh_from(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, idx: PackedInt32Array, mat: Material, lods: Dictionary = {}) -> ArrayMesh:
@@ -352,16 +382,8 @@ func reservoir() -> void:
 	col.shape = shape
 	node(zone,col,"WaterVolume")
 	node(zone,preload("res://scenes/water_impact_splash.tscn").instantiate(),"ImpactSplash")
-	var mud := Area3D.new()
-	mud.collision_layer = 0
-	mud.position = Vector3(MUD_CENTER.x,ground(MUD_CENTER)+0.8,MUD_CENTER.y)
-	mud.set_script(preload("res://scripts/mud_zone.gd"))
-	node(world,mud,"MudBank")
-	var box := BoxShape3D.new()
-	box.size = MUD_SIZE
-	var mud_col := CollisionShape3D.new()
-	mud_col.shape = box
-	node(mud,mud_col,"Volume")
+	# A lama (o banco do vau e a faixa da margem) não é mais uma área de colisão: a van a lê do piso
+	# em scripts/serra_surfaces.gd (WP-11A), pela mesma fórmula do shader do terreno.
 
 
 func horizon() -> void:

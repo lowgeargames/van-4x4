@@ -1,6 +1,7 @@
 extends RefCounted
 ## Distribuição de autoria. A cena pronta contém instâncias agrupadas por célula de 100 m.
 
+const Ramps = preload("res://scripts/serra_ramps.gd")
 const LIB := "res://assets/environment/quaternius_nature/meshes/"
 const SEED := 42719
 const CELL := 100
@@ -49,6 +50,11 @@ func available(p: Vector2) -> bool:
 
 
 func place(model: String, p: Vector2, height: float, buried: float = 0.0, reactive: bool = false) -> void:
+	# O sorteio da rotação acontece mesmo nas rampas naturais (WP-11A): a sequência do gerador, e com
+	# ela o resto da mata, não muda. A rampa só tira o que cairia em cima dela.
+	var turn: float = rng.randf_range(-PI,PI)
+	if Ramps.reserved(p):
+		return
 	var cell := Vector2i(floori((p.x+500)/CELL),floori((p.y+500)/CELL))
 	if not batches.has(cell):
 		batches[cell] = {}
@@ -58,7 +64,7 @@ func place(model: String, p: Vector2, height: float, buried: float = 0.0, reacti
 	var mesh: Mesh = models[model]
 	var bounds: AABB = mesh.get_aabb()
 	var scale_factor: float = height / bounds.size.y
-	var basis := Basis(Vector3.UP,rng.randf_range(-PI,PI)).scaled(Vector3.ONE*scale_factor)
+	var basis := Basis(Vector3.UP,turn).scaled(Vector3.ONE*scale_factor)
 	var position := Vector3(p.x,author.ground(p)-bounds.position.y*scale_factor-buried,p.y)
 	batches[cell][group].append(Transform3D(basis,position))
 
@@ -87,7 +93,9 @@ func populate(builder: SceneTree) -> void:
 			if clearance<2.5:
 				continue
 			var weight: float = forest(p)
-			var h: float = author.ground(p)
+			# Pela altura de antes das rampas: o corte em 133 m consome sorteios diferentes, e um morro que
+			# cruzasse essa cota embaralharia a mata do mapa inteiro.
+			var h: float = author.ground(p, author.unshaped)
 			if rng.randf() < 0.73*weight+0.003 and h<133.0:
 				var model: String = PINE if rng.randf()<0.34+0.45*smoothstep(45,108,h) else LEAF
 				place(model,p,rng.randf_range(9.0,17.5),0.20,clearance<8.0)

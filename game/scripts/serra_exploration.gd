@@ -4,6 +4,7 @@ extends Node3D
 const Limits = preload("res://scripts/serra_limits.gd")
 const PauseMenu = preload("res://scripts/pause_menu.gd")
 const Surfaces = preload("res://scripts/serra_surfaces.gd")
+const VanController = preload("res://scripts/van_controller.gd")
 const Ambience = preload("res://audio/serra_ambience.gd")
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
@@ -11,6 +12,10 @@ const Ambience = preload("res://audio/serra_ambience.gd")
 ## Vazio = exploração livre. Com um SessionController (plantão), é ele quem comanda entrada, estado
 ## e motor, e a pausa passa a segui-lo.
 @export var session_controller_path: NodePath
+
+var _surfaces: Surfaces
+
+@onready var _van: VanController = $VanPrototype
 
 
 func _enter_tree() -> void:
@@ -40,7 +45,8 @@ func _ready() -> void:
 	_add_pause_menu()
 	_add_ambience()
 	# Pasto e rocha mudam a resistência e a aderência fora da estrada.
-	$VanPrototype.surface_source = Surfaces.new($World)
+	_surfaces = Surfaces.new($World)
+	$VanPrototype.surface_source = _surfaces
 	if not session_controller_path.is_empty():
 		return
 	var engine: Node = $VanPrototype/VanAudio
@@ -48,6 +54,16 @@ func _ready() -> void:
 	if not $VisualWarmup.is_prepared:
 		await $VisualWarmup.prepared
 	engine.engine_enabled = true
+
+
+# A lama (banco do vau e margem da represa) vem do piso, sem uma área de colisão por trecho. Na água
+# vale a água: a zona do lago decide, e a lama só volta quando a van sai dela.
+func _physics_process(_delta: float) -> void:
+	if _surfaces == null:
+		return
+	var muddy: bool = not _van.in_water and _surfaces.mud_at(_van.global_position)
+	if muddy != _van.in_mud:
+		_van.in_mud = muddy
 
 
 # Campo, pássaros, vento, margem da represa e a voz das instalações.

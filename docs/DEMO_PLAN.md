@@ -247,13 +247,42 @@ Os pedidos vêm do beta test ([PLAYTEST_FEEDBACK.md](PLAYTEST_FEEDBACK.md)). Nã
 - **WP-10.1 — ajuste fino (06/12):** freio de mão passa a iniciar o drift sem matar o embalo (com acelerador); detector mais tolerante (saída 5°, lacuna 0,4 s); recompensa em **seis níveis graduais** (faíscas no 1, chamas leves no 2, mais chamas no 3, raios só do 4 em diante, extremo raro) e composta no topo central, com gritos e explosões cartunescas. Estado: implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-101).
 - **WP-10.2 — polimento final (06/12):** recompensa sem estatísticas (número, multiplicador, estrelas e uma onomatopeia), centro a 11% da altura; chamas orgânicas e raios em três camadas com descarga radial; avisos `SHADOWED_VARIABLE_BASE_CLASS` e `INTEGER_DIVISION` corrigidos. Estado: implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-102).
 
-### WP-11 — Serra, acrobacias e diversão · P0
+### WP-11A — Terreno, lama e rampas naturais · P0 · 06/12
 
-Mega-rampas, arcos de acrobacia, áreas favoráveis a drift, novas oportunidades de destruição, expansão pequena do mapa só se necessária, câmera lenta em saltos extraordinários se for viável.
+- Lama em toda a margem da represa, com largura variável, lida do próprio piso (a van, as partículas, os respingos e os sons usam o sistema de lama de sempre).
+- Rampas naturais moldadas direto no terreno (sete morros, de lombada a rampa grande), em lugares escolhidos pela topografia e pelas rotas.
+- Melhor aproveitamento da topografia existente. Sem mudar a física da van, o drift, a pontuação, o HUD, a câmera, as missões nem o tamanho do mapa.
+- **Estado:** implementado e testado por automação em 06/12/2026; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-11a).
 
-### WP-12 — Missões, dicas e identidade sonora · P0
+### WP-11A.2 — Revisão do terreno e ramponas · P0 · 06/12
 
-Melhorias nas missões, uma ou duas novas, sistema reutilizável de dicas e pop-ups contextuais, música instrumental de rock vintage com controle de volume, encerramento do plantão, exploração depois das missões (a avaliar).
+- Quatro ramponas nos locais marcados pelo responsável (duas de aço, duas de terra), ~5 vans de altura; elevações indevidas retiradas; lama mantida.
+- **Estado:** implementado e testado por automação em 06/12/2026; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-11a2).
+
+### WP-11A.3 — Limpeza pontual do cenário · P0 · 06/12
+
+- Três rampas antigas retiradas (`contorno`, `patio`, `represa`) e tanques do pátio e do repetidor corrigidos. Ramponas do 11A.2 aprovadas no playtest.
+- **Estado:** implementado e testado por automação em 06/12/2026; aguarda conferência visual. [Handoff](DEMO_STATUS.md#handoff-do-wp-11a3).
+
+### WP-11B — Acrobacias e playground · P0
+
+Reconstrução das rampas artificiais restantes da WP-08A (enterradas, baixas, com a van entrando por baixo), rampas de tamanhos e inclinações diferentes, arcos de acrobacia com pontuação, áreas favoráveis a drift, oportunidades de destruição e combos. As mega-rampas foram antecipadas para o WP-11A.2.
+
+### WP-11C — Super saltos · P1
+
+Câmera lenta cinematográfica em saltos extraordinários, se houver tempo e viabilidade técnica.
+
+### WP-12A — Melhorias nas missões existentes · P0
+
+Diagnóstico interativo do repetidor; painel de manutenção com sinalização luminosa; breve sequência mostrando o pátio, a caçamba e o módulo; melhores pontos de aprisionamento físico na área do guincho; câmera dedicada ao puzzle da captação, independente da orientação da van; feedback visual de funcionamento dos equipamentos reparados.
+
+### WP-12B — Resgate e encerramento · P0
+
+Missão da carretinha de manutenção atolada ou presa na Serra, recuperada com o guincho existente. A carretinha tem física real (pode ser arrastada, saltar e capotar com a van) e é levada à oficina, encerrando o plantão, com uma pequena apresentação final e a tela de resultados.
+
+### WP-12C — Música e dicas · P0
+
+Trilha instrumental de rock vintage com licença adequada, volume de música independente e sistema reutilizável de pop-ups suaves para dicas de gameplay e instruções das missões.
 
 ### WP-13 — Otimização e escalabilidade gráfica · P0
 

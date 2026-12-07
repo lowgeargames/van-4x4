@@ -70,6 +70,20 @@ float lake_radius(vec2 p) {
 	return max(length(uv), max(dot(uv, vec2(-0.82, -0.57)) / 0.77, dot(uv, vec2(0.82, -0.58)) / 0.85));
 }
 
+// WP-11A · lama da margem da represa. A mesma fórmula roda em scripts/serra_surfaces.gd (mud_at), que é
+// quem decide a lama para a van; mantenha as duas iguais. Vale 1 na beira da água e some com a altura
+// acima do nível d'água, até um alcance que varia ao longo da margem (faixa larga em prainhas, estreita
+// onde a encosta é íngreme). Encostas íngremes e locais longe da represa ficam sem lama.
+float shore_mud(vec2 p, float h, float slope) {
+	float above = h - WATER;
+	float wave = clamp(0.7 * (0.5 + 0.5 * sin(p.x / 27.0 + p.y / 19.0 + 1.7)) + 0.3 * (0.5 + 0.5 * sin(p.x / 11.0 - p.y / 14.0 + 0.4)), 0.0, 1.0);
+	float reach = mix(0.7, 3.0, wave);
+	float m = 1.0 - smoothstep(reach * 0.45, reach, above);
+	m *= 1.0 - smoothstep(0.09, 0.2, slope);
+	m *= 1.0 - smoothstep(1.35, 1.6, lake_radius(p));
+	return m;
+}
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 p = wp.xz;
@@ -81,6 +95,7 @@ void vertex() {
 	float shore = 1.0 - smoothstep(1.0, 1.13, r);
 	vec2 bank = abs(p - MUD_CENTER) - MUD_HALF;
 	float mud = 1.0 - smoothstep(-1.5, 2.0, max(bank.x, bank.y));
+	float shore_wet = shore_mud(p, h, 1.0 - clamp(normalize(MODEL_NORMAL_MATRIX * NORMAL).y, 0.0, 1.0));
 	// Recompõe a cor base do gerador e resolve quanto do vértice é "terra batida".
 	vec3 c0 = mix(vec3(0.28, 0.365, 0.20), vec3(0.49, 0.49, 0.28), patch_w);
 	vec3 c1 = mix(c0, vec3(0.235, 0.31, 0.21), forest * 0.78);
@@ -97,7 +112,8 @@ void vertex() {
 	float wet = 1.0 - smoothstep(0.2, 3.6, h - WATER);
 	float bed = 1.0 - smoothstep(WATER - 1.2, WATER + 0.1, h);
 	v_w = vec4(dirt, forest, h, wet);
-	v_m = vec4(mud, patch_w, patchy, bed);
+	// A lama da margem entra depois do cálculo da terra batida (que só conhece o banco do vau).
+	v_m = vec4(max(mud, shore_wet), patch_w, patchy, bed);
 	v_gold = smoothstep(0.64, 0.86, field);
 	v_wpos = wp;
 	v_wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -173,6 +189,8 @@ void fragment() {
 	float rim = smoothstep(0.22, 0.42, v_w.x + n_fine * 0.45) * (1.0 - road_w);
 	col *= 1.0 - 0.16 * rim;
 	col = mix(col, surface, road_w * (1.0 - face_w * 0.8) * (1.0 - v_m.w));
+	// Solo úmido na borda externa da lama (vegetação -> úmido -> lama -> água), sem mudar a física.
+	col = mix(col, c_wet * ratio(tex_mud, uv * scale_mud, detail), smoothstep(0.02, 0.4, v_m.x + n_fine * 0.35) * 0.55 * (1.0 - face_w));
 	float mud_w = smoothstep(0.3, 0.62, v_m.x + n_fine * 0.5);
 	col = mix(col, c_mud * ratio(tex_mud, uv * scale_mud, detail), mud_w);
 

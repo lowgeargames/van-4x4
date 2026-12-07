@@ -268,7 +268,7 @@ func _check_play() -> void:
 	var total: int = 0
 	for entry: Dictionary in play.sets:
 		total += entry.items.size()
-	_check(play.ramps.size() == 6 and play.sets.size() == 14, "6 rampas e 14 composições (%d peças)" % total)
+	_check(play.ramps.size() == 3 and play.sets.size() == 14, "3 rampas e 14 composições (%d peças)" % total)
 	var before: Dictionary = controller.get_results()
 	_broken.clear()
 	await _drive(play.sets[8].center, _set_heading(8), 18.0, 15.0, 3.0, false)

@@ -5,6 +5,7 @@ extends Node
 ## Cada bloco pode ser desligado no Inspetor; com todos desligados a cena volta ao visual do WP-03B.
 
 const Dressing := preload("res://scripts/serra_dressing.gd")
+const Ramps := preload("res://scripts/serra_ramps.gd")
 const SHADERS := "res://assets/environment/serra/shaders/"
 const TEXTURES := "res://assets/environment/serra/textures/"
 const QUATERNIUS := "res://assets/environment/quaternius_nature/"
@@ -106,6 +107,8 @@ func _ready() -> void:
 	var playground: Node = get_node_or_null("../Playground")
 	if playground != null:
 		keep_out.append_array(playground.keep_out_areas())
+	# O mesmo vale para as rampas naturais moldadas no terreno (WP-11A).
+	keep_out.append_array(Ramps.keep_out_areas())
 	var dressing := Dressing.new()
 	dressing.keep_out = keep_out
 	if tree_variety:

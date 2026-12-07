@@ -1,6 +1,7 @@
 extends Node3D
-## Diversão pelo caminho (WP-08A): seis rampas ao lado das estradas e composições de caixas, barris e
-## cones, montadas na carga sobre o mundo pronto (nada no terreno é alterado). Caixas quebram quando a
+## Diversão pelo caminho (WP-08A): rampas ao lado das estradas e composições de caixas, barris e cones,
+## montadas na carga sobre o mundo pronto (nada no terreno é alterado). As ramponas metálicas do
+## WP-11A.2 (serra_ramps.gd e serra_megaramp.gd) entram aqui, com o mesmo aviso de salto. Caixas quebram quando a
 ## van chega com velocidade; barris e cones são os corpos físicos que já existiam. Os objetos ficam
 ## parados até a van chegar perto, e voltam ao lugar a cada nova partida. Não pontua nada: só avisa.
 
@@ -15,6 +16,8 @@ const Parts = preload("res://scripts/mission_parts.gd")
 const Kit = preload("res://scripts/fx_kit.gd")
 const Limits = preload("res://scripts/serra_limits.gd")
 const VanController = preload("res://scripts/van_controller.gd")
+const RampTable = preload("res://scripts/serra_ramps.gd")
+const Mega = preload("res://scripts/serra_megaramp.gd")
 # Carregadas na montagem: como constantes pré-carregadas, deixariam objetos vivos ao fechar o jogo.
 const SCENES := {
 	"crate": "res://scenes/physics_crate.tscn",
@@ -22,32 +25,26 @@ const SCENES := {
 	"cone": "res://scenes/physics_cone.tscn",
 }
 
-## Rampas: "pos" é a beirada do salto (x, z do mundo) e "yaw" o rumo de quem sobe, em graus. Os
-## lugares saíram de uma varredura de corredores livres ao lado das estradas (aproximação e pouso).
-## "wood" e "metal" são estruturas com laterais; "dirt" é um monte de terra arredondado.
+## Rampas de madeira: "pos" é a beirada do salto (x, z do mundo) e "yaw" o rumo de quem sobe, em graus.
 const RAMPS: Array[Dictionary] = [
-	{"id": "oficina", "kind": "wood", "pos": Vector2(-214, 346), "yaw": -96.0, "length": 8.0, "height": 1.45, "width": 4.4},
-	{"id": "serra", "kind": "dirt", "pos": Vector2(229, -262), "yaw": -108.0, "length": 9.0, "height": 1.35, "width": 6.4},
-	{"id": "descida", "kind": "dirt", "pos": Vector2(334, -61), "yaw": -126.0, "length": 8.5, "height": 1.2, "width": 6.2},
-	{"id": "represa", "kind": "wood", "pos": Vector2(231, 106), "yaw": 79.0, "length": 8.0, "height": 1.6, "width": 4.4},
-	{"id": "patio", "kind": "metal", "pos": Vector2(335, 142), "yaw": -170.0, "length": 8.0, "height": 1.5, "width": 4.4},
-	{"id": "contorno", "kind": "wood", "pos": Vector2(76, 195), "yaw": 49.0, "length": 7.5, "height": 1.3, "width": 4.4},
+	{"id": "oficina", "pos": Vector2(-214, 346), "yaw": -96.0, "length": 8.0, "height": 1.45, "width": 4.4},
 ]
-## Composições: junto de uma rampa ("ramp", "d" à frente da beirada, "w" à direita) ou de uma estrada
-## ("route", "s" metros no traçado, "off" ao lado do eixo, positivo à direita de quem avança).
+## Composições: junto de uma rampa ("ramp", "d" à frente da beirada, "w" à direita), de uma estrada
+## ("route", "s" metros no traçado, "off" ao lado do eixo, positivo à direita de quem avança) ou num
+## ponto fixo ("pos" e "forward": as que acompanhavam rampas retiradas no WP-11A.2 e 11A.3).
 const SETS: Array[Dictionary] = [
 	{"kind": "pyramid", "ramp": "oficina", "d": 19.0, "w": 0.0},
 	{"kind": "barrels", "route": "Circuito", "s": 2578.0, "off": -7.5},
 	{"kind": "cones", "route": "Circuito", "s": 38.0, "off": 5.2},
 	{"kind": "pile", "route": "Circuito", "s": 190.0, "off": -6.0},
-	{"kind": "wall", "ramp": "serra", "d": 24.0, "w": 0.0},
+	{"kind": "wall", "pos": Vector2(251.83, -254.58), "forward": Vector2(0.9511, 0.309)},
 	{"kind": "cones", "route": "Circuito", "s": 1365.0, "off": 4.6},
-	{"kind": "barrels", "ramp": "descida", "d": 21.0, "w": 1.0},
+	{"kind": "barrels", "pos": Vector2(350.40, -47.85), "forward": Vector2(0.809, 0.5878)},
 	{"kind": "pile", "route": "Circuito", "s": 1824.0, "off": 8.0},
 	{"kind": "wall", "route": "Vau", "s": 284.0, "off": -6.0},
 	{"kind": "barrels", "route": "Vau", "s": 256.0, "off": 5.5},
-	{"kind": "pyramid", "ramp": "patio", "d": 20.0, "w": 0.0},
-	{"kind": "wall", "ramp": "contorno", "d": 17.0, "w": 0.0},
+	{"kind": "pyramid", "pos": Vector2(338.47, 161.70), "forward": Vector2(0.1736, 0.9848)},
+	{"kind": "wall", "pos": Vector2(63.17, 183.85), "forward": Vector2(-0.7547, -0.6561)},
 	{"kind": "barrels", "route": "Contorno", "s": 70.0, "off": -6.0},
 	{"kind": "pile", "route": "Circuito", "s": 2300.0, "off": 6.5},
 ]
@@ -99,7 +96,6 @@ var _bursts: Array[Array] = []
 var _next_burst: int = 0
 var _reset_grace: float = 0.0
 var _ground: Limits
-var _colors: Dictionary = {}
 ## Rampa que a van está subindo (vazio = nenhuma).
 var _on_ramp: String = ""
 var _ramp_clock: float = 99.0
@@ -135,12 +131,14 @@ func _ready() -> void:
 	_ground.setup(_world, null, null)
 	for spec: Dictionary in RAMPS:
 		_build_ramp(spec)
+	var steel: StandardMaterial3D = Mega.material()
+	for spec: Dictionary in RampTable.STRUCTURES:
+		_build_structure(spec, steel)
 	_crate_mesh = _build_crate_mesh()
 	for spec: Dictionary in SETS:
 		_build_set(spec)
 	_ground.free()
 	_ground = null
-	_colors.clear()
 	_build_bursts()
 	process_physics_priority = 40
 	set_physics_process(true)
@@ -162,27 +160,17 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------- rampas
-# Altura da rampa sobre o terreno: sobe cada vez mais até a beirada. O monte de terra desce atrás e
-# se arredonda para os lados; as estruturas terminam em paredão.
-func _rise(spec: Dictionary, d: float, w: float) -> float:
-	var along: float = 0.0
-	if d <= 0.0:
-		along = pow(clampf((d + spec.length) / spec.length, 0.0, 1.0), 1.5)
-	elif spec.kind == "dirt":
-		along = clampf(1.0 - d / 3.2, 0.0, 1.0)
-	if spec.kind == "dirt":
-		along *= 1.0 - smoothstep(0.35, 1.0, absf(w) / (spec.width * 0.5))
-	return spec.height * along
+# Altura da rampa sobre o terreno: sobe cada vez mais até a beirada e termina em paredão.
+func _rise(spec: Dictionary, d: float) -> float:
+	return spec.height * pow(clampf((d + spec.length) / spec.length, 0.0, 1.0), 1.5)
 
 
 func _build_ramp(spec: Dictionary) -> void:
 	var forward: Vector2 = _heading(spec.yaw)
 	var right := Vector2(-forward.y, forward.x)
-	var dirt: bool = spec.kind == "dirt"
-	var back: float = 3.2 if dirt else 0.0
-	var length: float = spec.length + back
+	var length: float = spec.length
 	var rows: int = ceili(length / 0.5)
-	var columns: int = ceili(spec.width / (0.45 if dirt else 1.1))
+	var columns: int = ceili(spec.width / 1.1)
 	var grid: Array = []
 	for i in rows + 1:
 		var d: float = -spec.length + length * i / rows
@@ -191,10 +179,8 @@ func _build_ramp(spec: Dictionary) -> void:
 			var w: float = -spec.width * 0.5 + spec.width * k / columns
 			var p: Vector2 = spec.pos + forward * d + right * w
 			var floor_y: float = _ground.ground_height(p.x, p.y)
-			var lift: float = _rise(spec, d, w)
-			# A borda do monte mergulha um pouco no terreno, sem degrau.
-			var sink: float = 0.03 if dirt and lift <= 0.001 else 0.0
-			line.append({"top": Vector3(p.x, floor_y + lift - sink, p.y), "floor": floor_y, "lift": lift})
+			var lift: float = _rise(spec, d)
+			line.append({"top": Vector3(p.x, floor_y + lift, p.y), "floor": floor_y, "lift": lift})
 		grid.append(line)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -202,34 +188,21 @@ func _build_ramp(spec: Dictionary) -> void:
 	for i in rows:
 		for k in columns:
 			var corners: Array = [grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]]
-			var color: Color = _plank_color(spec, i, k, rows)
+			var color: Color = _plank_color(i, k, rows)
 			for index: int in [0, 1, 2, 0, 2, 3]:
 				var corner: Dictionary = corners[index]
 				var normal: Vector3 = (corners[1].top - corners[0].top).cross(corners[3].top - corners[0].top).normalized()
 				if normal.y < 0.0:
 					normal = -normal
-				if dirt:
-					color = _dirt_color(corner.top, corner.lift / spec.height)
 				_vertex(tool, faces, corner.top, normal, color, corner.lift)
-	if not dirt:
-		_skirt(tool, faces, spec, grid, forward, right)
+	_skirt(tool, faces, spec, grid, forward, right)
 	var mesh: ArrayMesh = tool.commit()
 	var visual := MeshInstance3D.new()
 	visual.name = "Rampa_" + String(spec.id)
 	visual.mesh = mesh
-	var terrain := _world.get_node_or_null("Sector_0_0/Ground") as MeshInstance3D
-	visual.material_override = terrain.material_override if dirt and terrain != null else Parts.material()
+	visual.material_override = Parts.material()
 	add_child(visual)
-	var body := StaticBody3D.new()
-	body.name = "Colisao_" + String(spec.id)
-	body.add_to_group(&"camera_ignore")
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	var collider := CollisionShape3D.new()
-	collider.shape = shape
-	body.add_child(collider)
-	add_child(body)
+	var body: StaticBody3D = _solid(spec.id, faces)
 	var lip: Vector2 = spec.pos
 	var middle: int = int(columns / 2.0)
 	var lip_row: int = roundi(spec.length / length * rows)
@@ -238,10 +211,37 @@ func _build_ramp(spec: Dictionary) -> void:
 		"height": spec.height, "width": spec.width, "body": body, "visual": visual})
 
 
+# Rampona metálica: a malha e o colisor vêm prontos do construtor.
+func _build_structure(spec: Dictionary, steel: StandardMaterial3D) -> void:
+	var built: Dictionary = Mega.build(spec, _ground)
+	var visual := MeshInstance3D.new()
+	visual.name = "Rampa_" + String(spec.id)
+	visual.mesh = built.mesh
+	visual.material_override = steel
+	add_child(visual)
+	var forward: Vector2 = RampTable.heading(spec)
+	ramps.append({"id": spec.id, "lip": built.lip, "forward": Vector3(forward.x, 0.0, forward.y),
+		"right": Vector3(-forward.y, 0.0, forward.x), "length": spec.length, "height": spec.height, "width": spec.width,
+		"body": _solid(spec.id, built.faces), "visual": visual})
+
+
+func _solid(id: String, faces: PackedVector3Array) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = "Colisao_" + id
+	body.add_to_group(&"camera_ignore")
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	add_child(body)
+	return body
+
+
 # Lados, fundo e beirada das estruturas, com pilares e a faixa amarela e preta no alto.
 func _skirt(tool: SurfaceTool, faces: PackedVector3Array, spec: Dictionary, grid: Array, forward: Vector2, right: Vector2) -> void:
-	var metal: bool = spec.kind == "metal"
-	var dark: Color = Parts.STEEL if metal else Color(0.30, 0.19, 0.10)
+	var dark := Color(0.30, 0.19, 0.10)
 	var rows: int = grid.size() - 1
 	var columns: int = grid[0].size() - 1
 	var unused := PackedVector3Array()
@@ -276,25 +276,9 @@ func _skirt(tool: SurfaceTool, faces: PackedVector3Array, spec: Dictionary, grid
 			_vertex(tool, unused, point, Vector3.UP, Parts.YELLOW if k % 2 == 0 else Parts.DARK, 5.0)
 
 
-func _plank_color(spec: Dictionary, row: int, column: int, rows: int) -> Color:
-	if spec.kind == "metal":
-		return Color(0.42, 0.44, 0.45) * (1.0 if row % 2 == 0 else 0.84) * (1.0 + 0.05 * (column % 2))
+func _plank_color(row: int, column: int, rows: int) -> Color:
 	var shade: float = 0.86 + 0.14 * float((row * 5 + column) % 4) / 3.0
 	return Color(0.60, 0.40, 0.20) * shade * (0.72 if row % 2 == 1 else 1.0) if row < rows else Parts.YELLOW
-
-
-# Cor do terreno no ponto, puxada para a terra batida no alto do monte: o shader do chão a lê como
-# a das estradas.
-func _dirt_color(at: Vector3, height: float) -> Color:
-	var gx: int = clampi(roundi((at.x + 500.0) / 2.0), 0, 500)
-	var gz: int = clampi(roundi((at.z + 500.0) / 2.0), 0, 500)
-	var sector := Vector2i(mini(int(gx / 100.0), 4), mini(int(gz / 100.0), 4))
-	if not _colors.has(sector):
-		var ground := _world.get_node("Sector_%d_%d/Ground" % [sector.x, sector.y]) as MeshInstance3D
-		_colors[sector] = ground.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	var colors: PackedColorArray = _colors[sector]
-	var under: Color = colors[(gz - sector.y * 100) * 101 + gx - sector.x * 100]
-	return under.lerp(Color(0.55, 0.39, 0.245), smoothstep(0.02, 0.4, height))
 
 
 func _vertex(tool: SurfaceTool, faces: PackedVector3Array, at: Vector3, normal: Vector3, color: Color, height: float) -> void:
@@ -314,6 +298,9 @@ func _build_set(spec: Dictionary) -> void:
 			if ramp.id == spec.ramp:
 				forward = Vector2(ramp.forward.x, ramp.forward.z)
 				center = Vector2(ramp.lip.x, ramp.lip.z) + forward * spec.d + Vector2(-forward.y, forward.x) * spec.w
+	elif spec.has("pos"):
+		center = spec.pos
+		forward = spec.forward
 	else:
 		var curve: Curve3D = (_world.get_node("Routes/" + String(spec.route)) as Path3D).curve
 		var here: Vector3 = curve.sample_baked(spec.s)

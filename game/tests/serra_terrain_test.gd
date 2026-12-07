@@ -1,6 +1,7 @@
 extends SceneTree
 ## Confere os recursos entregues, sem chamar o gerador ou renderizar a cena.
 const WORLD := preload("res://assets/environment/serra/serra_world.scn")
+const Ramps := preload("res://scripts/serra_ramps.gd")
 const SIDE := 101
 var failures: int = 0
 
@@ -28,15 +29,22 @@ func _initialize() -> void:
 	check(Vector2(first.x, first.z) == Vector2(-500, -500) and Vector2(last.x, last.z) == Vector2(500, 500), "limites do vale")
 	var circuit: Curve3D = world.get_node("Routes/Circuito").curve
 	check(circuit.get_baked_length() > 2500 and circuit.get_point_position(0).is_equal_approx(circuit.get_point_position(circuit.point_count-1)), "circuito fechado em escala quilométrica")
-	# Uma transição de pátio já criou um degrau no meio da estrada principal.
+	# Uma transição de pátio já criou um degrau no meio da estrada principal. As rampas naturais
+	# (WP-11A) têm a descida da beirada de propósito mais íngreme: contam à parte, com teto próprio.
 	var previous: Vector3 = circuit.sample_baked(0.0)
 	var max_grade: float = 0.0
+	var max_ramp_grade: float = 0.0
 	for distance in range(4, ceili(circuit.get_baked_length()) + 4, 4):
 		var point: Vector3 = circuit.sample_baked(minf(distance, circuit.get_baked_length()))
 		var segment: Vector3 = point - previous
-		max_grade = maxf(max_grade, rad_to_deg(atan2(absf(segment.y), Vector2(segment.x, segment.z).length())))
+		var grade: float = rad_to_deg(atan2(absf(segment.y), Vector2(segment.x, segment.z).length()))
+		if Ramps.reserved(Vector2(point.x, point.z)) or Ramps.reserved(Vector2(previous.x, previous.z)):
+			max_ramp_grade = maxf(max_ramp_grade, grade)
+		else:
+			max_grade = maxf(max_grade, grade)
 		previous = point
 	check(max_grade <= 20.0, "inclinação do circuito em segmentos de 4 m: %.1f°" % max_grade)
+	check(max_ramp_grade <= 26.0, "inclinação do circuito nas rampas naturais: %.1f°" % max_ramp_grade)
 	world.free()
 	print("Serra: 25 setores, 40 bordas, ", failures, " falha(s)")
 	quit(1 if failures else 0)
