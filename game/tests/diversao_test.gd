@@ -128,6 +128,7 @@ func _drive(aim: Vector3, forward: Vector3, back: float, speed: float, seconds: 
 	var was: bool = false
 	var boosted_air: float = 0.0
 	var low: float = 1.0
+	var landed: bool = false
 	for i in int(seconds * 60.0):
 		var offset: Vector3 = van.global_position - aim
 		var along: float = offset.dot(forward)
@@ -142,8 +143,10 @@ func _drive(aim: Vector3, forward: Vector3, back: float, speed: float, seconds: 
 			Input.action_press("turbo")
 			van.turbo_energy = van.turbo_energy_max
 		await physics_frame
-		if van.turbo_active and not was:
+		# Acionamentos contam até o primeiro pouso: o salto da rampona é longo e o resto do trajeto não importa.
+		if van.turbo_active and not was and not landed:
 			starts += 1
+		landed = landed or (boosted_air > 0.5 and van.ground_contacts >= 2)
 		was = van.turbo_active
 		if van.turbo_airborne:
 			boosted_air += 1.0 / 60.0
@@ -256,7 +259,7 @@ func _check_turbo() -> void:
 	# Salto de rampa com o turbo já ligado: uma única ativação do chão ao pouso.
 	var ramp: Dictionary = play.ramps[0]
 	_jumps.clear()
-	var run: Dictionary = await _drive(ramp.lip, ramp.forward, ramp.length + 30.0, 24.0, 5.5, true)
+	var run: Dictionary = await _drive(ramp.lip, ramp.forward, ramp.length + 30.0, 24.0, 8.5, true)
 	_check(run.turbo_starts == 1, "um só acionamento do chão ao ar e de volta (%d)" % run.turbo_starts)
 	_check(run.air_s > 0.6, "turbo ligado %.2f s no ar" % run.air_s)
 	_check(run.up > 0.8, "pousa de pé com o turbo ligado (%.2f)" % run.up)
@@ -268,7 +271,7 @@ func _check_play() -> void:
 	var total: int = 0
 	for entry: Dictionary in play.sets:
 		total += entry.items.size()
-	_check(play.ramps.size() == 3 and play.sets.size() == 14, "3 rampas e 14 composições (%d peças)" % total)
+	_check(play.ramps.size() == 2 and play.sets.size() == 62 and total == 378, "2 ramponas e 62 composições (%d peças)" % total)
 	var before: Dictionary = controller.get_results()
 	_broken.clear()
 	await _drive(play.sets[8].center, _set_heading(8), 18.0, 15.0, 3.0, false)
@@ -310,19 +313,19 @@ func _check_recorded() -> void:
 	var starts: Array = _events("turbo_start")
 	_check(not starts.is_empty() and starts.back().get("air") == true, "acionamento no ar gravado como tal")
 	var ramp: Dictionary = play.ramps[0]
-	await _drive(ramp.lip, ramp.forward, ramp.length + 30.0, 22.0, 3.6, false)
+	await _drive(ramp.lip, ramp.forward, ramp.length + 30.0, 22.0, 8.0, false)
 	Input.action_press("reset_vehicle")
 	await _frames(3)
 	Input.action_release("reset_vehicle")
 	await _frames(30)
 	var data: Dictionary = probe.summary
 	_check(data.driving.turbo_air_s > 0.4 and data.driving.turbo_air_uses >= 1, "tempo de turbo no ar somado (%.2f s)" % data.driving.turbo_air_s)
-	var ramp_data: Dictionary = data.playground.ramps.get("oficina", {})
+	var ramp_data: Dictionary = data.playground.ramps.get(ramp.id, {})
 	_check(int(ramp_data.get("jumps", 0)) >= 1 and int(ramp_data.get("approaches", 0)) >= 1 and float(ramp_data.get("longest_m", 0.0)) > 3.0,
 		"rampa no resumo: %s" % str(ramp_data))
 	_check(not _events("ramp_near").is_empty() and not _events("ramp_jump").is_empty() and not _events("ramp_land").is_empty(), "eventos da rampa gravados")
 	var resets: Array = _events("reset")
-	_check(not resets.is_empty() and resets.back().get("after_ramp") == "oficina" and data.playground.recoveries_after_jump >= 1, "R depois do salto ligado à rampa")
+	_check(not resets.is_empty() and resets.back().get("after_ramp") == ramp.id and data.playground.recoveries_after_jump >= 1, "R depois do salto ligado à rampa")
 	var results: Dictionary = controller.get_results()
 	_check(int(data.playground.destroyed.get("crate", 0)) == results.crates_destroyed, "caixas do registro e do resultado conferem (%d)" % results.crates_destroyed)
 	_check(int(data.playground.hits.get("barrel", 0)) == results.barrels_hit, "barris do registro e do resultado conferem (%d)" % results.barrels_hit)
@@ -355,7 +358,7 @@ func _check_disabled() -> void:
 	var restored: int = 0
 	for entry: Dictionary in play.sets:
 		restored += entry.items.size()
-	_check(play.destroyed_count == 0 and restored == 71, "nova partida restaura os objetos (%d peças)" % restored)
+	_check(play.destroyed_count == 0 and restored == 378, "nova partida restaura os objetos (%d peças)" % restored)
 	_headings.clear()
 	await _drive(play.sets[8].center, _set_heading(8), 18.0, 15.0, 3.0, false)
 	_check(_broken.size() >= 4 and controller.get_results().crates_destroyed == _broken.size(), "registro desligado: quebra e pontua igual")

@@ -3,7 +3,7 @@ extends RefCounted
 ## Só lê o que o controlador e as partículas já calculam: nenhuma consulta física nova.
 
 ## Pisos, na ordem de van_surface_particles.Ground.
-enum Ground { DIRT, GRASS, ROCK, MUD, WATER }
+enum Ground { DIRT, GRASS, ROCK, MUD, WATER, ASPHALT }
 
 var velocity := Vector3.ZERO
 var previous_velocity := Vector3.ZERO
@@ -32,7 +32,7 @@ var in_mud: bool = false
 var in_water: bool = false
 var turbo: bool = false
 ## Fração das rodas sobre cada piso (0 no ar).
-var ground_share := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
+var ground_share := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 ## Verdadeiro no passo em que a van foi reposicionada (R, resgate, teleporte).
 var jumped: bool = false
 

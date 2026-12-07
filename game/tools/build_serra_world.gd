@@ -3,7 +3,8 @@ extends SceneTree
 
 const Nature = preload("res://tools/serra_vegetation.gd")
 const Ramps = preload("res://scripts/serra_ramps.gd")
-const OUT := "res://assets/environment/serra/serra_world.scn"
+const Drift = preload("res://scripts/serra_drift.gd")
+const OUT :="res://assets/environment/serra/serra_world.scn"
 const SOIL := preload("res://assets/environment/terrain_showcase/ground_surface.tres")
 const STEP := 2
 const SECTOR := 200
@@ -198,6 +199,69 @@ func bake_grid() -> void:
 	soften_cuts(natural, beds)
 	unshaped = heights.duplicate()
 	shape_ramps(beds)
+	shape_drift(beds)
+
+
+# Complexo de drift (WP-11B, traçado em scripts/serra_drift.gd): dentro do contorno o chão vai à cota de
+# projeto e volta ao relevo numa faixa; as entradas sobem em rampa suave desde a estrada, sem tocar o
+# leito dela; em volta do asfalto fica um acostamento de terra. Guarda as cotas de antes para a carga.
+func shape_drift(beds: PackedFloat32Array) -> void:
+	var earth := Color(0.55,0.39,0.245)
+	var before: PackedFloat32Array = heights.duplicate()
+	var crop: Vector2i = Drift.BASE_TO - Drift.BASE_FROM + Vector2i.ONE
+	var base := Image.create_empty(crop.x, crop.y, false, Image.FORMAT_RF)
+	var touched: int = 0
+	for z in range(Drift.BASE_FROM.y, Drift.BASE_TO.y+1):
+		for x in range(Drift.BASE_FROM.x, Drift.BASE_TO.x+1):
+			var p := Vector2(x*STEP-HALF,z*STEP-HALF)
+			var k: int = z*GRID+x
+			base.set_pixel(x-Drift.BASE_FROM.x, z-Drift.BASE_FROM.y, Color(before[k],0,0))
+			var h: float = heights[k]
+			var target: float = Drift.height(p)
+			var blend: float = clampf(absf(target-h)*3.5, 16.0, 42.0)
+			# As duas últimas fileiras do mapa não mudam: a serra distante sai delas.
+			var weight: float = (1.0-smoothstep(0.0,blend,Drift.area_distance(p))) * (1.0-smoothstep(486.0,498.0,p.y))
+			h = lerpf(h,target,weight*smoothstep(beds[k]+1.0,beds[k]+7.0,distances[k]))
+			for road: Array in Drift.ACCESS:
+				var along: Vector2 = along_road(p,road)
+				var side: float = 1.0-smoothstep(Drift.ACCESS_HALF+2.0,Drift.ACCESS_HALF+16.0,along.x)
+				if side <= 0.0:
+					continue
+				# Perto do circuito vale a cota dele: a entrada não pode achatar a pista no encontro.
+				side *= smoothstep(0.0,12.0,track_distance(p))
+				var level: float = lerpf(ground(road[0],before),Drift.height(road[-1]),lerpf(along.y,smoothstep(0.0,1.0,along.y),0.5))
+				h = lerpf(h,level,side*smoothstep(beds[k],beds[k]+3.0,distances[k]))
+			if absf(h-heights[k]) > 0.001:
+				touched += 1
+			heights[k] = h
+			colors[k] = colors[k].lerp(earth, 1.0-smoothstep(2.5,4.0,Drift.sdf(p)))
+	ResourceSaver.save(base, Drift.BASE_PATH, ResourceSaver.FLAG_COMPRESS)
+	print("Complexo de drift: circuito de ",snappedf(Drift.length(),1.0)," m · ",touched," vértices moldados")
+
+
+# Distância até a borda do circuito (negativa em cima dele).
+func track_distance(p: Vector2) -> float:
+	var best: float = 1.0e9
+	for sample: Dictionary in Drift.centerline():
+		best = minf(best, p.distance_to(sample.p)-float(sample.half))
+	return best
+
+
+# Distância até a entrada (x) e a fração percorrida dela (y).
+func along_road(p: Vector2, road: Array) -> Vector2:
+	var total: float = 0.0
+	for i in road.size()-1:
+		total += (road[i] as Vector2).distance_to(road[i+1])
+	var best := Vector2(1.0e9,0.0)
+	var walked: float = 0.0
+	for i in road.size()-1:
+		var a: Vector2 = road[i]
+		var b: Vector2 = road[i+1]
+		var q: Vector2 = Geometry2D.get_closest_point_to_segment(p,a,b)
+		if p.distance_to(q) < best.x:
+			best = Vector2(p.distance_to(q),(walked+a.distance_to(q))/total)
+		walked += a.distance_to(b)
+	return best
 
 
 # Rampas naturais (WP-11A e 11A.2, tabela em scripts/serra_ramps.gd): soma o morro (ou nivela o corredor,
@@ -451,6 +515,9 @@ func build() -> void:
 	trace("Vau",FORD,[41.6,36,34.1,34.5,38,45,50.1],4.8)
 	trace("Contorno",BYPASS,[41.6,41,44,47],6.0)
 	trace("CortaSerra",SPUR,[63,71,81,89],4.2)
+	var mask: Image = Drift.bake_mask()
+	Drift.use_mask(mask)
+	ResourceSaver.save(mask, Drift.MASK_PATH, ResourceSaver.FLAG_COMPRESS)
 	bake_grid()
 	ground_lods = {0.16: sector_lod(2), 0.5: sector_lod(4)}
 	# Os guias guardam os centros no piso final para inspeção no editor.

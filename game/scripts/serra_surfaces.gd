@@ -4,6 +4,7 @@ extends RefCounted
 ## e do vau sai de mud_at() (WP-11A); a água continua vindo da zona do lago.
 
 const Surface = preload("res://scripts/van_controller.gd").Surface
+const Drift = preload("res://scripts/serra_drift.gd")
 
 # Mesmas constantes do shader; se o gerador mudar as fórmulas, atualizar aqui também.
 const LAKE := Vector2(130.0, 8.0)
@@ -43,6 +44,9 @@ func surface_at(point: Vector3) -> int:
 	var height: float = sector[0][k].y
 	if point.y - height > ABOVE_GROUND:
 		return Surface.DIRT
+	# O asfalto do complexo de drift (WP-11B) sai da mesma máscara que o desenha, no ponto exato.
+	if Drift.sdf(Vector2(point.x, point.z)) < 0.0:
+		return Surface.ASPHALT
 	if 1.0 - sector[1][k].y >= ROCK_SLOPE:
 		return Surface.ROCK
 	var flat := Vector2(gx * 2.0 - 500.0, gz * 2.0 - 500.0)

@@ -67,7 +67,8 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(entry.body):
 			continue
 		var body: RigidBody3D = entry.body
-		if _seen.has(body.get_instance_id()):
+		# Parado (a van ainda está longe): sem contato possível, nada a consultar.
+		if body.freeze or _seen.has(body.get_instance_id()):
 			continue
 		if eligible:
 			var id: int = body.get_instance_id()

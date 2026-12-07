@@ -42,6 +42,18 @@ uniform vec3 c_rock_shade : source_color = vec3(0.35, 0.33, 0.29);
 uniform vec3 c_wet : source_color = vec3(0.28, 0.23, 0.15);
 uniform vec3 c_bed : source_color = vec3(0.15, 0.27, 0.26);
 
+// WP-11B · asfalto do complexo de drift. A máscara vem de scripts/serra_drift.gd (R = distância até a
+// borda em metros, G = zebra, B = pintura, A = borracha) e é a mesma que a van lê como piso.
+uniform sampler2D tex_drift : filter_linear, repeat_disable;
+uniform vec4 drift_rect = vec4(-336.0, 232.0, 692.0, 256.0); // canto (x, z) e tamanho
+uniform vec3 c_asphalt : source_color = vec3(0.25, 0.255, 0.27);
+uniform vec3 c_line : source_color = vec3(0.80, 0.78, 0.70);
+uniform vec3 c_paint : source_color = vec3(0.86, 0.64, 0.14);
+uniform vec3 c_curb : source_color = vec3(0.66, 0.17, 0.12);
+// Bocas das entradas (x, z das duas): a linha de borda some ali, para a estrada de terra virar asfalto
+// sem um contorno fechado.
+uniform vec4 drift_mouths = vec4(90.0, 247.0, -262.0, 340.0);
+
 // Constantes do gerador (tools/build_serra_world.gd).
 const vec2 LAKE = vec2(130.0, 8.0);
 const vec2 RADII = vec2(94.0, 152.0);
@@ -197,11 +209,36 @@ void fragment() {
 	// Variação ampla de luminosidade separa os planos e quebra a repetição.
 	col *= 1.0 + n_macro * 0.2 + n_meso * 0.04;
 
+	// Asfalto: cinza escuro com grão, manchas, remendos, trincas e marcas de pneu; borda gasta, com
+	// brita do acostamento; linhas, pinturas e zebras por cima.
+	vec4 drift = texture(tex_drift, (uv - drift_rect.xy) / drift_rect.zw);
+	float edge = (drift.r - 0.5) * 24.0;
+	float aa = max(fwidth(edge), 0.03);
+	float asphalt = 1.0 - smoothstep(-aa, aa, edge + n_fine * 0.45);
+	if (asphalt > 0.001) {
+		float grain = texture(tex_gravel, uv * 0.85).r - 0.5;
+		float worn = texture(tex_noise, uv / 41.0 + vec2(0.2, 0.7)).r - 0.5;
+		vec3 tar = c_asphalt * (1.0 + n_meso * 0.2 + worn * 0.34 + grain * 0.45 * detail + n_macro * 0.12);
+		float mended = smoothstep(0.17, 0.19, texture(tex_noise, uv / 67.0 + vec2(0.9, 0.3)).r - 0.5);
+		tar = mix(tar, c_asphalt * 0.82, mended * 0.55);
+		float crack = 1.0 - smoothstep(0.004, 0.013, abs(texture(tex_noise, uv / 29.0 + vec2(0.4, 0.15)).r - 0.5));
+		tar *= 1.0 - crack * 0.32 * smoothstep(0.0, 0.18, worn) * detail;
+		tar *= 1.0 - drift.a * clamp(0.6 + n_fine * 0.7, 0.0, 0.75);
+		tar = mix(tar, c_gravel * 0.72, smoothstep(-1.3, 0.1, edge + n_fine * 1.6) * 0.4);
+		float wear = clamp(0.82 + n_fine * 0.7 + grain * 0.3, 0.35, 1.0);
+		float line = smoothstep(-1.0 - aa, -1.0 + aa, edge) * (1.0 - smoothstep(-0.62 - aa, -0.62 + aa, edge));
+		line *= smoothstep(7.0, 15.0, min(distance(uv, drift_mouths.xy), distance(uv, drift_mouths.zw)));
+		tar = mix(tar, c_line, line * wear);
+		tar = mix(tar, drift.b > 0.75 ? c_paint : c_line, smoothstep(0.2, 0.34, drift.b) * wear);
+		tar = mix(tar, (drift.g > 0.75 ? c_curb : c_line) * (0.85 + 0.15 * wear), smoothstep(0.2, 0.34, drift.g));
+		col = mix(col, tar, asphalt);
+	}
+
 	ALBEDO = col;
-	ROUGHNESS = mix(1.0, 0.65, mud_w);
-	SPECULAR = mix(0.0, 0.25, mud_w);
+	ROUGHNESS = mix(mix(1.0, 0.65, mud_w), 0.8, asphalt);
+	SPECULAR = mix(mix(0.0, 0.25, mud_w), 0.2, asphalt);
 	// Facetas só onde o relevo é íngreme (rocha), para o ar "low-poly" sem marcar os gramados.
-	float facet = clamp(0.04 + face_w * 0.3 + stony * 0.08, 0.0, 1.0);
+	float facet = clamp(0.04 + face_w * 0.3 + stony * 0.08, 0.0, 1.0) * (1.0 - asphalt);
 	vec3 flat_n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	// O sinal de dFdy muda entre APIs gráficas (no Compatibility a normal saía invertida e a rocha
 	// apagava com borda dura onde o peso passava de 0,5): alinhe sempre com a normal suave.

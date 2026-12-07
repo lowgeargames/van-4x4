@@ -18,6 +18,7 @@ const Limits = preload("res://scripts/serra_limits.gd")
 const VanController = preload("res://scripts/van_controller.gd")
 const RampTable = preload("res://scripts/serra_ramps.gd")
 const Mega = preload("res://scripts/serra_megaramp.gd")
+const Drift = preload("res://scripts/serra_drift.gd")
 # Carregadas na montagem: como constantes pré-carregadas, deixariam objetos vivos ao fechar o jogo.
 const SCENES := {
 	"crate": "res://scenes/physics_crate.tscn",
@@ -25,15 +26,11 @@ const SCENES := {
 	"cone": "res://scenes/physics_cone.tscn",
 }
 
-## Rampas de madeira: "pos" é a beirada do salto (x, z do mundo) e "yaw" o rumo de quem sobe, em graus.
-const RAMPS: Array[Dictionary] = [
-	{"id": "oficina", "pos": Vector2(-214, 346), "yaw": -96.0, "length": 8.0, "height": 1.45, "width": 4.4},
-]
-## Composições: junto de uma rampa ("ramp", "d" à frente da beirada, "w" à direita), de uma estrada
-## ("route", "s" metros no traçado, "off" ao lado do eixo, positivo à direita de quem avança) ou num
-## ponto fixo ("pos" e "forward": as que acompanhavam rampas retiradas no WP-11A.2 e 11A.3).
+## Composições: de uma estrada ("route", "s" metros no traçado, "off" ao lado do eixo, positivo à direita
+## de quem avança), da pista de drift ("track" = "s" da volta, com o mesmo "off") ou de um ponto fixo
+## ("pos" e "forward"). As do complexo (WP-11B) vêm depois: os testes citam as primeiras pelo índice.
 const SETS: Array[Dictionary] = [
-	{"kind": "pyramid", "ramp": "oficina", "d": 19.0, "w": 0.0},
+	{"kind": "pyramid", "pos": Vector2(-195.10, 347.99), "forward": Vector2(0.9945, 0.1045)},
 	{"kind": "barrels", "route": "Circuito", "s": 2578.0, "off": -7.5},
 	{"kind": "cones", "route": "Circuito", "s": 38.0, "off": 5.2},
 	{"kind": "pile", "route": "Circuito", "s": 190.0, "off": -6.0},
@@ -47,6 +44,59 @@ const SETS: Array[Dictionary] = [
 	{"kind": "wall", "pos": Vector2(63.17, 183.85), "forward": Vector2(-0.7547, -0.6561)},
 	{"kind": "barrels", "route": "Contorno", "s": 70.0, "off": -6.0},
 	{"kind": "pile", "route": "Circuito", "s": 2300.0, "off": 6.5},
+	# Reta principal e curva leste.
+	{"kind": "cone_run", "track": 40.0, "off": 9.0},
+	{"kind": "barrels", "track": 70.0, "off": -12.0},
+	{"kind": "drums", "track": 110.0, "off": 11.5},
+	{"kind": "long_wall", "track": 190.0, "off": 12.0},
+	{"kind": "tower", "track": 262.0, "off": 12.0},
+	{"kind": "pile", "track": 330.0, "off": 11.5},
+	{"kind": "pyramid", "track": 420.0, "off": -12.0},
+	{"kind": "cone_run", "track": 452.0, "off": 9.0},
+	{"kind": "barrels", "track": 495.0, "off": 11.5},
+	{"kind": "apex", "track": 515.0, "off": -9.0},
+	{"kind": "pile", "track": 522.0, "off": 12.5},
+	{"kind": "drums", "track": 548.0, "off": 11.5},
+	{"kind": "cone_run", "track": 590.0, "off": -9.0},
+	{"kind": "tower", "track": 598.0, "off": 12.0},
+	# Grampos e esses do leste.
+	{"kind": "long_wall", "track": 650.0, "off": 12.0},
+	{"kind": "barrel_row", "track": 678.0, "off": 12.0},
+	{"kind": "pile", "track": 712.0, "off": 12.0},
+	{"kind": "drums", "track": 765.0, "off": 13.0},
+	{"kind": "long_wall", "track": 812.0, "off": -12.5},
+	{"kind": "barrels", "track": 857.0, "off": -12.0},
+	{"kind": "cone_run", "track": 902.0, "off": 8.4},
+	{"kind": "tower", "track": 928.0, "off": 12.0},
+	{"kind": "pile", "track": 952.0, "off": 11.5},
+	{"kind": "barrels", "track": 982.0, "off": 11.0},
+	{"kind": "cone_run", "track": 1012.0, "off": -7.8},
+	# Trecho sinuoso do oeste e curva da ponta.
+	{"kind": "long_wall", "track": 1040.0, "off": -11.5},
+	{"kind": "drums", "track": 1090.0, "off": -11.0},
+	{"kind": "pile", "track": 1138.0, "off": 11.0},
+	{"kind": "barrels", "track": 1181.0, "off": 11.0},
+	{"kind": "cone_run", "track": 1218.0, "off": 7.6},
+	{"kind": "long_wall", "track": 1266.0, "off": -11.5},
+	{"kind": "drums", "track": 1352.0, "off": -11.0},
+	{"kind": "pile", "track": 1391.0, "off": 11.0},
+	{"kind": "tower", "track": 1466.0, "off": 12.0},
+	{"kind": "barrel_row", "track": 1492.0, "off": 12.0},
+	{"kind": "barrels", "track": 1536.0, "off": 12.0},
+	# Entradas.
+	{"kind": "gate", "pos": Vector2(112.0, 296.0), "forward": Vector2(0.44, 0.898)},
+	{"kind": "gate", "pos": Vector2(-264.5, 358.0), "forward": Vector2(-0.164, 0.986)},
+	# Pátio de manobras.
+	{"kind": "pyramid", "pos": Vector2(14.0, 420.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "barrels", "pos": Vector2(-44.0, 424.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "ring", "pos": Vector2(66.0, 418.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "slalom", "pos": Vector2(70.0, 443.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "tower", "pos": Vector2(-68.0, 396.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "tower", "pos": Vector2(102.0, 396.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "mix", "pos": Vector2(-34.0, 395.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "mix", "pos": Vector2(22.0, 395.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "drums", "pos": Vector2(-70.0, 444.0), "forward": Vector2(1.0, 0.0)},
+	{"kind": "long_wall", "pos": Vector2(106.0, 416.0), "forward": Vector2(0.0, 1.0)},
 ]
 ## Peças de cada composição: [tipo, ao longo, de lado, altura (em peças)].
 const LAYOUTS := {
@@ -58,6 +108,25 @@ const LAYOUTS := {
 		["barrel", -1.1, 0.9, 0]],
 	"barrels": [["barrel", 0.0, 0.0, 0], ["barrel", 1.0, 0.3, 0], ["barrel", 0.3, 1.0, 0], ["barrel", -0.7, 0.6, 0]],
 	"cones": [["cone", -6.0, 0.0, 0], ["cone", -3.0, 0.0, 0], ["cone", 0.0, 0.0, 0], ["cone", 3.0, 0.0, 0], ["cone", 6.0, 0.0, 0]],
+	"cone_run": [["cone", -8.75, 0.0, 0], ["cone", -6.25, 0.0, 0], ["cone", -3.75, 0.0, 0], ["cone", -1.25, 0.0, 0],
+		["cone", 1.25, 0.0, 0], ["cone", 3.75, 0.0, 0], ["cone", 6.25, 0.0, 0], ["cone", 8.75, 0.0, 0]],
+	"apex": [["cone", -3.0, 0.0, 0], ["cone", 0.0, 0.0, 0], ["cone", 3.0, 0.0, 0]],
+	"tower": [["crate", -0.57, -0.57, 0], ["crate", 0.57, -0.57, 0], ["crate", -0.57, 0.57, 0], ["crate", 0.57, 0.57, 0],
+		["crate", -0.57, -0.57, 1], ["crate", 0.57, -0.57, 1], ["crate", -0.57, 0.57, 1], ["crate", 0.57, 0.57, 1],
+		["crate", 0.0, 0.0, 2]],
+	"long_wall": [["crate", -2.3, 0.0, 0], ["crate", -1.15, 0.0, 0], ["crate", 0.0, 0.0, 0], ["crate", 1.15, 0.0, 0],
+		["crate", 2.3, 0.0, 0], ["crate", -1.72, 0.0, 1], ["crate", -0.57, 0.0, 1], ["crate", 0.57, 0.0, 1], ["crate", 1.72, 0.0, 1]],
+	"drums": [["barrel", -1.25, 0.0, 0], ["barrel", 0.0, 0.0, 0], ["barrel", 1.25, 0.0, 0], ["barrel", -0.62, 0.0, 1],
+		["barrel", 0.62, 0.0, 1]],
+	"barrel_row": [["barrel", -5.5, 0.0, 0], ["barrel", -3.3, 0.0, 0], ["barrel", -1.1, 0.0, 0], ["barrel", 1.1, 0.0, 0],
+		["barrel", 3.3, 0.0, 0], ["barrel", 5.5, 0.0, 0]],
+	"gate": [["cone", 0.0, -6.4, 0], ["cone", 0.0, 6.4, 0], ["cone", 4.0, -6.4, 0], ["cone", 4.0, 6.4, 0]],
+	"ring": [["cone", 6.0, 0.0, 0], ["cone", 4.24, 4.24, 0], ["cone", 0.0, 6.0, 0], ["cone", -4.24, 4.24, 0],
+		["cone", -6.0, 0.0, 0], ["cone", -4.24, -4.24, 0], ["cone", 0.0, -6.0, 0], ["cone", 4.24, -4.24, 0]],
+	"slalom": [["cone", -20.0, 0.0, 0], ["cone", -12.0, 0.0, 0], ["cone", -4.0, 0.0, 0], ["cone", 4.0, 0.0, 0],
+		["cone", 12.0, 0.0, 0], ["cone", 20.0, 0.0, 0]],
+	"mix": [["crate", 0.0, 0.0, 0], ["crate", 0.0, 0.0, 1], ["crate", 1.2, 0.0, 0], ["barrel", -1.2, 0.0, 0],
+		["barrel", -2.2, 0.3, 0], ["cone", 2.6, 0.4, 0], ["cone", -3.4, 0.0, 0]],
 }
 ## Meia altura e altura de empilhamento de cada peça, em metros.
 const HALF := {"crate": 0.555, "barrel": 0.61, "cone": 0.45}
@@ -80,6 +149,8 @@ const CLANK_GAP: float = 0.35
 ## Salto de rampa: precisa subir a rampa a esta velocidade e decolar logo depois da beirada.
 const RAMP_SPEED: float = 6.0
 const TAKEOFF_WINDOW: float = 0.7
+## As peças do complexo, muitas e miúdas, deixam de ser desenhadas além desta distância.
+const DRAW_RANGE: float = 260.0
 
 @export var van_path: NodePath = ^"../VanPrototype"
 @export var world_path: NodePath = ^"../World"
@@ -105,23 +176,6 @@ var _flight: Dictionary = {}
 @onready var _world: Node3D = get_node_or_null(world_path) as Node3D
 
 
-## Áreas (x, z) onde a vegetação criada na carga não deve nascer.
-static func keep_out_areas() -> Array[Rect2]:
-	var areas: Array[Rect2] = []
-	for spec: Dictionary in RAMPS:
-		var forward: Vector2 = _heading(spec.yaw)
-		var area := Rect2(spec.pos, Vector2.ZERO)
-		for d: float in [-spec.length - 6.0, 6.0]:
-			area = area.expand(spec.pos + forward * d)
-		areas.append(area.grow(spec.width * 0.5 + 1.0))
-	return areas
-
-
-static func _heading(yaw: float) -> Vector2:
-	var turn: float = deg_to_rad(yaw)
-	return Vector2(-sin(turn), -cos(turn))
-
-
 func _ready() -> void:
 	set_physics_process(false)
 	if _van == null or _world == null:
@@ -129,8 +183,6 @@ func _ready() -> void:
 		return
 	_ground = Limits.new()
 	_ground.setup(_world, null, null)
-	for spec: Dictionary in RAMPS:
-		_build_ramp(spec)
 	var steel: StandardMaterial3D = Mega.material()
 	for spec: Dictionary in RampTable.STRUCTURES:
 		_build_structure(spec, steel)
@@ -160,57 +212,6 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------- rampas
-# Altura da rampa sobre o terreno: sobe cada vez mais até a beirada e termina em paredão.
-func _rise(spec: Dictionary, d: float) -> float:
-	return spec.height * pow(clampf((d + spec.length) / spec.length, 0.0, 1.0), 1.5)
-
-
-func _build_ramp(spec: Dictionary) -> void:
-	var forward: Vector2 = _heading(spec.yaw)
-	var right := Vector2(-forward.y, forward.x)
-	var length: float = spec.length
-	var rows: int = ceili(length / 0.5)
-	var columns: int = ceili(spec.width / 1.1)
-	var grid: Array = []
-	for i in rows + 1:
-		var d: float = -spec.length + length * i / rows
-		var line: Array = []
-		for k in columns + 1:
-			var w: float = -spec.width * 0.5 + spec.width * k / columns
-			var p: Vector2 = spec.pos + forward * d + right * w
-			var floor_y: float = _ground.ground_height(p.x, p.y)
-			var lift: float = _rise(spec, d)
-			line.append({"top": Vector3(p.x, floor_y + lift, p.y), "floor": floor_y, "lift": lift})
-		grid.append(line)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var faces := PackedVector3Array()
-	for i in rows:
-		for k in columns:
-			var corners: Array = [grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]]
-			var color: Color = _plank_color(i, k, rows)
-			for index: int in [0, 1, 2, 0, 2, 3]:
-				var corner: Dictionary = corners[index]
-				var normal: Vector3 = (corners[1].top - corners[0].top).cross(corners[3].top - corners[0].top).normalized()
-				if normal.y < 0.0:
-					normal = -normal
-				_vertex(tool, faces, corner.top, normal, color, corner.lift)
-	_skirt(tool, faces, spec, grid, forward, right)
-	var mesh: ArrayMesh = tool.commit()
-	var visual := MeshInstance3D.new()
-	visual.name = "Rampa_" + String(spec.id)
-	visual.mesh = mesh
-	visual.material_override = Parts.material()
-	add_child(visual)
-	var body: StaticBody3D = _solid(spec.id, faces)
-	var lip: Vector2 = spec.pos
-	var middle: int = int(columns / 2.0)
-	var lip_row: int = roundi(spec.length / length * rows)
-	ramps.append({"id": spec.id, "lip": Vector3(lip.x, grid[lip_row][middle].top.y, lip.y),
-		"forward": Vector3(forward.x, 0.0, forward.y), "right": Vector3(right.x, 0.0, right.y), "length": spec.length,
-		"height": spec.height, "width": spec.width, "body": body, "visual": visual})
-
-
 # Rampona metálica: a malha e o colisor vêm prontos do construtor.
 func _build_structure(spec: Dictionary, steel: StandardMaterial3D) -> void:
 	var built: Dictionary = Mega.build(spec, _ground)
@@ -239,68 +240,17 @@ func _solid(id: String, faces: PackedVector3Array) -> StaticBody3D:
 	return body
 
 
-# Lados, fundo e beirada das estruturas, com pilares e a faixa amarela e preta no alto.
-func _skirt(tool: SurfaceTool, faces: PackedVector3Array, spec: Dictionary, grid: Array, forward: Vector2, right: Vector2) -> void:
-	var dark := Color(0.30, 0.19, 0.10)
-	var rows: int = grid.size() - 1
-	var columns: int = grid[0].size() - 1
-	var unused := PackedVector3Array()
-	for side: int in [0, columns]:
-		var out := Vector3(right.x, 0.0, right.y) * (-1.0 if side == 0 else 1.0)
-		for i in rows:
-			var a: Dictionary = grid[i][side]
-			var b: Dictionary = grid[i + 1][side]
-			var low_a := Vector3(a.top.x, a.floor - 0.05, a.top.z)
-			var low_b := Vector3(b.top.x, b.floor - 0.05, b.top.z)
-			var shade: Color = dark * (1.0 if i % 3 != 0 else 1.35)
-			for point: Vector3 in [a.top, b.top, low_b, a.top, low_b, low_a]:
-				_vertex(tool, faces, point, out, shade, point.y - a.floor)
-			# Longarina clara acompanhando o perfil: a rampa se lê de longe.
-			var lift := Vector3.UP * 0.09
-			for point: Vector3 in [a.top + lift + out * 0.06, b.top + lift + out * 0.06, b.top - lift + out * 0.06,
-					a.top + lift + out * 0.06, b.top - lift + out * 0.06, a.top - lift + out * 0.06]:
-				_vertex(tool, unused, point, out, Parts.YELLOW if i % 2 == 0 else Parts.DARK, 5.0)
-	var end := Vector3(forward.x, 0.0, forward.y)
-	for k in columns:
-		var a: Dictionary = grid[rows][k]
-		var b: Dictionary = grid[rows][k + 1]
-		var low_a := Vector3(a.top.x, a.floor - 0.05, a.top.z)
-		var low_b := Vector3(b.top.x, b.floor - 0.05, b.top.z)
-		for point: Vector3 in [a.top, b.top, low_b, a.top, low_b, low_a]:
-			_vertex(tool, faces, point, end, dark * (0.8 if k % 2 == 0 else 1.1), point.y - a.floor)
-		# Faixa de aviso na beirada.
-		var from_a: Vector3 = (grid[rows - 1][k].top as Vector3).lerp(a.top, 0.35)
-		var from_b: Vector3 = (grid[rows - 1][k + 1].top as Vector3).lerp(b.top, 0.35)
-		var up := Vector3.UP * 0.012
-		for point: Vector3 in [from_a + up, a.top + up, b.top + up, from_a + up, b.top + up, from_b + up]:
-			_vertex(tool, unused, point, Vector3.UP, Parts.YELLOW if k % 2 == 0 else Parts.DARK, 5.0)
-
-
-func _plank_color(row: int, column: int, rows: int) -> Color:
-	var shade: float = 0.86 + 0.14 * float((row * 5 + column) % 4) / 3.0
-	return Color(0.60, 0.40, 0.20) * shade * (0.72 if row % 2 == 1 else 1.0) if row < rows else Parts.YELLOW
-
-
-func _vertex(tool: SurfaceTool, faces: PackedVector3Array, at: Vector3, normal: Vector3, color: Color, height: float) -> void:
-	tool.set_color(color)
-	tool.set_normal(normal)
-	tool.set_uv2(Vector2(maxf(height, 0.0) + 0.4, 0.0))
-	tool.add_vertex(at)
-	faces.append(at)
-
-
 # ---------------------------------------------------------------- objetos
 func _build_set(spec: Dictionary) -> void:
 	var center := Vector2.ZERO
 	var forward := Vector2(0.0, -1.0)
-	if spec.has("ramp"):
-		for ramp: Dictionary in ramps:
-			if ramp.id == spec.ramp:
-				forward = Vector2(ramp.forward.x, ramp.forward.z)
-				center = Vector2(ramp.lip.x, ramp.lip.z) + forward * spec.d + Vector2(-forward.y, forward.x) * spec.w
-	elif spec.has("pos"):
+	if spec.has("pos"):
 		center = spec.pos
 		forward = spec.forward
+	elif spec.has("track"):
+		var sample: Dictionary = Drift.at(spec.track)
+		forward = sample.dir
+		center = (sample.p as Vector2) + Vector2(-forward.y, forward.x) * spec.off
 	else:
 		var curve: Curve3D = (_world.get_node("Routes/" + String(spec.route)) as Path3D).curve
 		var here: Vector3 = curve.sample_baked(spec.s)
@@ -324,6 +274,9 @@ func _build_set(spec: Dictionary) -> void:
 		body.transform = Transform3D(Basis(Vector3.UP, atan2(-forward.x, -forward.y)),
 			Vector3(p.x, floor_y + HALF[kind] + STACK[kind] * int(piece[3]) + 0.01, p.y))
 		add_child(body)
+		if center.y > 280.0:
+			for visual: Node in body.find_children("*", "GeometryInstance3D", true, false):
+				(visual as GeometryInstance3D).visibility_range_end = DRAW_RANGE
 		items.append(body)
 		if kind == "barrel":
 			_barrels.append({"body": body, "velocity": Vector3.ZERO, "quiet": 0.0})

@@ -264,9 +264,11 @@ Os pedidos vêm do beta test ([PLAYTEST_FEEDBACK.md](PLAYTEST_FEEDBACK.md)). Nã
 - Três rampas antigas retiradas (`contorno`, `patio`, `represa`) e tanques do pátio e do repetidor corrigidos. Ramponas do 11A.2 aprovadas no playtest.
 - **Estado:** implementado e testado por automação em 06/12/2026; aguarda conferência visual. [Handoff](DEMO_STATUS.md#handoff-do-wp-11a3).
 
-### WP-11B — Acrobacias e playground · P0
+### WP-11B — Complexo de drift da Serra · P0 · 07/12
 
-Reconstrução das rampas artificiais restantes da WP-08A (enterradas, baixas, com a van entrando por baixo), rampas de tamanhos e inclinações diferentes, arcos de acrobacia com pontuação, áreas favoráveis a drift, oportunidades de destruição e combos. As mega-rampas foram antecipadas para o WP-11A.2.
+- Redefinido pelo responsável: no lugar de "acrobacias e playground", um complexo de testes na faixa sul do mapa, com circuito de asfalto (~1,55 km), pátio de manobras, atalhos, duas entradas, cerca no limite e muitos objetos destrutíveis. A última rampa pequena (`oficina`) foi retirada; nenhuma rampa nova.
+- **Estado:** aprovado no playtest de 07/12/2026. [Handoff](DEMO_STATUS.md#handoff-do-wp-11b).
+- **WP-11B.1 — áudio no asfalto (07/12):** rolagem discreta e canto de pneu na derrapagem; implementado e testado por automação; aguarda escuta. [Handoff](DEMO_STATUS.md#handoff-do-wp-11b1).
 
 ### WP-11C — Super saltos · P1
 

@@ -2,6 +2,7 @@ extends RefCounted
 ## Distribuição de autoria. A cena pronta contém instâncias agrupadas por célula de 100 m.
 
 const Ramps = preload("res://scripts/serra_ramps.gd")
+const Drift = preload("res://scripts/serra_drift.gd")
 const LIB := "res://assets/environment/quaternius_nature/meshes/"
 const SEED := 42719
 const CELL := 100
@@ -54,6 +55,10 @@ func place(model: String, p: Vector2, height: float, buried: float = 0.0, reacti
 	# ela o resto da mata, não muda. A rampa só tira o que cairia em cima dela.
 	var turn: float = rng.randf_range(-PI,PI)
 	if Ramps.reserved(p):
+		return
+	# No complexo de drift (WP-11B) saem o mato e as árvores com colisor assado. As demais árvores ficam
+	# na lista e a decoração da carga as oculta, para os sorteios das espécies do resto do mapa não mudarem.
+	if Drift.reserved(p) and (reactive or (model != PINE and model != LEAF)):
 		return
 	var cell := Vector2i(floori((p.x+500)/CELL),floori((p.y+500)/CELL))
 	if not batches.has(cell):

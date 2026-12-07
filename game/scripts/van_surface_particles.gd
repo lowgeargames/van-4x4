@@ -6,8 +6,9 @@ extends Node3D
 const Kit = preload("res://scripts/fx_kit.gd")
 const ScreenEffects = preload("res://scripts/screen_effects.gd")
 
-## Os três primeiros seguem VanController.Surface; lama e água vêm das zonas.
-enum Ground { DIRT, GRASS, ROCK, MUD, WATER }
+## Os três primeiros seguem VanController.Surface; lama e água vêm das zonas; o asfalto fica no fim.
+enum Ground { DIRT, GRASS, ROCK, MUD, WATER, ASPHALT }
+const Surface = preload("res://scripts/van_controller.gd").Surface
 
 const PUFF_AMOUNT: int = 22
 const CHUNK_AMOUNT: int = 18
@@ -49,6 +50,12 @@ const STYLES := {
 		"chunk_color": Color(0.82, 0.95, 1.0), "chunk_size": Vector2(0.08, 0.2), "chunk_shape": 2,
 		"dart_color": Color(0.74, 0.91, 0.97), "dart_size": Vector2(0.35, 0.95),
 		"puff": 0.75, "chunk": 0.8, "dart": 1.0,
+	},
+	# Asfalto limpo: só a fumaça do pneu quando escorrega ou patina.
+	Ground.ASPHALT: {
+		"puff_color": Color(0.88, 0.88, 0.90, 0.46), "puff_size": Vector2(0.9, 2.2), "puff_lift": 0.9,
+		"chunk_color": Color(0.2, 0.2, 0.21), "chunk_size": Vector2(0.05, 0.1), "chunk_shape": 0,
+		"puff": 1.0, "chunk": 0.0, "dart": 0.0,
 	},
 }
 
@@ -233,6 +240,9 @@ func _update_wheel(wheel: Dictionary, delta: float, velocity: Vector3, speed: fl
 	var dry: float = 1.0 - wheel.wet * 0.85 if ground != Ground.WATER else 1.0
 	var puff: float = (moving * (0.16 + move * 0.55) + work * 0.45) * style.puff * dry * share + landing
 	var chunk: float = (move * 0.28 + work * 0.75) * style.chunk * dry * share + landing * 0.8
+	if ground == Ground.ASPHALT:
+		puff = clampf(slip + spin * 0.6 - 0.3, 0.0, 1.0) * dry * share * moving + landing * 0.5
+		chunk = 0.0
 	var dart: float = 0.0
 	if ground == Ground.MUD:
 		dart = (move * 0.45 + work * 0.95 + moving * 0.1) * share
@@ -321,7 +331,8 @@ func _ground_at(point: Vector3) -> int:
 	if _van.in_mud:
 		return Ground.MUD
 	if _van.surface_source != null:
-		return _van.surface_source.surface_at(point)
+		var surface: int = _van.surface_source.surface_at(point)
+		return Ground.ASPHALT if surface == Surface.ASPHALT else surface
 	return Ground.DIRT
 
 

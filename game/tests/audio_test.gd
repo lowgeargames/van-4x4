@@ -219,10 +219,57 @@ func _check_turbo_and_surfaces() -> void:
 	for i in 30:
 		surfaces.step(s, van, STEP, 1.0)
 	_check(surfaces.skid_gain > 0.8 and surfaces.spin_gain > 0.5, "derrapagem e patinação")
+	_check(surfaces.tire_gain < 0.01 and not surfaces._squeal.playing, "na terra não há canto de pneu")
+	_check_asphalt(surfaces, van, s)
 	surfaces.stop()
 	_check(surfaces._rolls.all(func(p: AudioStreamPlayer) -> bool: return not p.playing), "parar silencia a rodagem")
 	surfaces.free()
 	van.free()
+
+
+func _ride(surfaces: Node, van: Node3D, s: RefCounted, speed: float, side: float, shares: Dictionary, frames: int = 45) -> void:
+	s.speed = speed
+	s.forward_speed = sqrt(maxf(speed * speed - side * side, 0.0))
+	s.side_speed = side
+	s.ground_share.fill(0.0)
+	for kind: int in shares:
+		s.ground_share[kind] = shares[kind]
+	for i in frames:
+		surfaces.step(s, van, STEP, 1.0)
+
+
+# Asfalto (WP-11B.1): nada de terra, rolagem a partir do zero e pneu cantando só ali.
+func _check_asphalt(surfaces: Node, van: Node3D, s: RefCounted) -> void:
+	var tar := {VanState.Ground.ASPHALT: 1.0}
+	surfaces.stop()
+	s.throttle = 1.0
+	_ride(surfaces, van, s, 0.0, 0.0, tar)
+	_check(not surfaces._spin.playing and not surfaces._skid.playing and not surfaces._rolls[5].playing
+		and not surfaces._squeal.playing and not surfaces._scrub.playing, "asfalto: parada, acelerando, sem terra nem chiado")
+	_ride(surfaces, van, s, 3.0, 0.0, tar)
+	_check(surfaces.gains[5] < 0.05 and not surfaces._spin.playing, "asfalto: arrancada começa quase muda (%.3f)" % surfaces.gains[5])
+	_ride(surfaces, van, s, 22.0, 1.8, tar)
+	_check(surfaces.gains[5] > 0.7 and surfaces.tire_gain < 0.01 and not surfaces._skid.playing, "asfalto: curva normal só com a rolagem")
+	_ride(surfaces, van, s, 14.0, 2.7, tar)
+	var small: float = surfaces.tire_gain
+	_check(small > 0.1 and small < 0.6 and surfaces._scrub.playing, "pequena derrapagem: pneu baixo (%.2f)" % small)
+	_ride(surfaces, van, s, 24.0, 8.0, tar)
+	_check(surfaces.tire_gain > small + 0.3 and surfaces._squeal.playing and not surfaces._skid.playing, "drift: pneu canta forte (%.2f), sem som de terra" % surfaces.tire_gain)
+	_ride(surfaces, van, s, 24.0, 8.0, {VanState.Ground.ASPHALT: 0.25, VanState.Ground.DIRT: 0.25})
+	_check(surfaces.tire_gain > 0.25 and surfaces.tire_gain < 0.65 and surfaces._skid.playing, "metade fora da pista: pneu e terra misturados (%.2f)" % surfaces.tire_gain)
+	_ride(surfaces, van, s, 24.0, 8.0, {VanState.Ground.DIRT: 1.0}, 90)
+	_check(not surfaces._squeal.playing and not surfaces._scrub.playing and surfaces._skid.playing, "na terra, só o arrasto de terra")
+	_ride(surfaces, van, s, 24.0, 8.0, tar)
+	_ride(surfaces, van, s, 24.0, 8.0, {}, 30)
+	_check(not surfaces._squeal.playing and not surfaces._scrub.playing, "no ar o pneu cala")
+	_ride(surfaces, van, s, 24.0, 8.0, tar)
+	s.jumped = true
+	_ride(surfaces, van, s, 0.0, 0.0, tar, 1)
+	_check(surfaces.tire_gain > 0.2, "reposicionamento não corta o pneu seco")
+	s.jumped = false
+	_ride(surfaces, van, s, 0.0, 0.0, tar, 30)
+	_check(not surfaces._squeal.playing and not surfaces._scrub.playing, "depois de reposicionar o pneu some")
+	s.throttle = 0.0
 
 
 func _wait(seconds: float) -> void:

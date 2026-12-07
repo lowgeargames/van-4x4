@@ -72,7 +72,7 @@ func _check_ramp_table() -> void:
 	_check(Ramps.SPECS.size() == 6 and Ramps.STRUCTURES.size() == 2 and RAMPONAS.all(func(id: String) -> bool: return id in ids),
 		"6 rampas de terra (2 ramponas) e 2 estruturas: %s" % ", ".join(ids))
 	var playground: Array = scene.get_node("Playground").ramps.map(func(ramp: Dictionary) -> String: return ramp.id)
-	_check(not ids.has("descida") and not ids.has("encosta") and not ids.has("mirante") and playground == ["oficina", "rampona_cinza", "rampona_represa"],
+	_check(not ids.has("descida") and not ids.has("encosta") and not ids.has("mirante") and playground == ["rampona_cinza", "rampona_represa"],
 		"rampas retiradas não voltaram (natural e montadas: %s)" % ", ".join(playground))
 
 

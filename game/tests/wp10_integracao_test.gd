@@ -79,13 +79,11 @@ func _open() -> void:
 	await _frames(30)
 
 
-# Corredor reto da rampa da oficina: longo e sem obstáculos, onde a van pode ganhar velocidade.
+# Corredor reto a oeste da oficina: longo e sem obstáculos, onde a van pode ganhar velocidade.
 func _lane(speed: float) -> void:
 	_release()
-	var play: Node = scene.get_node("Playground")
-	var ramp: Dictionary = play.ramps[0]
-	var heading: Vector3 = -ramp.forward
-	var at: Vector3 = ramp.lip + ramp.forward * 98.0
+	var heading := Vector3(-0.9945, 0.0, -0.1045)
+	var at := Vector3(-116.54, 0.0, 356.24)
 	at.y = scene.get_node("MapLimits").ground_height(at.x, at.z) + 0.7
 	van.freeze = true
 	van.global_transform = Transform3D(Basis.looking_at(heading), at)

@@ -52,7 +52,7 @@ const SITE_RADIUS: float = 45.0
 const RESERVOIR := Vector3(130.0, 35.0, 8.0)
 const RESERVOIR_RADIUS: float = 70.0
 const SITES := {"Oficina": "oficina", "Repetidor": "repetidor", "PatioIndustrial": "patio", "Captacao": "captacao"}
-const GROUNDS: Array[String] = ["dirt", "grass", "rock", "mud", "water"]
+const GROUNDS: Array[String] = ["dirt", "grass", "rock", "mud", "water", "asphalt"]
 const ROUTE_LIMIT: int = 300
 const PROPS := {"physics_crate": "crate", "physics_barrel": "barrel", "physics_cone": "cone"}
 ## Um objeto solto conta como deslocado além desta distância do lugar; conferido neste intervalo.
@@ -209,7 +209,7 @@ func _new_summary(session_id: String, now: String) -> Dictionary:
 			"distance_m": 0.0, "max_speed_kmh": 0.0, "average_moving_kmh": 0.0, "moving_s": 0.0, "stopped_s": 0.0,
 			"reverse_s": 0.0, "turbo_s": 0.0, "turbo_uses": 0, "turbo_air_s": 0.0, "turbo_air_uses": 0, "handbrake_s": 0.0, "brake_s": 0.0, "brake_uses": 0,
 			"drift_s": 0.0, "drifts": 0, "water_s": 0.0,   # drift_s/drifts: do detector do monitor (esquema 4)
-			"surface_s": {"dirt": 0.0, "grass": 0.0, "rock": 0.0, "mud": 0.0, "water": 0.0, "air": 0.0},
+			"surface_s": {"dirt": 0.0, "grass": 0.0, "rock": 0.0, "mud": 0.0, "water": 0.0, "asphalt": 0.0, "air": 0.0},
 			"resets": 0, "rescues": 0, "auto_resets": 0, "collisions": 0, "hardest_collision_kmh": 0.0,
 			"stuck_episodes": 0, "overturned_episodes": 0,
 		},
@@ -647,7 +647,7 @@ func _surface() -> String:
 	if _particles == null:
 		return "dirt"
 	# O piso da maioria das rodas apoiadas.
-	var votes := PackedInt32Array([0, 0, 0, 0, 0])
+	var votes := PackedInt32Array([0, 0, 0, 0, 0, 0])
 	for ground: int in _particles.wheel_ground:
 		if ground >= 0 and ground < votes.size():
 			votes[ground] += 1

@@ -1,6 +1,7 @@
 extends Node3D
 ## Exploração livre da Serra. O ponto de recuperação inicial é capturado pela van no próprio _ready.
 
+const Complex = preload("res://scripts/serra_complex.gd")
 const Limits = preload("res://scripts/serra_limits.gd")
 const PauseMenu = preload("res://scripts/pause_menu.gd")
 const Surfaces = preload("res://scripts/serra_surfaces.gd")
@@ -42,6 +43,7 @@ func _ready() -> void:
 	for node: GeometryInstance3D in $ArtLayer.warmup_nodes:
 		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(node))
 	_add_limits()
+	_add_complex()
 	_add_pause_menu()
 	_add_ambience()
 	# Pasto e rocha mudam a resistência e a aderência fora da estrada.
@@ -79,6 +81,16 @@ func _add_limits() -> void:
 	limits.name = "MapLimits"
 	limits.setup($World, get_node_or_null("ArtLayer"), $VanPrototype)
 	add_child(limits)
+
+
+# Cerca do limite sul, muretas e placas do complexo de drift (WP-11B).
+func _add_complex() -> void:
+	var complex := Complex.new()
+	complex.name = "ComplexoDrift"
+	complex.setup($World)
+	add_child(complex)
+	for board: Label3D in complex.signs:
+		$VisualWarmup.preview_paths.append($VisualWarmup.get_path_to(board))
 
 
 # A mesma pausa da sessão de serviços: Continuar, Reiniciar, Controles, Áudio e Menu principal.

@@ -45,6 +45,9 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
 - **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
 - **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
+- **07/12/2026 · Responsável (playtest do WP-11B):** complexo de drift aprovado (traçado, superfície, objetos e composição); pedido só o ajuste do áudio no asfalto.
+- **07/12/2026 · Claude Code local · WP-11B.1 (áudio no asfalto: sem terra na arrancada, rolagem grave e discreta, canto de pneu na derrapagem) implementado e testado por automação na Godot 4.7.2. Aguarda escuta; sem commit.** [Handoff do WP-11B.1](#handoff-do-wp-11b1)
+- **07/12/2026 · Claude Code local · WP-11B (complexo de drift na faixa sul: asfalto, circuito, pátio, cerca e destrutíveis; rampa da oficina retirada; mundo regerado) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11B](#handoff-do-wp-11b)
 - **06/12/2026 · Claude Code local · WP-10.2 (polimento final das recompensas: topo central a 11% da altura, só número, multiplicador, estrelas e uma onomatopeia; chamas e raios novos; correção de três avisos da Godot) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.2](#handoff-do-wp-102)
 - **06/12/2026 · Claude Code local · WP-10.1 (ajuste fino do drift e recomposição da recompensa visual: freio de mão que preserva o embalo, seis níveis graduais, composição no topo central) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.1](#handoff-do-wp-101)
 - **06/12/2026 · Claude Code local · WP-10 (gameplay, controles e recompensas: legenda de controles, drift, níveis de recompensa, estrelas, resultados e telemetria) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10](#handoff-do-wp-10)
@@ -2362,3 +2365,68 @@ Substituem os agrupamentos sugeridos nos handoffs anteriores. A ferramenta do 11
    `tools/art/build_serra_installations.gd`, as três malhas `patio_industrial_serra_*.res` e as duas `repetidor_serra_*.res`
 3. `docs(wp11a): record playtests, plan and handoffs`
    `docs/`
+
+## Handoff do WP-11B
+
+07/12/2026 · Claude Code local · Godot 4.7.2.
+
+### O que existe
+
+- `game/scripts/serra_drift.gd` é a fonte única do traçado (vértices, pátio, atalhos, entradas, cotas, cerca e muretas). Circuito de 1 548 m, 16 a 19 m de largura; pátio de 200 × 68 m; três atalhos; entradas pela estrada principal perto de (90, 247) e de (-262, 340).
+- Asfalto desenhado pelo shader do terreno a partir de uma máscara (`drift_mask.res`), a mesma que a van lê como piso: sem malha nem colisor extra. Parâmetros próprios em `van_controller.gd` (`ASPHALT_*`); rolagem e chiado sintetizados em `van_surface_audio.gd`; fumaça cinza em vez de poeira.
+- `serra_complex.gd` monta a cerca do limite sul, as muretas de quatro curvas e as placas. A face dos colisores é inclinada 28° para o lado da pista: sem isso, a van subia na barreira e tombava.
+- 48 composições novas (150 caixas, 80 barris, 77 cones), paradas até a van chegar perto.
+- Terreno: mudou só entre x -370 e 388 e z 228 e 496 (até 11,8 m de corte ou aterro). Estradas, rampas e bordas do mapa sem mudança de cota. Rampa longitudinal máxima de 9,6% e caimento lateral de até 9% (cerca de 5% no pátio e na reta principal).
+- Vegetação assada: 10 instâncias a menos, nenhuma nova; o resto do mapa não foi sorteado de novo.
+
+### Regerar o mundo
+
+`godot --audio-driver Dummy --path game --script res://tools/build_serra_world.gd` (com janela) grava `serra_world.scn`, `drift_mask.res` e `drift_base.res`; os três vão juntos.
+
+### Testes executados (07/12/2026, Claude)
+
+- `smoke_test`, `serra_terrain_test`, `diversao_test`, `audio_test`, `wp10_drift_test`, `wp10_integracao_test` e `plantao_test`: 0 falhas. Os três primeiros foram repetidos depois do último ajuste (muretas, zebras e shader). `diversao_test` foi adaptado: usa uma rampona no lugar da rampa retirada.
+- `wp11a_terreno_test` teve a lista de rampas atualizada e não foi rodado (os saltos não foram repetidos). Avisos de objetos e sons de ambiente ainda vivos ao fechar já são conhecidos.
+- Condução curta com janela, só com ações do jogo: volta completa sem travar (80 s), as duas entradas, drifts no pátio e na reta, batidas na cerca e nas muretas terminando de pé, caixas quebrando e pontuando, pilhas paradas quando acordadas.
+- Sem medições de desempenho nem exportação.
+
+### Limites conhecidos
+
+- Atravessar um grupo de barris a mais de 70 km/h às vezes prende um sob a van e a tomba.
+- Nas paredes invisíveis antigas dos outros lados do mapa, uma batida de frente ainda empina a van (não alterado).
+
+### Roteiro de playtest
+
+1. Plantão ou exploração; saindo da oficina, seguir a estrada principal e entrar pela placa "PISTA DE TESTES LG".
+2. Uma volta limpa; depois uma volta com freio de mão e turbo, avaliando largura, raios, aderência e se o drift se sustenta.
+3. Pátio: roscas, inversões e destruição; conferir o chiado, o ronco do asfalto e a fumaça.
+4. Raspar e bater na cerca e nas muretas; conferir se alguma prende ou tomba a van.
+5. Rever o lugar da rampa retirada, a oficina e os serviços da missão.
+
+Capturas em `van-4x4-capturas/wp11b/`, ao lado do repositório.
+
+### Arquivos e commits sugeridos
+
+1. `feat(world): add the Serra drift complex` — `serra_world.scn`, `drift_mask.res`, `drift_base.res`, `serra_terrain.gdshader`, `serra_drift.gd` e `serra_complex.gd` (+ `.uid`), `serra_{art,dressing,exploration,surfaces,playground}.gd`, `prop_impact_tracker.gd`, `tools/{build_serra_world,serra_vegetation}.gd`, `tests/{diversao,wp10_integracao,wp11a_terreno}_test.gd`
+2. `feat(van): recognize asphalt in handling, audio and particles` — `van_controller.gd`, `van_surface_particles.gd`, `audio/van_state.gd`, `audio/van_surface_audio.gd`, `telemetry/playtest_probe.gd`
+3. `docs(wp11b): record the drift complex handoff` — `docs/`
+
+O commit 1 já depende do traçado, e o piso só é reconhecido com o 2: se preferir um commit único, junte os três.
+
+## Handoff do WP-11B.1
+
+07/12/2026 · Claude Code local · Godot 4.7.2. Só áudio: `game/audio/van_surface_audio.gd` (e os casos novos em `game/tests/audio_test.gd`).
+
+- **Causas:** o "som de terra" da arrancada era o loop de patinação (`loops/spin.wav`, grãos de cascalho), tocado em qualquer piso seco; o chiado era o ruído da rolagem sintetizada no WP-11B.
+- **Rolagem:** ronco grave sem agudos, que nasce do zero e cresce com a velocidade; é o piso mais baixo do jogo.
+- **Pneu:** arrasto e canto sintetizados (originais), só com roda apoiada no asfalto, a partir da velocidade lateral e do ângulo reais, com histerese. Patinação e derrapagem de terra ficam fora do asfalto; com parte das rodas fora, os dois se misturam. Volumes em `scrub_db`, `squeal_db` e `ground_trim_db[5]`.
+- **Testes (07/12, Claude):** `audio_test` 261 verificações, 0 falhas; condução curta registrando o volume de cada som (parada, arrancada, curvas, drift, saída e volta à pista, R). Ninguém ouviu: a aprovação auditiva é do responsável.
+- **Não alterado:** o vento, que vale para todos os pisos e fica mais audível sobre o asfalto em alta velocidade.
+
+### Commits consolidados (WP-11B e WP-11B.1)
+
+Substituem o agrupamento do handoff anterior.
+
+1. `feat(world): add the Serra drift complex` — todo o conteúdo de `game/` (mundo, asfalto, cenário, van, áudio, telemetria, gerador e testes)
+2. `docs(wp11b): record the drift complex and asphalt audio` — `docs/`
+

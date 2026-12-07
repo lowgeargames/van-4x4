@@ -5,6 +5,7 @@ extends RefCounted
 ## (os troncos recebem colisão no serra_trees.gd). Determinístico (semente fixa).
 ## Futuro: assar este resultado no serra_world.scn pelo gerador e remover o cálculo em tempo de carga.
 
+const Drift := preload("res://scripts/serra_drift.gd")
 const STEP := 2.0
 const HALF := 500.0
 const GRID := 501
@@ -180,6 +181,13 @@ func ground(p: Vector2) -> float:
 	return heights[k + GRID + 1] + (1.0 - uv.x) * (heights[k + GRID] - heights[k + GRID + 1]) + (1.0 - uv.y) * (heights[k + 1] - heights[k + GRID + 1])
 
 
+# Cota usada nas decisões (encosta demais para plantar?). No recorte do complexo de drift vale a de antes
+# da obra: os sorteios consomem os mesmos números e o resto do mapa não muda.
+func _before(p: Vector2) -> float:
+	var base: float = Drift.base_height(p)
+	return ground(p) if base == INF else base
+
+
 func lake_radius(p: Vector2) -> float:
 	var uv: Vector2 = (p - LAKE) / RADII
 	return maxf(uv.length(), maxf(uv.dot(Vector2(-0.82, -0.57)) / 0.77, uv.dot(Vector2(0.82, -0.58)) / 0.85))
@@ -217,7 +225,7 @@ func _usable(p: Vector2, min_clear: float) -> bool:
 	if clearance(p) < min_clear:
 		return false
 	# Evita encostas íngremes para plantas pequenas.
-	var rise: float = absf(ground(p + Vector2(1.5, 0.0)) - ground(p - Vector2(1.5, 0.0))) + absf(ground(p + Vector2(0.0, 1.5)) - ground(p - Vector2(0.0, 1.5)))
+	var rise: float = absf(_before(p + Vector2(1.5, 0.0)) - _before(p - Vector2(1.5, 0.0))) + absf(_before(p + Vector2(0.0, 1.5)) - _before(p - Vector2(0.0, 1.5)))
 	return rise < 2.4
 
 
@@ -238,7 +246,7 @@ func _blocked(p: Vector2, margin: float = 0.0) -> bool:
 	for area: Rect2 in keep_out:
 		if area.grow(margin).has_point(p):
 			return true
-	return false
+	return Drift.reserved(p, margin)
 
 
 func _push(model: String, p: Vector2, height: float, sink: float, yaw: float) -> void:
@@ -289,6 +297,9 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 					continue
 				var option: int = int(rng.randf() / SWAP_SHARE)
 				if option >= options.size():
+					# Árvore em cima do complexo de drift: some, depois do mesmo sorteio de sempre.
+					if Drift.reserved(Vector2(world_t.origin.x, world_t.origin.z), 1.0):
+						_hide(multi, i, swapped_out)
 					continue
 				var old_scale: float = world_t.basis.x.length()
 				var ground_y: float = world_t.origin.y + old_box.position.y * old_scale + 0.20
@@ -554,7 +565,7 @@ func _grove_spot(center: Vector2, radius: float, min_clear: float, max_rise: flo
 		var p: Vector2 = center + Vector2.from_angle(rng.randf_range(0.0, TAU)) * sqrt(rng.randf()) * radius
 		if absf(p.x) > 476.0 or absf(p.y) > 476.0 or lake_radius(p) < 1.15 or clearance(p) < min_clear:
 			continue
-		var rise: float = absf(ground(p + Vector2(2.0, 0.0)) - ground(p - Vector2(2.0, 0.0))) + absf(ground(p + Vector2(0.0, 2.0)) - ground(p - Vector2(0.0, 2.0)))
+		var rise: float = absf(_before(p + Vector2(2.0, 0.0)) - _before(p - Vector2(2.0, 0.0))) + absf(_before(p + Vector2(0.0, 2.0)) - _before(p - Vector2(0.0, 2.0)))
 		if rise <= max_rise:
 			return p
 	return Vector2.INF

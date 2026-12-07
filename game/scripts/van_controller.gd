@@ -140,7 +140,14 @@ const HANDBRAKE_PARK_SPEEDS := Vector2(3.5, 5.0)
 
 # Pisos secos fora da estrada (informados por surface_source). "PACE" escala a velocidade em que
 # o motor empata: pasto segura um pouco e escorrega mais; rocha segura e agarra.
-enum Surface { DIRT, GRASS, ROCK }
+enum Surface { DIRT, GRASS, ROCK, ASPHALT }
+# Asfalto do complexo de drift (WP-11B): rola solto, agarra um pouco mais rodando reto e um pouco menos
+# de lado, e a derrapagem sustentada demora mais a voltar a agarrar. Fora dele nada muda.
+const ASPHALT_PACE: float = 1.04
+const ASPHALT_ROLLING: float = -0.2
+const ASPHALT_GRIP: float = 1.08
+const ASPHALT_DRIFT_GRIP: float = 0.88
+const ASPHALT_HOLD: float = 0.7
 const GRASS_PACE: float = 0.91
 const GRASS_ROLLING: float = 0.45
 const GRASS_GRIP: float = 0.78
@@ -162,6 +169,7 @@ var _steering: float = 0.0
 var _mud_weight: float = 0.0
 var _grass_weight: float = 0.0
 var _rock_weight: float = 0.0
+var _asphalt_weight: float = 0.0
 var _turbo_weight: float = 0.0
 var _drift_weight: float = 0.0
 var _parked: bool = false
@@ -290,7 +298,7 @@ func _drift_fall_rate(state: PhysicsDirectBodyState3D, supported: bool, throttle
 	var ground_velocity: Vector3 = state.linear_velocity.slide(_ground_normal)
 	if ground_velocity.length() < DRIFT_HOLD_SPEED or absf(ground_velocity.dot(right)) < DRIFT_HOLD_SLIDE:
 		return DRIFT_FALL
-	return DRIFT_HOLD_FALL
+	return DRIFT_HOLD_FALL * lerpf(1.0, ASPHALT_HOLD, _asphalt_weight)
 
 
 # Empurrão no centro, sem torque, ao longo do nariz: giros e mortais continuam do jeito do jogador.
@@ -423,6 +431,7 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 	var lateral_grip: float = lerpf(grip, drift_grip, drift)
 	lateral_grip *= lerpf(1.0, lerpf(0.35, 0.5, drift), _mud_weight)
 	lateral_grip *= lerpf(1.0, GRASS_GRIP, _grass_weight) * lerpf(1.0, ROCK_GRIP, _rock_weight)
+	lateral_grip *= lerpf(1.0, lerpf(ASPHALT_GRIP, ASPHALT_DRIFT_GRIP, drift), _asphalt_weight)
 	if in_water:
 		lateral_grip = maxf(lateral_grip, grip)
 	var side_acceleration: float = clampf(
@@ -477,7 +486,7 @@ func _apply_handling(state: PhysicsDirectBodyState3D) -> void:
 
 # Empurrão disponível no sentido do comando, em m/s² ("along" = velocidade nesse sentido).
 func _drive_thrust(along: float, ahead: bool) -> float:
-	var pace: float = lerpf(1.0, GRASS_PACE, _grass_weight) * lerpf(1.0, ROCK_PACE, _rock_weight)
+	var pace: float = lerpf(1.0, GRASS_PACE, _grass_weight) * lerpf(1.0, ROCK_PACE, _rock_weight) * lerpf(1.0, ASPHALT_PACE, _asphalt_weight)
 	var push: float = (
 		_engine_curve(along, acceleration, max_speed * pace) if ahead
 		else _engine_curve(along, acceleration * 0.7, reverse_speed)
@@ -511,7 +520,7 @@ func _surface_resistance(speed: float) -> float:
 		return WATER_SURFACE_DRAG * speed
 	var dry: float = (
 		rolling_resistance + GRASS_ROLLING * _grass_weight + ROCK_ROLLING * _rock_weight
-		+ air_drag * speed * speed
+		+ ASPHALT_ROLLING * _asphalt_weight + air_drag * speed * speed
 	)
 	return lerpf(dry, MUD_DRAG * speed, _mud_weight)
 
@@ -544,6 +553,7 @@ func _read_surface(delta: float) -> void:
 		surface = surface_source.surface_at(global_position)
 	_grass_weight = move_toward(_grass_weight, 1.0 if surface == Surface.GRASS else 0.0, 4.0 * delta)
 	_rock_weight = move_toward(_rock_weight, 1.0 if surface == Surface.ROCK else 0.0, 4.0 * delta)
+	_asphalt_weight = move_toward(_asphalt_weight, 1.0 if surface == Surface.ASPHALT else 0.0, 4.0 * delta)
 
 
 func _apply_manual_roll(state: PhysicsDirectBodyState3D) -> void:
