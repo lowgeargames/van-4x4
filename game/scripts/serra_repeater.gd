@@ -7,6 +7,7 @@ const Parts = preload("res://scripts/mission_parts.gd")
 const Site = preload("res://scripts/serra_repeater_site.gd")
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
 const Sfx = preload("res://audio/repeater_sfx.gd")
+const FxKit = preload("res://scripts/fx_kit.gd")
 
 const WALL := Color(0.62, 0.6, 0.55)
 const WALL_ALT := Color(0.45, 0.48, 0.5)
@@ -577,6 +578,8 @@ func _build_sound() -> void:
 	_smoke.scale_amount_min = 0.7
 	_smoke.scale_amount_max = 1.5
 	_smoke.visibility_range_end = 90.0
+	# O preparo desenha uma cópia: sem isso a primeira fumaça travava a cinematográfica.
+	_smoke.add_to_group(FxKit.WARMUP_GROUP)
 	add_child(_smoke)
 
 

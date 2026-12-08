@@ -3,6 +3,7 @@ extends Control
 ## resultados vão usar: o primeiro texto de cada tamanho não pode travar a condução.
 
 const ArcadeUi = preload("res://scripts/arcade_ui.gd")
+const EndingCredits = preload("res://scripts/ui/ending_credits.gd")
 const GLYPHS := "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÂÃÉÊÍÓÔÕÚÇ abcdefghijklmnopqrstuvwxyzáàâãéêíóôõúç 0123456789 .,:;!?-–·…×+%/'\"()"
 ## Tamanhos usados durante a partida: [fonte, tamanho, contorno]. Os rótulos têm contorno na sombra.
 const DISPLAY_SIZES: Array[int] = [40, 52, 56, 64, 76, 88, 92, 112, 118, 132]
@@ -13,6 +14,10 @@ const ITEM_SIZES: Array[int] = [38, 42, 58]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Os créditos têm shader próprio, que só seria compilado no relatório final.
+	var credits := EndingCredits.new()
+	add_child(credits)
+	credits.preview(1000.0)
 
 
 func _draw() -> void:

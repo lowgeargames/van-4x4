@@ -27,6 +27,9 @@ void fragment() {
 	COLOR.a *= smoothstep(top, top + fade, height) * (1.0 - smoothstep(bottom - fade, bottom, height));
 }"
 
+## Um só para o processo: cada Shader novo recompilava no primeiro desenho e travava os resultados.
+static var _fade_shader: Shader
+
 var running: bool = false
 var started: bool = false
 
@@ -42,9 +45,10 @@ func _init() -> void:
 	custom_minimum_size.x = WIDTH
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = FADE_SHADER
-	_material.shader = shader
+	if _fade_shader == null:
+		_fade_shader = Shader.new()
+		_fade_shader.code = FADE_SHADER
+	_material.shader = _fade_shader
 	_material.set_shader_parameter("fade", FADE)
 	_mover = Node2D.new()
 	_mover.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -67,6 +71,14 @@ func start() -> void:
 	_mover.show()
 	_place()
 	set_process(true)
+
+
+## Parado e opaco no começo: o preparo desenha a coluna uma vez, atrás do painel.
+func preview(height: float) -> void:
+	size = Vector2(WIDTH, height)
+	start()
+	set_process(false)
+	_mover.modulate.a = 1.0
 
 
 ## Vai direto ao agradecimento.

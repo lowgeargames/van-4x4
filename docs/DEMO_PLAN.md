@@ -324,6 +324,10 @@ Diagnóstico interativo do repetidor; painel de manutenção com sinalização l
 
 Profiling; sombras, vegetação, terreno, água e partículas; presets gráficos; carregamento; memória; custo da telemetria; telemetria desligada por padrão na versão final; benchmarks em hardware modesto.
 
+- **WP-13.0 (auditoria) e WP-13.1 (Acer):** concluídos. Gargalo predominante: GPU. Cache de shaders fica ligado.
+- **WP-13.2 (travadas e carga):** implementado em 08/12, aguarda playtest e medição no Acer. [Handoff](DEMO_STATUS.md#handoff-do-wp-132).
+- **WP-13.3 (vegetação/LOD, sombras, escala, terreno e presets):** planejado no relatório do WP-13.2, não iniciado.
+
 ### WP-14 — Release final · P0
 
 Auditoria, pendências de licenciamento (Pixabay), regressão completa, documentação, exportação Windows e Linux, validação da versão final.

@@ -11,6 +11,10 @@ const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const LoadingView = preload("res://scripts/ui/loading_view.gd")
 const FIRST_DRAW_TIMEOUT_MS: int = 12000
 const EMITTER_TIMEOUT_MS: int = 6000
+## Vida das partículas durante o preparo: uns poucos quadros desenhados já compilam tudo, e esperar
+## a vida real do emissor mais longo custava uns 3 s em cada carga e reinício. Não pode ser muito
+## curta: um quadro longo conta até 0,13 s e o ciclo acabaria sem ter sido desenhado.
+const WARMUP_LIFETIME: float = 0.5
 
 @export var van_path: NodePath = NodePath("../VanPrototype")
 @export var particle_paths: Array[NodePath] = []
@@ -121,7 +125,7 @@ func _collect_emitters() -> void:
 	for node: Node in get_tree().get_nodes_in_group(Kit.WARMUP_GROUP):
 		if not get_parent().is_ancestor_of(node):
 			continue
-		if node is MeshInstance3D:
+		if node is MeshInstance3D or node is CPUParticles3D:
 			_preview_sources.append(node)
 		else:
 			_add_emitter(node)
@@ -163,7 +167,7 @@ func _start_emitters() -> void:
 		_originals[emitter] = {
 			"transform": emitter.transform, "ratio": emitter.amount_ratio,
 			"one_shot": emitter.one_shot, "emitting": emitter.emitting,
-			"visible": emitter.visible, "callback": callback,
+			"visible": emitter.visible, "callback": callback, "lifetime": emitter.lifetime,
 		}
 		_pending[emitter] = str(emitter.get_path())
 		# A Godot encerra o ciclo depois de emitir finished. Só rearme após a notificação.
@@ -183,6 +187,7 @@ func _start_emitters() -> void:
 		emitter.visible = true
 		emitter.amount_ratio = 1.0
 		emitter.one_shot = true
+		emitter.lifetime = minf(emitter.lifetime, WARMUP_LIFETIME)
 		emitter.emitting = true
 		emitter.restart(true)
 	_draw_tree_meshes(camera)
@@ -202,6 +207,9 @@ func _draw_tree_meshes(camera: Camera3D) -> void:
 		var offset: float = (i - (_tree_meshes.size() - 1) * 0.5) * 1.5
 		preview.global_position = origin + camera.global_basis.x * offset - preview.mesh.get_aabb().get_center()
 	for source in _preview_sources:
+		if source is CPUParticles3D:
+			_draw_cpu_particles(source as CPUParticles3D, origin)
+			continue
 		var preview: GeometryInstance3D
 		if source is Label3D:
 			preview = source.duplicate() as Label3D
@@ -221,6 +229,17 @@ func _draw_tree_meshes(camera: Camera3D) -> void:
 		var turn: Basis = camera.global_basis if source is Label3D else Basis.IDENTITY
 		preview.global_transform = Transform3D(turn.scaled(Vector3.ONE * shrink), origin - turn * box.get_center() * shrink)
 	RenderingServer.frame_post_draw.connect(_on_tree_meshes_drawn, CONNECT_ONE_SHOT)
+
+
+## Partículas de CPU têm variante gráfica própria. Desenha uma cópia já cheia: o emissor original
+## não é tocado e continua desligado.
+func _draw_cpu_particles(source: CPUParticles3D, origin: Vector3) -> void:
+	var copy := source.duplicate() as CPUParticles3D
+	copy.visibility_range_end = 0.0
+	copy.preprocess = copy.lifetime
+	_tree_preview.add_child(copy)
+	copy.global_position = origin
+	copy.emitting = true
 
 
 func _on_tree_meshes_drawn() -> void:
@@ -287,9 +306,9 @@ func _restore() -> void:
 		var state: Dictionary = _originals[emitter]
 		if emitter.finished.is_connected(state.callback):
 			emitter.finished.disconnect(state.callback)
-		# No fallback, descarta a emissão ainda ativa antes de liberar a tela.
-		if _pending.has(emitter):
-			emitter.restart(true)
+		# Descarta o que sobrou da emissão do preparo antes de liberar a tela.
+		emitter.restart(true)
+		emitter.lifetime = state.lifetime
 		emitter.transform = state.transform
 		emitter.amount_ratio = state.ratio
 		emitter.one_shot = state.one_shot

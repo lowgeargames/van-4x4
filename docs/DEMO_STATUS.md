@@ -69,6 +69,7 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-10.2 (polimento final das recompensas: topo central a 11% da altura, só número, multiplicador, estrelas e uma onomatopeia; chamas e raios novos; correção de três avisos da Godot) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.2](#handoff-do-wp-102)
 - **06/12/2026 · Claude Code local · WP-10.1 (ajuste fino do drift e recomposição da recompensa visual: freio de mão que preserva o embalo, seis níveis graduais, composição no topo central) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.1](#handoff-do-wp-101)
 - **06/12/2026 · Claude Code local · WP-10 (gameplay, controles e recompensas: legenda de controles, drift, níveis de recompensa, estrelas, resultados e telemetria) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10](#handoff-do-wp-10)
+- **08/12/2026 · Claude Code local · WP-13.2 (travadas da fumaça do gerador e dos créditos eliminadas, carga e reinício ~3 s mais curtos) implementado e medido na Godot 4.7.2, só no PC com RX 9070 XT. Aguarda playtest e medição no Acer; sem commit.** [Handoff do WP-13.2](#handoff-do-wp-132)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -2694,3 +2695,29 @@ Aprovado no playtest de 07/12; ver a correção da entrega do gerador.
 ### Próximo passo
 
 Playtest da entrega pelo responsável. Depois, WP-13, ainda não iniciado.
+
+## Handoff do WP-13.2
+
+08/12/2026 · Claude Code local · Godot 4.7.2 · base `429646b` · sem commit. Playtest humano dos pacotes anteriores aprovado (informado pelo responsável). Auditoria (WP-13.0) e medição no Acer (WP-13.1) feitas fora do repositório.
+
+- **Fumaça do gerador:** `CPUParticles3D` ficava fora do preparo gráfico; agora o preparo desenha uma cópia (`visual_warmup.gd`, `serra_repeater.gd`). 1ª emissão de 210–315 ms para 2–3 ms.
+- **Créditos:** um `Shader` novo era compilado a cada relatório; agora é um só e é preparado atrás da tela de carregamento (`ui/ending_credits.gd`, `ui/ui_prewarm.gd`). De 93–156 ms para nenhum pico.
+- **Carga:** o preparo esperava a vida real das partículas; no preparo ela é de 0,5 s. 1ª carga 20,0–20,8 → 16,7–16,9 s; reinício 11,8–12,3 → 8,7–9,0 s. Cache de shaders mantido ligado.
+- **Testes (08/12, Claude, cópia isolada):** `smoke_test`, `intro_test`, `plantao_test`, `ui_test` e `musica_test` com 0 falhas em `--headless`; com janela, `plantao_test` 128/128 e `smoke_test` 118/118 numa cópia que espera o preparo. Percurso de jogo sem travadas novas; capturas antes/depois iguais.
+- **Não testado:** Acer com a versão nova, controle físico, Linux, playtest humano.
+- **Relatório, plano do WP-13.3 e kit do Acer:** `..\van-4x4-auditoria\wp13_2\` (`RELATORIO_WP13_2.md`, `acer_wp13_2\`).
+
+### Roteiro de teste manual
+
+1. Abrir o jogo, Jogar: a tela de carregamento termina sem piscar nada; fumaça nenhuma na apresentação nem no gerador atolado.
+2. Levar o gerador ao repetidor: a cinematográfica roda sem engasgo e a fumaça aparece quando o motor liga.
+3. Concluir a campanha: os créditos surgem sem tranco; pular e rever funcionam.
+4. Jogar novamente e Menu principal: carregam normalmente; poeira, água e destroços como antes.
+
+### Commit sugerido
+
+`perf(load): warm up generator smoke and credits shader, shorten particle warmup` — os quatro scripts de `game/scripts/` e os dois documentos.
+
+### Próximo passo
+
+Medir no Acer e fazer o roteiro. Depois, WP-13.3 (vegetação/LOD, presets, sombras), ainda não iniciado.
