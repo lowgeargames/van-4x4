@@ -303,11 +303,22 @@ Diagnóstico interativo do repetidor; painel de manutenção com sinalização l
 
 - Redefinido pelo responsável. Captação muito ampliada, com estação de manutenção; o módulo é instalado numa cena curta e pulável; a pressurização ganha câmera própria e medidor; e o plantão termina com a cinematográfica "A Serra volta a funcionar" antes do relatório.
 - Atualizado só o plano da captação na sequência do repetidor. A mecânica da pressão não mudou.
-- **Estado:** implementado e testado por automação; aguarda playtest humano. [Handoff](DEMO_STATUS.md#handoff-do-wp-12d).
+- **Estado:** aprovado no playtest de 07/12/2026 e commitado (`9d21b21`). [Handoff](DEMO_STATUS.md#handoff-do-wp-12d).
 
-### WP-12E — Encerramento, música e dicas · P0
+### WP-12E — Trilha, resultados, créditos e dicas · P0 · 07/12
 
-Apresentação final e tela de encerramento; trilha instrumental de rock vintage com licença adequada, volume de música independente e pop-ups suaves reutilizáveis para dicas e instruções.
+- Redefinido pelo responsável, com dez faixas fornecidas. Música no menu (Take the Lead), abertura com Texas Techno, rádio embaralhada de oito faixas que abaixa em quebra-cabeças e cenas, encerramento com saxofone; volume de música próprio (padrão 50%); natureza a 15%; aviso de faixa "LG FM"; relatório final redesenhado com créditos ao lado; dicas curtas de condução.
+- **Estado:** músicas e playlist aprovadas no playtest de 07/12; o restante foi ajustado no WP-12E.1. [Handoff](DEMO_STATUS.md#handoff-do-wp-12e).
+
+### WP-12E.1 — Polimento do menu, da rádio e do encerramento · P0 · 07/12
+
+- Quatro correções do playtest: aproximação do menu sem saltos, notificação LG FM redesenhada, água e bombas recolhidas atrás do relatório e retirada do medidor de pressão duplicado.
+- **Estado:** aprovado no playtest de 07/12. [Handoff](DEMO_STATUS.md#handoff-do-wp-12e1).
+
+### WP-12E.2 — Apresentação final e créditos · P0 · 07/12
+
+- Estatísticas reveladas aos poucos (12 a 18 s, com atalho para mostrar tudo) e créditos sem painel, soltos sobre o fundo.
+- **Estado:** aprovado no playtest de 07/12. [Handoff](DEMO_STATUS.md#handoff-do-wp-12e2).
 
 ### WP-13 — Otimização e escalabilidade gráfica · P0
 

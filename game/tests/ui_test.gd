@@ -196,7 +196,7 @@ func _sample(kind: String) -> Dictionary:
 	if kind == "algumas":
 		data.merge({"jumps": 2, "longest_jump": 14.0, "points": 640, "trees_broken": 3, "max_speed": 88.0, "best_sequence_points": 420, "best_sequence_feats": 2, "best_combo": 2}, true)
 	elif kind == "muitas":
-		data.merge({"jumps": 37, "longest_jump": 110.6, "longest_air_time": 6.8, "best_combo": 11, "points": 128450, "trees_broken": 143, "max_speed": 188.0,
+		data.merge({"total_points": 128450, "jumps": 37, "longest_jump": 110.6, "longest_air_time": 6.8, "best_combo": 11, "points": 128450, "trees_broken": 143, "max_speed": 188.0,
 			"roll_rotations": 14, "pitch_rotations": 6, "spin_rotations": 9, "rotations": 29, "water_entries": 7, "water_time": 94.0, "mud_time": 21.0,
 			"turbo_time": 163.0, "recoveries": 5, "rollovers": 6, "brutal_landings": 12, "props_hit": 3, "best_sequence_points": 18420, "best_sequence_feats": 11}, true)
 	return data
@@ -249,17 +249,20 @@ func _check_results() -> void:
 	_check(results.get_remarks() == ["Nenhum arranhão. Quase suspeito."], "comentário da partida tranquila")
 	results.present(_sample("algumas"))
 	results.show_all()
-	_check(results.get_card_keys() == ["trees_broken", "longest_jump", "jumps", "best_combo", "max_speed"], "só o que aconteceu: %s" % str(results.get_card_keys()))
+	_check(results.get_card_keys() == ["max_speed", "jumps", "longest_jump", "best_combo", "points", "trees_broken"], "só o que aconteceu: %s" % str(results.get_card_keys()))
 	_check(results.get_value_text("best_sequence_points") == "+420" and results.get_remarks().is_empty(), "destaque sem comentário forçado")
 	var many: Dictionary = _sample("muitas")
 	results.present(many)
-	_check(not results.is_revealed() and results._restart.disabled and results.get_value_text("points") == "0", "contagem começa do zero, botões desligados")
-	await _wait(1.5)
-	var partial: String = results.get_value_text("points")
+	_check(not results.is_revealed() and results._restart.disabled and results.get_value_text("total_points") == "0", "contagem começa do zero, botões desligados")
+	await _wait(2.8)
+	var partial: String = results.get_value_text("total_points")
 	_check(partial != "0" and partial != "128.450" and not results.is_revealed(), "número subindo (%s)" % partial)
-	await _wait(6.0)
+	await _wait(7.0)
+	_check(not results.is_revealed() and results.get_value_text("points") != "128.450", "aos 10 s as estatísticas ainda estão entrando")
+	_check(results.credits.running, "e os créditos já sobem")
+	await _wait(8.5)
 	_check(results.is_revealed() and results.get_value_text("points") == "128.450" and results.get_value_text("best_sequence_points") == "+18.420", "valores finais com milhar")
-	_check(results.get_card_keys().size() == Results.MAX_CARDS and results.get_remarks().size() == 2, "muitas façanhas: %d cartões, %d comentários" % [results.get_card_keys().size(), results.get_remarks().size()])
+	_check(results.get_card_keys().size() == 17 and results.get_remarks().size() == 2, "muitas façanhas: %d estatísticas, %d comentários" % [results.get_card_keys().size(), results.get_remarks().size()])
 	_check(not results._restart.disabled and results._restart.has_focus() and asked.is_empty(), "fim natural: foco em Jogar novamente")
 	# Pular com cada tipo de botão não aciona o menu.
 	for skip: String in ["espaço", "enter", "A"]:
@@ -321,7 +324,7 @@ func _check_navigation() -> void:
 		await _tap_pad(JOY_BUTTON_DPAD_LEFT)
 		await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
 		_check(is_equal_approx(slider.value, before), "direcional ajusta o volume")
-		for i in 4:
+		for i in 5:
 			await _tap_pad(JOY_BUTTON_DPAD_DOWN)
 		_check(_focused() == "Voltar", "direcional chega a Voltar")
 	await _tap_key(KEY_ESCAPE)
@@ -379,6 +382,13 @@ func _check_session_wiring() -> void:
 		await _frames(3)
 	# A captação tem um segundo passo (pressurizar a linha).
 	scene.get_node("Plantao").points.captacao.finish()
+	var finale: Node = scene.get_node("Plantao").finale
+	for i in 600:
+		if finale.playing:
+			break
+		await physics_frame
+	await _wait(0.8)
+	finale.skip()
 	var results: Node = scene.get_node("SessionResults")
 	for i in 900:
 		if results.visible:

@@ -1,5 +1,5 @@
 extends RefCounted
-## Volumes do jogador (geral, veículo, efeitos e ambiente): aplicação aos barramentos, persistência
+## Volumes do jogador (geral, música, veículo, efeitos e ambiente): aplicação aos barramentos, persistência
 ## mínima em user://settings.cfg e as linhas de controle usadas no menu e na pausa.
 ## Não é Autoload: quem abre o jogo (menu ou pausa) chama load_and_apply().
 
@@ -13,6 +13,7 @@ const SILENT_DB: float = -80.0
 ## Chave no arquivo, barramento e rótulo de cada controle.
 const CHANNELS: Array = [
 	{"key": "master", "bus": &"Master", "label": "Volume geral"},
+	{"key": "music", "bus": &"Music", "label": "Música", "default": 0.5},
 	{"key": "vehicle", "bus": &"Vehicle", "label": "Veículo"},
 	{"key": "effects", "bus": &"SFX", "label": "Efeitos"},
 	{"key": "ambient", "bus": &"Ambient", "label": "Ambiente"},
@@ -30,10 +31,11 @@ static func load_and_apply() -> void:
 		var config := ConfigFile.new()
 		var error: Error = config.load(SETTINGS_PATH)
 		for channel in CHANNELS:
-			var value: Variant = DEFAULT_VOLUME
+			var fallback: float = channel.get("default", DEFAULT_VOLUME)
+			var value: Variant = fallback
 			if error == OK:
-				value = config.get_value(SECTION, channel.key, DEFAULT_VOLUME)
-			_volumes[channel.key] = _sanitize(value)
+				value = config.get_value(SECTION, channel.key, fallback)
+			_volumes[channel.key] = _sanitize(value, fallback)
 	for channel in CHANNELS:
 		_apply(channel.bus, _volumes[channel.key])
 
@@ -108,12 +110,12 @@ static func _percent_text(value: float) -> String:
 	return "%d%%" % roundi(value * 100.0)
 
 
-static func _sanitize(value: Variant) -> float:
+static func _sanitize(value: Variant, fallback: float) -> float:
 	if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
-		return DEFAULT_VOLUME
+		return fallback
 	var number: float = float(value)
 	if is_nan(number) or is_inf(number):
-		return DEFAULT_VOLUME
+		return fallback
 	return clampf(number, 0.0, 1.0)
 
 
@@ -122,3 +124,5 @@ static func _apply(bus_name: StringName, linear: float) -> void:
 	if index < 0:
 		return
 	AudioServer.set_bus_volume_db(index, SILENT_DB if linear <= 0.001 else linear_to_db(linear))
+	# Em zero, nada vaza (nem o mais alto dos sons).
+	AudioServer.set_bus_mute(index, linear <= 0.001)

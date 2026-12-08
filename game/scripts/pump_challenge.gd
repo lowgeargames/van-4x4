@@ -66,6 +66,8 @@ var _gush: AudioStreamPlayer
 var _splash: AudioStreamPlayer
 var _clank: AudioStreamPlayer
 var _flow: float = 0.0
+## O encerramento abaixa o zumbido e a água (0 = normal).
+var hush_db: float = 0.0
 ## Peças que nunca mudam, fundidas numa malha só.
 var _fixed: Node3D
 
@@ -165,9 +167,9 @@ func _process(delta: float) -> void:
 	if running:
 		_draw_hose()
 	var hum: float = 0.0 if done else clampf(pressure * 1.4, 0.0, 1.0)
-	AudioKit.drive(_motor, hum if running or pressure > 0.1 else 0.0, -6.0, 0.7 + pressure * 0.75)
+	AudioKit.drive(_motor, hum if running or pressure > 0.1 else 0.0, -6.0 + hush_db, 0.7 + pressure * 0.75)
 	_flow = move_toward(_flow, 1.0 if done else 0.0, delta * 0.8)
-	AudioKit.drive(_gush, _flow if _near() else 0.0, -9.0, 0.8)
+	AudioKit.drive(_gush, _flow if _near() else 0.0, -9.0 + hush_db, 0.8)
 
 
 func _burst() -> void:

@@ -329,7 +329,7 @@ func _check_game() -> void:
 	audio_button.pressed.emit()
 	await _wait(0.3)
 	_check("confirm" in ui.played, "som de confirmação")
-	_check(current_scene.find_children("*", "HSlider", true, false).size() == 4, "quatro volumes no painel")
+	_check(current_scene.find_children("*", "HSlider", true, false).size() == 5, "cinco volumes no painel")
 	var back: Array = current_scene.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Voltar" and b.is_visible_in_tree())
 	(back[0] as Button).pressed.emit()
 	_check(ui.played[-1] == "back", "som de voltar")

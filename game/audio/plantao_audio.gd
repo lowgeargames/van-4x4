@@ -9,6 +9,9 @@ const SessionController = preload("res://scripts/session_controller.gd")
 
 ## Atraso até a bomba arrancar: o encerramento mostra primeiro o manômetro.
 const PUMP_DELAY: float = 2.1
+## Quanto a água, as bombas e o ambiente recuam atrás do relatório (uns 2,5% do nível) e em quanto tempo.
+const HUSH_DB: float = -32.0
+const HUSH_TIME: float = 1.2
 
 @export_range(-30.0, 6.0) var volume_db: float = -4.0
 
@@ -20,6 +23,7 @@ var played: Array[String] = []
 
 var _pump: AudioStreamPlayer
 var _pump_left: float = -1.0
+var _hush_db: float = 0.0
 
 
 func _ready() -> void:
@@ -54,3 +58,15 @@ func _process(delta: float) -> void:
 			Kit.shot(_pump, volume_db + 1.0)
 			if ambience != null:
 				ambience.set_place_sound("Captacao", "ambience/intake_ok.wav")
+	# Acabada a cena final, o relatório é do saxofone. Cena nova (outra partida ou menu) já nasce normal.
+	if _hush_db > HUSH_DB and controller.state >= SessionController.State.FINISHED and not mission.finale.pending:
+		_hush(move_toward(_hush_db, HUSH_DB, -HUSH_DB / HUSH_TIME * delta))
+
+
+func _hush(db: float) -> void:
+	_pump.volume_db += db - _hush_db
+	_hush_db = db
+	mission.pump.hush_db = db
+	mission.intake.hush(db)
+	if ambience != null:
+		ambience.hush(db)

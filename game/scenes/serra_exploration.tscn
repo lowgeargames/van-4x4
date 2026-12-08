@@ -80,7 +80,6 @@ far = 1700.0
 [node name="DrivingHUD" parent="." unique_id=406397883 instance=ExtResource("4")]
 
 [node name="StuntRewards" parent="." unique_id=647716968 instance=ExtResource("5")]
-show_session_total = false
 
 [node name="Playground" type="Node3D" parent="." unique_id=663289140]
 script = ExtResource("13")

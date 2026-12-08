@@ -11,6 +11,8 @@ const SITES := {
 	"PatioIndustrial": {"sound": "ambience/yard.wav", "db": -6.0},
 	"Captacao": {"sound": "ambience/intake_ok.wav", "db": -5.0},
 }
+## Campo e pássaros bem ao fundo (WP-12E): quem dá o clima é a rádio; sem ela, não fica mudo.
+const NATURE_LEVEL: float = 0.15
 const CELL: float = 24.0
 const STEP: float = 0.2
 
@@ -26,6 +28,7 @@ var world: Node3D
 var listener: Node3D
 ## Quanto de mata há em volta (0 a 1), para diagnóstico.
 var forest: float = 0.0
+var _hush_db: float = 0.0
 
 var _beds: Dictionary = {}
 var _places: Dictionary = {}
@@ -73,6 +76,13 @@ func set_place_enabled(site: String, enabled: bool) -> void:
 	var node: AudioStreamPlayer3D = _places.get(site)
 	if node != null:
 		node.volume_db = float(SITES[site].db) if enabled else Kit.SILENT_DB
+
+
+## Recua tudo (camas, lugares e margem) em "db" abaixo do normal.
+func hush(db: float) -> void:
+	for node: AudioStreamPlayer3D in _places.values() + [_shore]:
+		node.volume_db += db - _hush_db
+	_hush_db = db
 
 
 func get_place_sound(site: String) -> String:
@@ -137,10 +147,10 @@ func _process(delta: float) -> void:
 	# Depressa, o vento da van e o motor tomam conta: o ambiente recua um pouco.
 	var body := listener as RigidBody3D
 	var calm: float = 1.0 - 0.45 * smoothstep(8.0, 28.0, body.linear_velocity.length() if body != null else 0.0)
-	Kit.drive(_beds.countryside, _fade * calm * (1.0 - 0.35 * high), bed_db)
-	Kit.drive(_beds.birds, _fade * calm * (0.35 + 0.65 * forest), birds_db)
-	Kit.drive(_beds.breeze, _fade * (0.3 + 0.7 * high), wind_db)
-	Kit.drive(_beds.leaves, _fade * calm * forest, leaves_db)
+	Kit.drive(_beds.countryside, _fade * calm * (1.0 - 0.35 * high) * NATURE_LEVEL, bed_db + _hush_db)
+	Kit.drive(_beds.birds, _fade * calm * (0.35 + 0.65 * forest) * NATURE_LEVEL, birds_db + _hush_db)
+	Kit.drive(_beds.breeze, _fade * (0.3 + 0.7 * high), wind_db + _hush_db)
+	Kit.drive(_beds.leaves, _fade * calm * forest, leaves_db + _hush_db)
 	_move_shore(Vector2(at.x, at.z))
 
 

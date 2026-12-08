@@ -502,6 +502,11 @@ func _choose_message(drift_only: bool) -> String:
 	return options[index]
 
 
+## Há uma recompensa na tela (a rádio espera para anunciar a faixa).
+func is_showing() -> bool:
+	return _panel.visible
+
+
 func _hide_panel() -> void:
 	_stop_animation()
 	_mode = "hidden"

@@ -30,6 +30,8 @@ const Trailer = preload("res://scripts/tow/trailer.gd")
 const Sequence = preload("res://scripts/repeater_sequence.gd")
 const RepeaterSite = preload("res://scripts/serra_repeater_site.gd")
 const Swamp = preload("res://scripts/serra_swamp.gd")
+const Music = preload("res://audio/music_director.gd")
+const Tips = preload("res://scripts/driving_tips.gd")
 
 ## Ordem do atendimento; a ordem do grupo de marcadores não importa.
 const ORDER: Array[String] = ["gerador", "energia", "patio", "captacao"]
@@ -48,13 +50,11 @@ const SLACK_HINT_TIME: float = 3.0
 const ENGAGE_DELAY: float = 1.1
 ## Comandando sem sair do lugar por este tempo: lembrar de como se soltar.
 const STUCK_HINT_TIME: float = 4.0
-## Entrega do gerador: folga lateral e ao longo da vaga, velocidade, alinhamento (cosseno) e o tempo
-## assentado antes do encaixe, que o leva os últimos centímetros.
-const INSTALL_ACROSS: float = 1.9
-const INSTALL_ALONG: float = 3.0
-const INSTALL_SPEED: float = 1.2
-const INSTALL_FACING: float = 0.64
-const INSTALL_HOLD: float = 0.5
+## Entrega do gerador: basta o centro dele na vaga pintada (com esta folga), de pé e devagar, em
+## qualquer rumo; o encaixe o leva ao lugar e o endireita.
+const INSTALL_MARGIN: float = 0.7
+const INSTALL_SPEED: float = 3.5
+const INSTALL_HOLD: float = 0.25
 const SEAT_TIME: float = 0.9
 ## Distância do quadro (ou do gerador) em que dá para conectar a alimentação.
 const CONNECT_REACH: float = 9.0
@@ -119,8 +119,13 @@ var _stuck: float = 0.0
 var _stuck_from := Vector3.ZERO
 var _towed: Load
 var _settle: float = 0.0
+var _seat: Tween
+## Camada e máscara do gerador, guardadas enquanto o encaixe o deixa atravessável.
+var _contact := Vector2i.ZERO
 var _boggy: float = 0.0
 var _audio: Audio
+## Quanto ainda dura o recado na tela.
+var _message_left: float = 0.0
 
 @onready var _controller: SessionController = get_node_or_null(controller_path) as SessionController
 @onready var _van: VanController = get_node_or_null(van_path) as VanController
@@ -159,6 +164,13 @@ func _ready() -> void:
 	_audio.mission = self
 	_audio.controller = _controller
 	add_child(_audio)
+	var tips := Tips.new()
+	tips.name = "Dicas"
+	tips.mission = self
+	tips.van = _van
+	add_child(tips)
+	# A rádio recomeça pela abertura a cada partida.
+	Music.session(self)
 	set_physics_process(true)
 
 
@@ -391,11 +403,41 @@ func _on_objective_changed(objective: Node3D, _number: int, _total: int) -> void
 	_log("stage_start", {"stage": _current})
 
 
+## Quanto a música deve baixar agora. Calculado do estado, nunca guardado: cancelar, pular ou sair
+## de uma cena não deixa o volume preso.
+func music_duck() -> float:
+	if _controller.state >= SessionController.State.FINISHED:
+		return Music.DUCK_FINALE
+	if sequence.playing or loading.active or install.active:
+		return Music.DUCK_FILM
+	# O intervalo antes de a mangueira ligar já conta, para o volume não subir e descer entre os passos.
+	if sequence.active or pump.running or view.active or _engage_left >= 0.0:
+		return Music.DUCK_PUZZLE
+	return 1.0
+
+
+## Dirigindo, sem cena, quebra-cabeça nem recompensa na tela.
+func music_driving() -> bool:
+	var rewards: Node = get_node_or_null("../StuntRewards")
+	return (_controller.state == SessionController.State.RUNNING and not _controller.presenting
+		and music_duck() >= 1.0 and (rewards == null or not rewards.is_showing()))
+
+
+## Dica de condução: uma vez por partida e sem atropelar o recado ou a ação que estão na tela.
+func tip(id: String, text: String) -> bool:
+	if _hints.has(id) or _message_left > 0.0 or not get_prompt().is_empty():
+		return false
+	_hint(id, text)
+	return true
+
+
 func _physics_process(delta: float) -> void:
+	_message_left = maxf(0.0, _message_left - delta)
 	var playing: bool = _controller.state == SessionController.State.RUNNING
 	cable.enabled = playing
 	if generator == null:
 		_bind_generator()
+	_restore_contact()
 	if not playing or _current.is_empty():
 		return
 	_watch_zones()
@@ -630,19 +672,18 @@ func _run_delivery(delta: float) -> void:
 		_log("power_puzzle")
 
 
-# Basta o gerador parar de pé na vaga, mais ou menos no rumo das faixas, engatado ou não.
-func _watch_bay(delta: float) -> void:
+func _generator_in_bay() -> bool:
 	var offset: Vector2 = site.bay_offset(generator.global_position)
-	var inside: bool = absf(offset.x) <= INSTALL_ACROSS and absf(offset.y) <= INSTALL_ALONG
-	var ready: bool = inside
-	if inside and not generator.is_upright():
+	return (absf(offset.x) <= RepeaterSite.BAY_HALF.x + INSTALL_MARGIN
+		and absf(offset.y) <= RepeaterSite.BAY_HALF.y + INSTALL_MARGIN)
+
+
+# Basta o gerador chegar de pé e devagar à vaga, em qualquer rumo, engatado ou não.
+func _watch_bay(delta: float) -> void:
+	var ready: bool = _generator_in_bay()
+	if ready and not generator.is_upright():
 		ready = false
 		_hint("tombado", "O gerador está tombado: puxe até ele ficar de pé.")
-	elif inside:
-		var facing := Vector2(-generator.global_basis.z.x, -generator.global_basis.z.z).normalized()
-		if absf(facing.dot(RepeaterSite.BAY_FORWARD.normalized())) < INSTALL_FACING:
-			ready = false
-			_hint("torto", "Alinhe o gerador com as faixas.")
 	ready = ready and generator.linear_velocity.length() <= INSTALL_SPEED
 	if ready and _van_in_the_way():
 		ready = false
@@ -673,14 +714,27 @@ func _install_generator() -> void:
 	generator.highlight(-1)
 	generator.freeze = true
 	site.set_guide(false)
+	# Deslizando até o lugar ele não esbarra em nada: a van nunca fica presa nem é empurrada.
+	_contact = Vector2i(generator.collision_layer, generator.collision_mask)
+	generator.collision_layer = 0
+	generator.collision_mask = 0
 	var from: Transform3D = generator.global_transform
 	var to: Transform3D = site.bay_pose(from)
-	var seat: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	seat.tween_method(func(ratio: float) -> void: generator.global_transform = from.interpolate_with(to, ratio),
+	_seat = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_seat.tween_method(func(ratio: float) -> void: generator.global_transform = from.interpolate_with(to, ratio),
 		0.0, 1.0, SEAT_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	seat.tween_callback(site.play_plug)
+	_seat.tween_callback(site.play_plug)
 	_log("generator_installed", {"since_stage_s": snappedf(_controller.elapsed_time - _stage_started, 0.01)})
 	_post("Gerador posicionado. Conecte a alimentação.", HINT_TIME)
+
+
+# Já no lugar, volta a ser sólido assim que a van não estiver em cima.
+func _restore_contact() -> void:
+	if _contact == Vector2i.ZERO or _seat.is_running() or _van_in_the_way():
+		return
+	generator.collision_layer = _contact.x
+	generator.collision_mask = _contact.y
+	_contact = Vector2i.ZERO
 
 
 func _near_panel() -> bool:
@@ -704,6 +758,9 @@ func _generator_objective() -> String:
 		return "Engate o gerador" if away < 14.0 else String(STAGES.gerador.objective)
 	if installed:
 		return "Conecte a alimentação"
+	# Já na vaga (parando, ou com a van no caminho), não se pede para engatar de novo.
+	if _generator_in_bay() and generator.is_upright():
+		return "Pare o gerador na área marcada"
 	if not hooked:
 		return "Engate o gerador de novo" if away < 20.0 else "Volte para buscar o gerador"
 	if _van.global_position.distance_to(site.panel_position()) < 35.0:
@@ -732,6 +789,7 @@ func _hint(id: String, text: String) -> void:
 
 
 func _post(text: String, seconds: float) -> void:
+	_message_left = seconds
 	message_posted.emit(text, seconds)
 
 

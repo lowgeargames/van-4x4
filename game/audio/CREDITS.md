@@ -1,7 +1,40 @@
 # Créditos de áudio do Van 4x4
 
-Duas partes: a biblioteca do WP-05 (efeitos, ambiente, turbo e o motor atual) e, abaixo, o
-registro anterior do motor com gravações reais.
+Três partes: as músicas (WP-12E), a biblioteca do WP-05 (efeitos, ambiente, turbo e o motor
+atual) e, abaixo, o registro anterior do motor com gravações reais.
+
+## Músicas (WP-12E, 07/12/2026)
+
+Em `game/audio/music/`. Os MP3 foram fornecidos pelo responsável, copiados e **só renomeados**:
+nenhum foi recortado, convertido ou processado. O volume de cada faixa é ajustado durante o jogo
+(`music_director.gd`). As atribuições estão na página Créditos do menu e nos créditos finais.
+
+| Arquivo | Título | Autor / fonte | Licença | Onde toca |
+|---|---|---|---|---|
+| `take_the_lead.mp3` | Take the Lead | Kevin MacLeod, incompetech.com | CC BY 4.0 | menu |
+| `texas_techno.mp3` | Texas Techno | Jason Shaw, audionautix.com | CC BY 4.0 | abertura e rádio |
+| `cool_rock.mp3` | Cool Rock | Kevin MacLeod, incompetech.com | CC BY 4.0 | rádio |
+| `sax_rock_and_roll.mp3` | Sax, Rock, and Roll | Kevin MacLeod, incompetech.com | CC BY 4.0 | rádio |
+| `dirt_road_traveler.mp3` | Dirt Road Traveler | Jason Shaw, audionautix.com | CC BY 4.0 | rádio |
+| `skinny_leonard.mp3` | Skinny Leonard | Jason Shaw, audionautix.com | CC BY 4.0 | rádio |
+| `heading_west.mp3` | Heading West | Jason Shaw, audionautix.com | CC BY 4.0 | rádio |
+| `bustin_loose.mp3` | Bustin Loose W Lead | Jason Shaw, audionautix.com | CC BY 4.0 | rádio |
+| `nickel_rock.mp3` | Nickel Rock | Jason Shaw, audionautix.com | CC BY 4.0 | rádio |
+| `playful_saxophone_dance_beats.mp3` | Playful Saxophone Dance Beats | StockTune (gerada por IA) | domínio público, segundo a fonte | resultados e créditos |
+
+Licença CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>. Ela permite redistribuir os
+arquivos (inclusive no repositório público e no jogo), com crédito, link da licença e aviso de
+alterações. Condições conferidas em 07/12/2026 nas páginas
+<https://incompetech.com/music/royalty-free/faq.html> e
+<https://audionautix.com/creative-commons-music> (leitura por agente, não é parecer jurídico).
+
+StockTune: página da faixa
+<https://stocktune.com/free-music/playful-saxophone-dance-beats-108328-78764>, termos
+<https://stocktune.com/info/terms>. O site **recusou a leitura automatizada** das duas páginas. O
+resumo dos termos obtido por busca na web diz que o conteúdo é de domínio público, pode ser usado,
+compartilhado e adaptado (inclusive comercialmente), sem sugerir endosso, e é fornecido "como
+está", sem garantia de que o site seja autor ou dono. Não é declarada como CC0. Nada encontrado
+impede a distribuição; **conferir os termos no navegador antes da entrega** continua recomendado.
 
 ## Biblioteca do WP-05 (30/11/2026)
 
@@ -36,7 +69,7 @@ estouros de ruído sintetizados, varreduras de passa-banda e um tom com saturaç
 gravação externa**, não têm fonte a creditar nem licença de terceiros, e as sementes de ruído são
 fixas (o arquivo gerado é sempre o mesmo). Onde entram: carimbos das três estrelas do resultado
 (leve, cheio, grande), sinal de subida de nível do combo (1, 2 e 3) e fim de drift. O `star.wav` antigo
-segue na tela de resultados da sessão. Nenhum som de música foi adicionado.
+segue na tela de resultados da sessão.
 
 ### Pendência de licença: Pixabay (revisão de 30/11, WP-05.1)
 

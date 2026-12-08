@@ -59,6 +59,9 @@ func _run() -> void:
 	change_scene_to_file("res://scenes/main_menu.tscn")
 	await scene_changed
 	await _frames(10)
+	# A música do menu volta com a cena: calada antes de sair, para não sobrar no encerramento do motor.
+	preload("res://audio/ui_audio.gd").silence_all(self)
+	await create_timer(0.3).timeout
 	print("WP-10 interface: %d verificações, %d falhas." % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -370,7 +373,7 @@ func _check_results() -> void:
 	await _frames(3)
 	keys = results.get_card_keys()
 	_check(keys.has("drifts") and keys.has("longest_drift"), "com drift: cartões de drift (%s)" % str(keys))
-	_check(keys.size() <= Results.MAX_CARDS, "no máximo %d cartões (%d)" % [Results.MAX_CARDS, keys.size()])
+	_check(keys.size() == keys.filter(func(key: String) -> bool: return float(_sample(true).get(key, 0)) > 0.0).size(), "só estatísticas que aconteceram (%d)" % keys.size())
 	if keys.has("drifts"):
 		_check(results.get_value_text("drifts") == "7", "contagem de drifts correta (%s)" % results.get_value_text("drifts"))
 	if keys.has("longest_drift"):

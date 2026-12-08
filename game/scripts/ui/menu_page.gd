@@ -71,6 +71,15 @@ const CREDITS: Array = [
 			"Demais efeitos, motor, interface e plantão: síntese própria do projeto.",
 		],
 	},
+	{
+		"title": "Música",
+		"lines": [
+			"\"Take the Lead\", \"Cool Rock\" e \"Sax, Rock, and Roll\", por Kevin MacLeod (incompetech.com), licença CC BY 4.0 (creativecommons.org/licenses/by/4.0).",
+			"\"Texas Techno\", \"Dirt Road Traveler\", \"Skinny Leonard\", \"Heading West\", \"Bustin Loose W Lead\" e \"Nickel Rock\", por Jason Shaw (audionautix.com), licença CC BY 4.0 (creativecommons.org/licenses/by/4.0).",
+			"\"Playful Saxophone Dance Beats\", de StockTune (stocktune.com): faixa gerada por IA, declarada de domínio público pela fonte.",
+			"Arquivos sem alteração; o volume é ajustado durante o jogo.",
+		],
+	},
 ]
 
 var kind: StringName = CONTROLS

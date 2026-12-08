@@ -60,6 +60,7 @@ var _clunk: AudioStreamPlayer3D
 var _hum: AudioStreamPlayer3D
 var _start: AudioStreamPlayer3D
 var _chime: AudioStreamPlayer3D
+var _hush_db: float = 0.0
 
 
 func _ready() -> void:
@@ -153,6 +154,13 @@ func play_clunk() -> void:
 ## Pressão estabilizada: o toque de confirmação junto ao manômetro.
 func play_confirm() -> void:
 	_chime.play()
+
+
+## Recua o zumbido das bombas e os avisos em "db" abaixo do normal (o encerramento).
+func hush(db: float) -> void:
+	for player: AudioStreamPlayer3D in [_hum, _start, _chime]:
+		player.volume_db += db - _hush_db
+	_hush_db = db
 
 
 ## Liga as instalações. "silent": sem o som de partida (cena pulada).

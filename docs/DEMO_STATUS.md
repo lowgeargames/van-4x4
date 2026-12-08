@@ -45,7 +45,15 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-11A.2 (quatro ramponas nos locais marcados pelo responsável, duas de aço e duas de terra; elevações indevidas retiradas; mundo regerado) implementado e testado por automação, com a van de verdade, na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-11A.2](#handoff-do-wp-11a2)
 - **06/12/2026 · Responsável (playtest do WP-11A.2):** as quatro ramponas estão aprovadas; pedidas quatro correções de cenário (três rampas antigas e os tanques do pátio).
 - **06/12/2026 · Claude Code local · WP-11A.3 (rampas `contorno`, `patio` e `represa` retiradas; tanques do pátio e do repetidor corrigidos) implementado e testado por automação na Godot 4.7.2. Aguarda conferência visual; sem commit.** [Handoff do WP-11A.3](#handoff-do-wp-11a3)
-- **07/12/2026 · Claude Code local · WP-12D (captação reformulada, instalação do módulo, câmera da pressurização e cinematográfica final) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12D](#handoff-do-wp-12d)
+- **07/12/2026 · Claude Code local · entrega do gerador mais permissiva (vaga maior, qualquer rumo) implementada e testada por automação. Aguarda playtest; sem commit.** [Handoff](#handoff-da-correção-da-entrega-do-gerador)
+- **07/12/2026 · Responsável (playtest do WP-12E.2):** aprovado.
+- **07/12/2026 · Claude Code local · WP-12E.2 (revelação das estatísticas em ritmo de encerramento e créditos sem painel) implementado e testado por automação na Godot 4.7.2. Aguarda playtest visual; sem commit.** [Handoff do WP-12E.2](#handoff-do-wp-12e2)
+- **07/12/2026 · Responsável (playtest do WP-12E.1):** as quatro correções e a trilha sonora aprovadas.
+- **07/12/2026 · Claude Code local · WP-12E.1 (menu sem saltos, nova notificação LG FM, água recolhida no relatório e medidor de pressão duplicado retirado) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-12E.1](#handoff-do-wp-12e1)
+- **07/12/2026 · Responsável (playtest do WP-12E):** seleção musical, playlist, música do menu e do encerramento aprovadas; pedidas quatro correções.
+- **07/12/2026 · Claude Code local · WP-12E (trilha sonora, rádio LG FM, relatório final com créditos e dicas de condução) implementado e testado por automação na Godot 4.7.2.** [Handoff do WP-12E](#handoff-do-wp-12e)
+- **07/12/2026 · Responsável:** WP-12D aprovado no playtest e commitado (`9d21b21`). A campanha está completa.
+- **07/12/2026 · Claude Code local · WP-12D (captação reformulada, instalação do módulo, câmera da pressurização e cinematográfica final) implementado e testado por automação na Godot 4.7.2.** [Handoff do WP-12D](#handoff-do-wp-12d)
 - **07/12/2026 · Responsável:** WP-12C aprovado no playtest e commitado (`f6d543f`).
 - **07/12/2026 · Claude Code local · WP-12C (complexo industrial no lugar do pátio, nova área de carga com a caçamba e carregamento do módulo por ponte rolante) implementado e testado por automação na Godot 4.7.2.** [Handoff do WP-12C](#handoff-do-wp-12c)
 - **07/12/2026 · Responsável:** WP-12B aprovado no playtest e commitado (`60536e2`).
@@ -96,7 +104,11 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 | WP-12A.1 engate traseiro | Aprovado e commitado (`1998aa9`). |
 | WP-12B gerador e energia do repetidor | Aprovado e commitado (`60536e2`). |
 | WP-12C complexo industrial e carregamento | Aprovado e commitado (`f6d543f`). |
-| WP-12D captação e conclusão da campanha | **Implementado e testado por automação; aguarda playtest humano; sem commit.** |
+| WP-12D captação e conclusão da campanha | Aprovado e commitado (`9d21b21`). |
+| WP-12E trilha, resultados, créditos e dicas | Músicas aprovadas no playtest; sem commit. |
+| WP-12E.1 polimento do menu, rádio e encerramento | Aprovado no playtest; sem commit. |
+| WP-12E.2 apresentação final e créditos | Aprovado no playtest; sem commit. |
+| Correção: entrega do gerador | **Implementada e testada por automação; aguarda playtest; sem commit.** |
 
 ## WP-02: o que existe
 
@@ -2587,4 +2599,98 @@ Substituem o agrupamento do handoff anterior.
 
 ### Próximo passo
 
-Playtest do responsável. Depois, WP-12E (apresentação dos resultados, música e créditos), ainda não iniciado.
+Concluído: aprovado no playtest e commitado (`9d21b21`).
+
+## Handoff do WP-12E
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Faixas:** dez MP3 em `game/audio/music/` (54,6 MB), só renomeados. Procedência e licenças em `game/audio/CREDITS.md`.
+- **Trilha (`audio/music_director.gd`):** menu com Take the Lead em laço; cada partida abre com Texas Techno; depois, as oito da rádio embaralhadas, sem repetir na rodada nem em sequência, com transição de 2,5 s; encerramento com o saxofone em laço.
+- **Volume abaixado:** quebra-cabeças e pressurização 30%, cenas 20%, encerramento 17%, em cerca de 0,6 s. A apresentação inicial não abaixa.
+- **Opções:** controle `Música` (barramento `Music`), padrão 50%, salvo; em 0% o barramento é silenciado.
+- **Natureza:** campo e pássaros a 15% do nível anterior.
+- **Rádio:** aviso `LG FM · RÁDIO DA SERRA` no canto superior direito por 3,6 s, só dirigindo e com música audível.
+- **Relatório (`plantao_results.gd`):** pontuação, tempo, distância, melhor sequência, as quatro etapas, estatísticas em três colunas sem zeros e créditos subindo ao lado (puláveis e revisáveis).
+- **Dicas (`driving_tips.gd`):** capotagem, guincho, rampa, complexo de drift e turbo; uma vez por partida, na linha de recado do objetivo.
+- **Testes (07/12, Claude, `--headless`):** `musica_test` (novo), `plantao_test`, `audio_test` (261), `telemetria_test`, `ui_test` (60), `wp10_ui_test` (62) e `smoke_test` com 0 falhas. `smoke`, `musica`, `plantao`, `audio` e `telemetria` rodaram antes do último ajuste de layout do relatório; os dois de interface, depois.
+- **Observado nos testes:** `ui_test` não pulava a cena final do WP-12D (corrigido no teste). A verificação dos raios de nível 6 do `wp10_ui_test` falhou uma vez e passou na repetição (geometria aleatória, código não alterado). Seguem avisos de `ObjectDB` no encerramento do motor.
+- **Capturas:** `van-4x4-capturas/wp12e/` (rádio, relatório em 1080p e 720p, créditos).
+- **Não testado:** nada foi ouvido; controle físico; proporções fora de 16:9 no relatório; build; desempenho.
+- **Limitações:** o arquivo de Take the Lead termina com cerca de 3 s de silêncio, ouvidos na volta do laço; a exploração livre (F6) não tem música; o texto de uma dica não muda se o dispositivo for trocado enquanto ela está na tela.
+- **Licença pendente de conferência:** o StockTune recusou a leitura automatizada; conferir os termos no navegador (ver `CREDITS.md`).
+- **Arquivos novos (`game/`, com `.uid`/`.import`):** `audio/music/`, `audio/music_director.gd`, `scripts/driving_tips.gd`, `scripts/ui/ending_credits.gd`, `scripts/ui/radio_toast.gd`, `tests/musica_test.gd`.
+- **Alterados (`game/`):** `default_bus_layout.tres`, `audio/serra_ambience.gd`, `audio/CREDITS.md`, `audio/README.md`, `scripts/audio_settings.gd`, `main_menu.gd`, `plantao_mission.gd`, `plantao_results.gd`, `stunt_reward_ui.gd`, `ui/menu_page.gd` e os testes `audio`, `ui` e `wp10_ui`.
+
+### Roteiro de playtest
+
+1. Menu: ouça o laço, abra e feche `Áudio`; ajuste `Música` e reabra o jogo para conferir que ficou salvo.
+2. Comece uma partida: Texas Techno junto com a apresentação; pule em outra partida.
+3. Dirija por algumas faixas: transições, volume contra motor e efeitos, pássaros, aviso da rádio.
+4. Quebra-cabeça do repetidor, carregamento, instalação e pressurização: a música abaixa e volta, inclusive cancelando, pulando e pausando.
+5. Conclua: saxofone, relatório e créditos até `Obrigado por jogar!`; use o controle para rolar, pular e rever.
+6. `Jogar novamente` (Texas Techno) e `Menu principal` (Take the Lead).
+7. Veja as dicas: capotar, chegar ao gerador, apontar para uma rampa, entrar no drift.
+
+### Commits sugeridos
+
+1. `feat(audio): add the soundtrack files and their attribution` — `game/audio/music/`, `game/audio/CREDITS.md`.
+2. `feat(game): add music director, ducking, results, credits and driving tips` — o resto de `game/`.
+3. `docs: record WP-12E` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.
+
+### Próximo passo
+
+Concluído o playtest: ver o WP-12E.1.
+
+## Handoff do WP-12E.1
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Menu:** os quadros saem regulares (180 Hz, nenhum atraso, com e sem música) e o código do movimento não mudou no WP-12E. A irregularidade medida é o arredondamento de `Control` ao pixel: a foto ficava parada 29 quadros e saltava no 30º. Agora é um `Sprite2D` com o mesmo enquadramento e movimento, uniforme em todos os quadros. Se ainda parecer travado, conferir o V-Sync (está desligado nas preferências salvas desta máquina).
+- **LG FM (`ui/radio_toast.gd`):** mancha rasgada, quatro barras dançantes, `LG FM` e o título em Shrikhand, traço âmbar e risco vinho; título longo encolhe. Duração e regras de exibição iguais.
+- **Encerramento:** terminada a cena final, água da pressurização, bombas e ambiente recuam 32 dB (cerca de 2,5%) em 1,2 s. Outra partida ou o menu começam no volume normal.
+- **Pressão:** painel lateral e `ui/pressure_meter.gd` removidos. Mecânica, manômetro, indicador W / RT e sons iguais.
+- **Testes (07/12, Claude):** `musica_test` (com a água no encerramento e a volta ao normal), `plantao_test`, `ui_test` (60) e `audio_test` (261) com 0 falhas, em `--headless`; seguem os avisos de `ObjectDB` no encerramento do motor. Com janela, fora do repositório: ritmo de quadros e passos do menu, notificação em 1080p e 720p, pressurização em duas paradas e níveis da água (-9 → -41 dB).
+- **Capturas:** `van-4x4-capturas/wp12e1/`.
+- **Não testado:** nada foi ouvido; a fluidez do menu foi medida, não vista por uma pessoa; controle físico; proporções fora de 16:9; build; desempenho.
+
+### Próximo passo
+
+Aprovado no playtest de 07/12; ver o WP-12E.2.
+
+## Handoff do WP-12E.2
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Ritmo (`plantao_results.gd`, constantes no topo):** título e subtítulo; pontuação final contando de 1,5 a 3,9 s; tempo, distância e melhor sequência de 4 a 6 s; as quatro etapas de 6 a 8 s; estatísticas uma a uma a partir de 8 s. Com as 33 categorias, tudo aparece em 17,5 s (medido); com menos categorias, antes. Os créditos sobem desde 1,2 s. Qualquer tecla, clique ou botão mostra tudo e é consumido: os botões só aceitam entrada depois de soltar.
+- **Créditos (`ui/ending_credits.gd`):** sem painel. Texto solto à direita sobre um degradê escuro, surgindo e sumindo nas bordas, com traços âmbar e as faixas da LG-01. Mesmo conteúdo e atribuições. 46 px/s, sem arredondamento ao pixel.
+- Lado esquerdo, botões, valores, música e ambiente sem mudança.
+- **Testes (07/12, Claude):** `ui_test` (62), `musica_test` e `wp10_ui_test` (62) com 0 falhas, em `--headless`. Com janela, fora do repositório, relatório aberto direto: revelação em vários instantes e créditos em 1080p e 720p, sem corte.
+- **Captura:** `van-4x4-capturas/wp12e2/resultados-creditos.png`.
+- **Não testado:** nada foi ouvido; controle físico; proporções fora de 16:9; build; desempenho. Aprovação visual pendente.
+- `game/scenes/serra_exploration.tscn` aparece modificado por uma regravação do editor (saiu o valor padrão `show_session_total = false`), não por este trabalho.
+
+### Próximo passo
+
+Aprovado no playtest de 07/12; ver a correção da entrega do gerador.
+
+## Handoff da correção da entrega do gerador
+
+07/12/2026 · Claude Code local · Godot 4.7.2 · sem commit.
+
+- **Causa:** a detecção (centro em 3,8 × 6,0 m) era bem menor que a vaga pintada (5,8 × 10,4 m), exigia o gerador a até 50° do rumo das faixas e quase parado, e a dica de alinhar aparecia só uma vez.
+- **Agora:** vaga de 6,8 × 12,2 m; basta o centro do gerador nela (com 0,7 m de folga), de pé, a até 3,5 m/s, em qualquer rumo, engatado ou solto. O encaixe automático de sempre solta o cabo, leva-o ao mesmo ponto de antes e o endireita; enquanto desliza ele não colide. Só espera se a van estiver sobre o ponto definitivo.
+- Física, cabo, puzzle, cenas e demais etapas sem mudança.
+- **Teste (07/12, Claude):** roteiro temporário fora do repositório, com janela, posicionamentos controlados, 18 verificações sem falhas: alinhado, de costas, de lado, diagonal, solto e atravessado perto da ponta, rebocado, fora da área, tombado, antes do resgate, van no ponto e abertura do puzzle. Área ampliada sem colisão com prédios ou equipamentos. A suíte não foi rodada.
+- **Não testado:** condução humana até a vaga e controle físico.
+
+### Commits sugeridos (WP-12E a esta correção)
+
+1. `feat(audio): add the soundtrack files and their attribution` — `game/audio/music/`, `game/audio/CREDITS.md`.
+2. `fix(campaign): remove the duplicate pressure meter` — `game/scripts/pressure_view.gd` e a exclusão de `game/scripts/ui/pressure_meter.gd` (com `.uid`).
+3. `feat(game): add soundtrack, results and credits; ease generator delivery` — o resto de `game/` (`plantao_mission.gd` mistura a trilha e a entrega, por isso vão juntas).
+4. `docs: record WP-12E to the generator delivery fix` — `docs/DEMO_PLAN.md` e `docs/DEMO_STATUS.md`.
+
+### Próximo passo
+
+Playtest da entrega pelo responsável. Depois, WP-13, ainda não iniciado.

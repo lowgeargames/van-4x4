@@ -12,6 +12,7 @@ const AudioSettings = preload("res://scripts/audio_settings.gd")
 const DisplaySettings = preload("res://scripts/display_settings.gd")
 const AudioKit = preload("res://audio/audio_kit.gd")
 const UiAudio = preload("res://audio/ui_audio.gd")
+const Music = preload("res://audio/music_director.gd")
 
 const BACKDROP: Texture2D = preload("res://assets/ui/menu/serra_van.webp")
 const STUDIO_LOGO: Texture2D = preload("res://assets/ui/brand/low_gear_games.png")
@@ -31,7 +32,9 @@ var _pages: Dictionary = {}
 var _page: Control
 var _openers: Dictionary = {}
 var _play_button: Button
-var _backdrop: TextureRect
+## Foto e aproximação em Node2D: a Godot arredonda Controls ao pixel, e o zoom lento andava aos saltos.
+var _backdrop: Node2D
+var _photo: Sprite2D
 var _page_shade: Control
 var _transition: Tween
 var _starting: bool = false
@@ -42,6 +45,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	DisplaySettings.start(get_tree())
 	AudioSettings.load_and_apply()
+	Music.menu()
 	theme = ArcadeUi.build_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_to_group(InputDevice.CURSOR_GROUP)
@@ -72,14 +76,18 @@ func _build_ambience() -> void:
 
 
 func _build_backdrop() -> void:
-	_backdrop = TextureRect.new()
-	_backdrop.texture = BACKDROP
-	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
-	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Mipmaps: a foto não cintila reduzida durante a aproximação.
-	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_backdrop = Node2D.new()
+	# Movido pelo tween a cada quadro, não pela física: interpolar só atrasaria o passo.
+	_backdrop.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_backdrop)
+	_photo = Sprite2D.new()
+	_photo.texture = BACKDROP
+	_photo.centered = false
+	# O nó de fora fica sobre a van: a aproximação parte dela.
+	_photo.offset = -BACKDROP.get_size() * VAN_IN_PHOTO
+	# Mipmaps: a foto não cintila reduzida durante a aproximação.
+	_photo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_backdrop.add_child(_photo)
 	resized.connect(_frame_backdrop)
 	_frame_backdrop()
 	var drift := create_tween().set_loops()
@@ -104,11 +112,11 @@ func _build_backdrop() -> void:
 func _frame_backdrop() -> void:
 	var art: Vector2 = BACKDROP.get_size()
 	var fill: float = maxf(size.x / art.x, size.y / art.y)
-	_backdrop.size = art * fill
-	_backdrop.position = Vector2(
-		clampf(size.x * VAN_ON_SCREEN - _backdrop.size.x * VAN_IN_PHOTO.x, size.x - _backdrop.size.x, 0.0),
-		(size.y - _backdrop.size.y) * 0.5)
-	_backdrop.pivot_offset = _backdrop.size * VAN_IN_PHOTO
+	var covered: Vector2 = art * fill
+	var corner := Vector2(clampf(size.x * VAN_ON_SCREEN - covered.x * VAN_IN_PHOTO.x, size.x - covered.x, 0.0),
+		(size.y - covered.y) * 0.5)
+	_photo.scale = Vector2.ONE * fill
+	_backdrop.position = corner + covered * VAN_IN_PHOTO
 
 
 func _build_home() -> void:

@@ -16,7 +16,7 @@ const EARTH := Color(0.55, 0.39, 0.245)
 ## direto, rebocando, sem manobrar entre equipamentos.
 const BAY := Vector3(-4.0, 0.0, -2.0)
 const BAY_FORWARD := Vector2(0.92, 0.39)
-const BAY_HALF := Vector2(2.9, 5.2)
+const BAY_HALF := Vector2(3.4, 6.1)
 ## Quadro de entrada de força, ao norte da vaga.
 const PANEL := Vector3(-2.0, 0.0, -7.2)
 

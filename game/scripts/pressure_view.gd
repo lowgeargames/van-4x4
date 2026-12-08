@@ -1,9 +1,8 @@
 extends Node
 ## Enquadramento da pressurização (WP-12D): enquanto a mangueira está ligada, uma câmera fixa mostra o
 ## manômetro, o conjunto com o módulo, a mangueira e a van, não importa como ela parou. Entra e sai
-## suave a partir da câmera de condução; o painel de condução dá lugar ao medidor de pressão.
+## suave a partir da câmera de condução; o painel de condução sai: quem mostra a pressão é o manômetro.
 
-const Meter = preload("res://scripts/ui/pressure_meter.gd")
 const Pump = preload("res://scripts/pump_challenge.gd")
 
 ## Em relação ao centro da captação.
@@ -19,7 +18,6 @@ var active: bool = false
 var _pump: Pump
 var _camera: Camera3D
 var _previous: Camera3D
-var _layer: CanvasLayer
 var _hud: CanvasLayer
 var _blend: float = 0.0
 var _tween: Tween
@@ -49,12 +47,6 @@ func open() -> void:
 			_hud.hide()
 		set_process(true)
 	active = true
-	_close_meter()
-	_layer = CanvasLayer.new()
-	add_child(_layer)
-	var meter := Meter.new()
-	meter.pump = _pump
-	_layer.add_child(meter)
 	_move(1.0, ENTER)
 
 
@@ -63,7 +55,6 @@ func close() -> void:
 	if not active:
 		return
 	active = false
-	_close_meter()
 	_move(0.0, LEAVE)
 	_tween.tween_callback(cut)
 
@@ -73,7 +64,6 @@ func cut() -> void:
 	if _camera == null:
 		return
 	active = false
-	_close_meter()
 	if _tween != null:
 		_tween.kill()
 	_previous.make_current()
@@ -101,9 +91,3 @@ func _move(to: float, seconds: float) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.tween_property(self, "_blend", to, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-func _close_meter() -> void:
-	if _layer != null:
-		_layer.queue_free()
-		_layer = null

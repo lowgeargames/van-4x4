@@ -485,7 +485,7 @@ func _build_bay() -> void:
 	for end: float in [-half.y, half.y]:
 		_box(_detail, at.call(0, 0.022, end), Vector3(half.x * 2.0, 0.02, 0.22), Parts.YELLOW, 0.0, yaw)
 		_box(_guide, at.call(0, 0.045, end), Vector3(half.x * 2.0, 0.02, 0.26), Parts.AMBER, 1.5, yaw)
-		for i in 7:
+		for i in roundi((half.x * 2.0 - 0.2) / 0.8):
 			_box(_detail, at.call(-half.x + 0.55 + i * 0.8, 0.024, end - signf(end) * 0.7), Vector3(0.24, 0.02, 1.0), Parts.YELLOW, 0.0, yaw + 0.7)
 	for x: float in [-half.x, half.x]:
 		for z: float in [-half.y, 0.0, half.y]:

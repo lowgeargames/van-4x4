@@ -16,7 +16,16 @@ anterior** (`van_engine_audio.gd`), mantido só para o laboratório e para compa
 | `engine_bench.tscn` | Bancada (F6): motor novo × antigo com os mesmos comandos. |
 | `engine/ loops/ turbo/ ambience/ mission/ stunt/ ui/` | Sons gerados. |
 
-Barramentos: `Master` (limitador) ← `Vehicle` ← `Surfaces`; `SFX`, `UI`, `Ambient` ← `Master`.
+Barramentos: `Master` (limitador) ← `Vehicle` ← `Surfaces`; `SFX`, `UI`, `Ambient`, `Music` ← `Master`.
+
+**Trilha (WP-12E).** `music_director.gd` é um nó único sob a raiz (criado sob demanda, como o
+`ui_audio.gd`): menu, abertura, rádio embaralhada e encerramento. Carrega uma faixa por vez (duas só
+na transição). A cada quadro pergunta à missão quanto abaixar (`music_duck()`), então não há estado
+de "volume reduzido" para desfazer. O barramento `Music` guarda o volume do jogador. Faixas, ganhos e
+níveis estão no topo do script; procedência em `CREDITS.md`. Nenhuma faixa foi ouvida pelo agente: os
+ganhos vêm de medição de RMS.
+
+O campo e os pássaros do `serra_ambience.gd` tocam a 15% do nível anterior (`NATURE_LEVEL`).
 
 Desde o WP-12D a missão só toca `mission/pump_start.wav` (a instalação na captação usa o motor e o
 estalo do pórtico).
