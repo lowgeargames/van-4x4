@@ -73,6 +73,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **08/12/2026 · Claude Code local · WP-13.3 (árvores em blocos de 100 m e qualidade gráfica Muito baixo/Baixo/Médio/Alto na página Exibição) implementado; testes e medições só no PC com RX 9070 XT. Aguarda playtest e a medição no Acer; sem commit.** [Handoff do WP-13.3](#handoff-do-wp-133)
 - **08/12/2026 · WP-13.3 aprovado no playtest, commitado (`f5f1252`) e medido no Acer (responsável).**
 - **08/12/2026 · Claude Code local · WP-13.4 (zero avisos do analisador, telemetria desligada por padrão, testes frágeis corrigidos) implementado e testado por automação só no PC com RX 9070 XT. Aguarda playtest; sem commit.** [Handoff do WP-13.4](#handoff-do-wp-134)
+- **08/12/2026 · Responsável:** WP-13.4 commitado (`fb88834`). WP-13.4A (florestas e horizonte) cancelado definitivamente; WP-13.5 (benchmarks) substituído pela validação manual das builds finais.
+- **08/12/2026 · Claude Code local · versão `1.0.0-rc.1` exportada para Windows e Linux (menu "VERSÃO 1.0"), para testes locais. Aguarda teste manual; sem commit; nada publicado.** [Handoff da 1.0.0-rc.1](#handoff-da-versão-100-rc1)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -2782,3 +2784,17 @@ Rodar o kit no Acer, fazer o roteiro e escolher o nível da apresentação. WP-1
 ### Próximo passo
 
 Playtest pelo roteiro e commit. WP-13.5 e WP-14 não iniciados.
+
+## Handoff da versão 1.0.0-rc.1
+
+08/12/2026 · Claude Code local · Godot 4.7.2 · base `fb88834` (WP-13.4) · sem commit.
+
+- **Mudou:** o menu mostra "VERSÃO 1.0" no lugar de "Demo 0.1"; versão interna `1.0.0-rc.1` (`project.godot`, metadados do `.exe`, `BUILD` da telemetria); `tools/release/` gera a pasta `Van4x4-Release-Candidate` com textos novos e a licença da Godot. Gameplay, arte, áudio e presets não foram tocados.
+- **Entregue:** pacotes Windows x64 e Linux x86_64 (pasta e ZIP) na Área de Trabalho, com `RELATORIO_EXPORTACAO.md` (tamanhos, SHA-256, validação, licenças).
+- **Rodado (Claude, ZIP extraído, perfil isolado, áudio mudo):** `Van4x4.exe` abriu, 25 verificações e 0 falhas (versão no menu, telemetria desligada, quatro níveis, carga até a van liberada em 28,4 s, condução curta, volta ao menu, Sair). Linux conferido só por inspeção.
+- **Não testado:** campanha completa no executável, cinematográficas, créditos, escuta, controle físico, Acer, execução em Linux.
+- **Aberto:** os pacotes não estão aprovados para compartilhar (Pixabay, StockTune não verificado, textura gerada por IA).
+
+### Próximo passo
+
+Teste manual do responsável (roteiro na seção 8 do relatório), commit e, resolvidas as licenças, gerar a `1.0.0`.

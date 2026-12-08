@@ -27,7 +27,7 @@ Confira também o log por `ERROR`, `SCRIPT ERROR` e `WARNING`. Os testes não su
 
 ## Release
 
-A versão atual é a `0.1.0-beta.1` (`config/version` em `game/project.godot`). Os pacotes portáveis para Windows e Linux (sem a Godot, offline) saem de `tools/release/build_release.ps1`; presets, filtro de exportação e validação em [docs/EXPORTACAO.md](docs/EXPORTACAO.md). Executáveis e ZIPs não entram no Git.
+A versão atual é a `1.0.0-rc.1` (`config/version` em `game/project.godot`; o menu mostra "VERSÃO 1.0"), candidata à 1.0 e ainda não publicada. Os pacotes portáveis para Windows e Linux (sem a Godot, offline) saem de `tools/release/build_release.ps1`; presets, filtro de exportação e validação em [docs/EXPORTACAO.md](docs/EXPORTACAO.md). Executáveis e ZIPs não entram no Git.
 
 ## Documentação
 

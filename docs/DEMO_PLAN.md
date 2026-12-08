@@ -328,11 +328,14 @@ Profiling; sombras, vegetação, terreno, água e partículas; presets gráficos
 - **WP-13.2 (travadas e carga):** aprovado, commitado e medido no Acer. [Handoff](DEMO_STATUS.md#handoff-do-wp-132).
 - **WP-13.3 (blocos de árvores, sombras, terreno leve e quatro níveis de qualidade):** aprovado no playtest, commitado e medido no Acer. [Handoff](DEMO_STATUS.md#handoff-do-wp-133).
 - **WP-13.4 (avisos, telemetria desligada por padrão, testes e estabilidade):** implementado em 08/12; aguarda playtest. [Handoff](DEMO_STATUS.md#handoff-do-wp-134).
-- **WP-13.5 (proposto, não iniciado):** benchmark curto no Acer, com e sem limite de 60 FPS.
+- **WP-13.4A (florestas nas bordas e horizonte):** cancelado definitivamente em 08/12 (responsável).
+- **WP-13.5 (benchmarks):** substituído em 08/12 pela validação manual das builds finais.
 
 ### WP-14 — Release final · P0
 
 Auditoria, pendências de licenciamento (Pixabay), regressão completa, documentação, exportação Windows e Linux, validação da versão final.
+
+- **08/12:** candidata `1.0.0-rc.1` exportada para Windows e Linux (menu "VERSÃO 1.0"), para testes locais. Faltam o teste manual (Windows, Linux, Acer, controle) e as licenças antes de publicar. [Handoff](DEMO_STATUS.md#handoff-da-versão-100-rc1).
 
 ### WP-08 — Candidato da demo · P0 · complexidade M · depende de todos os anteriores
 

@@ -18,7 +18,7 @@ const BACKDROP: Texture2D = preload("res://assets/ui/menu/serra_van.webp")
 const STUDIO_LOGO: Texture2D = preload("res://assets/ui/brand/low_gear_games.png")
 ## A experiência da demo; as demais cenas continuam no projeto, fora da interface pública.
 const GAME_SCENE := "res://scenes/serra_plantao.tscn"
-const VERSION_TEXT := "Demo 0.1"
+const VERSION_TEXT := "VERSÃO 1.0"
 const MARGIN: float = 132.0
 ## Onde a van está na foto e onde deve ficar na tela quando há corte, em frações.
 const VAN_IN_PHOTO := Vector2(0.72, 0.62)

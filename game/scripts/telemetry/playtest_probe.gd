@@ -20,9 +20,9 @@ const StuntMonitor = preload("res://scripts/stunt_monitor.gd")
 const Playground = preload("res://scripts/serra_playground.gd")
 
 const SCHEMA: int = 4
-## Versão da demo gravada em cada sessão; mudar a cada compilação distribuída. A da beta de 02/12/2026
-## foi "0.1.0-beta.1" (esquema 3); compilações de desenvolvimento do WP-10 em diante usam outro nome.
-const BUILD := "0.2.0-dev.wp10"
+## Versão do jogo gravada em cada sessão; mudar a cada compilação distribuída (igual a config/version).
+## A beta de 02/12/2026 foi "0.1.0-beta.1" (esquema 3).
+const BUILD := "1.0.0-rc.1"
 ## Gravações falhas seguidas antes de desistir do registro.
 const STORAGE_LIMIT: int = 3
 const DEFAULT_ROOT := "user://telemetry"

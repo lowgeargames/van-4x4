@@ -1,6 +1,19 @@
-# Exportação da demo (Windows e Linux)
+# Exportação (Windows e Linux)
 
-Medido com a Godot 4.7.2. O WP-08B (01/12/2026) levantou o filtro numa exportação de diagnóstico; o **WP-09 (02/12/2026)** o aplicou a `game/export_presets.cfg` e gerou a release `0.1.0-beta.1`.
+Medido com a Godot 4.7.2. O WP-08B (01/12/2026) levantou o filtro numa exportação de diagnóstico; o **WP-09 (02/12/2026)** o aplicou a `game/export_presets.cfg` e gerou a release `0.1.0-beta.1`; em **08/12/2026** o mesmo processo gerou a candidata `1.0.0-rc.1`.
+
+## Release candidate 1.0.0-rc.1 (08/12/2026)
+
+Mesmos presets, filtro e modelos da beta (abaixo). O que mudou:
+
+- **Versão** em `config/version`, metadados do `.exe` (`1.0.0.1` / `1.0.0-rc.1`), `BUILD` da telemetria (esquema 4) e nomes dos ZIPs. O menu mostra "VERSÃO 1.0".
+- **Telemetria desligada por padrão** (WP-13.4).
+- **Saída** em `Área de Trabalho\Van4x4-Release-Candidate`: os dois pacotes em pasta e ZIP, `SHA256SUMS.txt` e `RELATORIO_EXPORTACAO.md` (este escrito à mão, com validação e hashes). A pasta da beta não é tocada.
+- **Textos** em `tools/release/textos.ps1` (UTF-8, lido pelo script); a licença da Godot e os avisos de terceiros saem de `tools/release/godot_licencas.gd`.
+- **Situação:** só para testes locais; pendências de licença (Pixabay, StockTune, textura gerada por IA) no `LICENCAS/LEIA-ME-LICENCAS.txt` de cada pacote.
+- **`.pck`:** 84,6 MiB e 751 arquivos (as músicas respondem pela maior parte do crescimento).
+
+Comando de geração: o mesmo da seção "Como gerar".
 
 ## Release 0.1.0-beta.1 (WP-09)
 
