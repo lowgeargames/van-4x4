@@ -403,6 +403,8 @@ func _run() -> void:
 		back.close()
 	else:
 		DirAccess.remove_absolute(Settings.PATH)
+	# A música e o ambiente do menu voltam com a cena: calados antes de sair.
+	preload("res://audio/ui_audio.gd").silence_all(self)
 	await create_timer(0.4).timeout
 	_check(_errors.lines.is_empty(), "nenhum erro de execução: %s" % str(_errors.lines.slice(0, 4)))
 	OS.remove_logger(_errors)

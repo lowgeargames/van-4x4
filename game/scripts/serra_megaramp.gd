@@ -64,8 +64,9 @@ static func build(spec: Dictionary, ground: Limits) -> Dictionary:
 			elif k == 0 or k == lanes.size() - 2:
 				color = style.mark_a if floori(i / 2.0) % 2 == 0 else style.mark_b
 			for part in split * split:
-				var s0: float = lerpf(stations[i], stations[i + 1], float(part / split) / split)
-				var s1: float = lerpf(stations[i], stations[i + 1], float(part / split + 1) / split)
+				var row: int = int(float(part) / split)
+				var s0: float = lerpf(stations[i], stations[i + 1], float(row) / split)
+				var s1: float = lerpf(stations[i], stations[i + 1], float(row + 1) / split)
 				var t0: float = lerpf(lanes[k], lanes[k + 1], float(part % split) / split)
 				var t1: float = lerpf(lanes[k], lanes[k + 1], float(part % split + 1) / split)
 				var corners: Array[Vector3] = [deck.call(s0, t0), deck.call(s1, t0), deck.call(s1, t1), deck.call(s0, t1)]
@@ -99,10 +100,10 @@ static func build(spec: Dictionary, ground: Limits) -> Dictionary:
 
 	# Pilares das laterais, travessas e treliças, da beirada para a entrada.
 	var posts: Array[float] = []
-	var s: float = -0.25
-	while s > -length + APRON:
-		posts.append(s)
-		s -= BAY
+	var post_at: float = -0.25
+	while post_at > -length + APRON:
+		posts.append(post_at)
+		post_at -= BAY
 	for side: float in [-1.0, 1.0]:
 		var line: Array[Array] = []
 		for at: float in posts:

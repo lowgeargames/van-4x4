@@ -45,8 +45,9 @@ func _floor(p: Vector2) -> Vector3:
 
 # Cerca: base de concreto, mourões e duas réguas de aço; colisor liso e alto o bastante para não pular.
 func _build_fence() -> void:
-	var holder: Node3D
-	var walked: float = CHUNK
+	var holder := Node3D.new()
+	add_child(holder)
+	var walked: float = 0.0
 	var count: int = 0
 	for i in Drift.FENCE.size() - 1:
 		var from: Vector2 = Drift.FENCE[i]
@@ -54,8 +55,7 @@ func _build_fence() -> void:
 		var pieces: int = ceili(from.distance_to(to) / PIECE)
 		for k in pieces:
 			if walked >= CHUNK:
-				if holder != null:
-					_finish(holder)
+				_finish(holder)
 				holder = Node3D.new()
 				add_child(holder)
 				walked = 0.0
@@ -123,17 +123,17 @@ func _build_sign(road: Array) -> void:
 	var at: Vector2 = (road[0] as Vector2) + ahead * 17.0 + Vector2(-ahead.y, ahead.x) * (Drift.ACCESS_HALF + 3.5)
 	var base: Vector3 = _floor(at)
 	var yaw: float = atan2(-ahead.x, -ahead.y)
-	var basis := Basis(Vector3.UP, yaw)
+	var facing := Basis(Vector3.UP, yaw)
 	var holder := Node3D.new()
 	add_child(holder)
 	var center: Vector3 = base + Vector3.UP * 3.1
 	for edge: float in [-2.9, 2.9]:
-		var post: Vector3 = base + basis.x * edge
+		var post: Vector3 = base + facing.x * edge
 		Parts.box(holder, post + Vector3.UP * 1.8, Vector3(0.22, 4.2, 0.22), Parts.STEEL, 0.0, Vector3(0.0, yaw, 0.0), true)
 		Parts.collider(self, post + Vector3.UP * 1.5, Vector3(0.28, 3.4, 0.28))
 	Parts.box(holder, center, Vector3(5.8, 1.9, 0.12), Color(0.13, 0.15, 0.17), 0.0, Vector3(0.0, yaw, 0.0), true)
 	for k in 12:
-		Parts.box(holder, center + basis * Vector3(-2.65 + k * 0.482, -1.08, 0.0), Vector3(0.482, 0.24, 0.16),
+		Parts.box(holder, center + facing * Vector3(-2.65 + k * 0.482, -1.08, 0.0), Vector3(0.482, 0.24, 0.16),
 			Parts.YELLOW if k % 2 == 0 else Parts.DARK, 0.0, Vector3(0.0, yaw, 0.0))
 	_finish(holder)
 	var font: Font = load(FONT)
@@ -148,7 +148,7 @@ func _build_sign(road: Array) -> void:
 			label.pixel_size = line[2]
 			label.modulate = line[3]
 			label.visibility_range_end = 160.0
-			var turned: Basis = basis * Basis(Vector3.UP, face)
+			var turned: Basis = facing * Basis(Vector3.UP, face)
 			label.transform = Transform3D(turned, center + Vector3.UP * float(line[1]) + turned.z * 0.07)
 			add_child(label)
 			signs.append(label)

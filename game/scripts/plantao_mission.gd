@@ -680,15 +680,15 @@ func _generator_in_bay() -> bool:
 
 # Basta o gerador chegar de pé e devagar à vaga, em qualquer rumo, engatado ou não.
 func _watch_bay(delta: float) -> void:
-	var ready: bool = _generator_in_bay()
-	if ready and not generator.is_upright():
-		ready = false
+	var parked: bool = _generator_in_bay()
+	if parked and not generator.is_upright():
+		parked = false
 		_hint("tombado", "O gerador está tombado: puxe até ele ficar de pé.")
-	ready = ready and generator.linear_velocity.length() <= INSTALL_SPEED
-	if ready and _van_in_the_way():
-		ready = false
+	parked = parked and generator.linear_velocity.length() <= INSTALL_SPEED
+	if parked and _van_in_the_way():
+		parked = false
 		_hint("na_vaga", "Afaste um pouco a van da vaga.")
-	_settle = _settle + delta if ready else 0.0
+	_settle = _settle + delta if parked else 0.0
 	if _settle >= INSTALL_HOLD:
 		_install_generator()
 

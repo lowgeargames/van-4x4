@@ -190,7 +190,8 @@ func _check_fx() -> void:
 	# Muitas atualizações seguidas, como num combo longo: a contagem de nós não cresce.
 	var before: int = _count_nodes(reward)
 	for i in 400:
-		monitor.sequence_updated.emit(_preview(8000 + i * 5, 6, 6, 10 + i / 20))
+		# O combo sobe um passo a cada 20 atualizações.
+		monitor.sequence_updated.emit(_preview(8000 + i * 5, 6, 6, 10 + floori(i / 20.0)))
 		if i % 40 == 0:
 			monitor.level_reached.emit(6)
 		await _frames(1)
@@ -242,12 +243,12 @@ func _check_composition() -> void:
 		await _frames(2)
 		monitor.sequence_updated.emit(_preview(120, 2, 0, 900 + size.x))
 		await _frames(8)
-		var view: Rect2 = reward.get_viewport().get_visible_rect()
-		var ratio: float = number.get_global_rect().get_center().y / view.size.y
+		var area: Rect2 = reward.get_viewport().get_visible_rect()
+		var ratio: float = number.get_global_rect().get_center().y / area.size.y
 		_check(reward.visible and ratio >= 0.08 and ratio <= 0.12, "%dx%d: o centro do número fica a %.1f%% da altura (8 a 12%%)" % [size.x, size.y, ratio * 100.0])
-		_check(absf(reward.get_global_rect().get_center().x - view.size.x * 0.5) < 2.0 and reward.size.y < view.size.y * 0.22,
+		_check(absf(reward.get_global_rect().get_center().x - area.size.x * 0.5) < 2.0 and reward.size.y < area.size.y * 0.22,
 			"%dx%d: centrada e compacta (%.0f px de altura)" % [size.x, size.y, reward.size.y])
-		_check(_clear_of_hud(ui._content_rect()) and reward.get_global_rect().end.y < view.size.y * 0.3, "%dx%d: sem tocar o HUD nem a estrada à frente" % [size.x, size.y])
+		_check(_clear_of_hud(ui._content_rect()) and reward.get_global_rect().end.y < area.size.y * 0.3, "%dx%d: sem tocar o HUD nem a estrada à frente" % [size.x, size.y])
 	window.size = Vector2i(1920, 1080)
 	await _frames(3)
 	# Durante a condução, nada de estatística, pouso nem frase: só número, multiplicador e (nos níveis altos) a palavra.
@@ -268,6 +269,10 @@ func _check_composition() -> void:
 	_check(bolts[0] + bolts[1] + bolts[2] + bolts[3] == 0 and bolts[4] > 0 and bolts[6] > bolts[4], "raios: só do nível 4, mais no 6 (%s)" % str(bolts))
 	_check(flames.max() <= fx.FLAME_SLOTS and bolts.max() <= fx.BOLT_SLOTS, "quantidade limitada de chamas e raios")
 	# Descarga do nível 6: raios em todas as direções chegam longe, sem passar muito da tela.
+	# Apaga os raios ambientes antes: a vida deles é sorteada e às vezes igualava a da descarga, e um
+	# ambiente curto apontado para cima passa da margem (era a falha intermitente).
+	for i in fx.BOLT_SLOTS:
+		fx._bolt_age[i] = fx._bolt_life[i]
 	fx.burst()
 	await _frames(3)
 	var view: Rect2 = reward.get_viewport().get_visible_rect()
@@ -277,7 +282,7 @@ func _check_composition() -> void:
 	var inside: bool = true
 	var long_bolts: int = 0
 	for i in fx.BOLT_SLOTS:
-		if fx._bolt_age[i] < fx._bolt_life[i] and fx._bolt_life[i] > 0.69:
+		if fx._bolt_age[i] < fx._bolt_life[i]:
 			long_bolts += 1
 			var path: PackedVector2Array = fx._bolt_main[i]
 			var tip: Vector2 = fx.get_global_transform() * path[path.size() - 1]
@@ -288,7 +293,7 @@ func _check_composition() -> void:
 			turned.down = turned.down or direction.y > 0.4
 			turned.left = turned.left or direction.x < -0.4
 			turned.right = turned.right or direction.x > 0.4
-	_check(long_bolts >= 8 and far > 700.0 and inside, "nível 6: descarga com %d raios, o maior a %.0f px do número, dentro da tela" % [long_bolts, far])
+	_check(long_bolts == fx.DISCHARGE_COUNT[6] and far > 700.0 and inside, "nível 6: descarga com %d raios, o maior a %.0f px do número, dentro da tela" % [long_bolts, far])
 	_check(turned.up and turned.down and turned.left and turned.right, "a descarga sai para cima, para baixo, esquerda e direita (%s)" % str(turned))
 	# Nível 4: descarga curta.
 	monitor.sequence_updated.emit(_preview(4200, 6, 4, 2100))

@@ -102,13 +102,13 @@ static func centerline() -> Array:
 		var last: Dictionary = arcs[(i - 1 + count) % count]
 		var arc: Dictionary = arcs[i]
 		var straight: Vector2 = (arc.from as Vector2) - (last.to as Vector2)
-		var length: float = straight.length()
-		var pieces: int = maxi(ceili(length), 1)
+		var run: float = straight.length()
+		var pieces: int = maxi(ceili(run), 1)
 		for k in pieces:
 			var t: float = float(k) / pieces
 			_line.append({"p": (last.to as Vector2) + straight * t, "dir": straight.normalized(),
-				"half": lerpf(CORNERS[(i - 1 + count) % count][3], CORNERS[i][3], t), "s": s + length * t, "corner": -1, "turn": 0.0})
-		s += length
+				"half": lerpf(CORNERS[(i - 1 + count) % count][3], CORNERS[i][3], t), "s": s + run * t, "corner": -1, "turn": 0.0})
+		s += run
 		var radius: float = CORNERS[i][2]
 		var arc_length: float = radius * absf(arc.sweep)
 		pieces = maxi(ceili(arc_length), 1)

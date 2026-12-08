@@ -250,7 +250,6 @@ func _check_rescue() -> void:
 func _check_delivery() -> void:
 	var generator: RigidBody3D = mission.generator
 	var site: Node3D = mission.site
-	var panel: Vector3 = site.panel_position()
 	await _tap("interact")
 	var bay: Vector3 = _point("energia").global_position
 	await _place(bay + Vector3(14.0, 0.0, 5.0), bay + Vector3(30.0, 0.0, 10.0))

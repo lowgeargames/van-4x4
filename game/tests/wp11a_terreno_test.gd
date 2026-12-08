@@ -62,6 +62,9 @@ func _run() -> void:
 	await _check_water_exit()
 	await _check_recovery()
 	_release()
+	# O mixer solta os playbacks em outro ciclo: sair com som tocando deixava recursos "em uso".
+	preload("res://audio/ui_audio.gd").silence_all(self)
+	await create_timer(0.4).timeout
 	print("WP-11A terreno: ", _failures.size(), " falha(s)")
 	quit(1 if not _failures.is_empty() else 0)
 
@@ -146,7 +149,7 @@ func _check_shore_map() -> void:
 			covered += 1
 		widths.append(reach)
 	widths.sort()
-	var median: float = widths[widths.size() / 2]
+	var median: float = widths[floori(widths.size() / 2.0)]
 	_check(rays >= 60 and float(covered) / rays >= 0.85, "lama em quase toda a margem: %d de %d direções (as outras são encostas íngremes: %d)" % [covered, rays, steep])
 	_check(median >= 3.0, "faixa com largura útil: mediana %.0f m" % median)
 	_check(widths[widths.size() - 1] - widths[1] >= 6.0, "largura variável de %.0f a %.0f m, sem linha uniforme" % [widths[1], widths[widths.size() - 1]])

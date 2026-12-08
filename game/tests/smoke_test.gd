@@ -16,7 +16,9 @@ const AudioSettings = preload("res://scripts/audio_settings.gd")
 const LoadingScreen = preload("res://scripts/ui/loading_screen.gd")
 const LoadingView = preload("res://scripts/ui/loading_view.gd")
 const PUBLIC_ITEMS: Array[String] = ["Jogar", "Controles", "Exibição", "Áudio", "Créditos", "Sair"]
-const MAX_WAIT_FRAMES: int = 1200
+## Prazo das esperas por condição. É em segundos porque, com janela, o preparo gráfico leva um
+## tempo de relógio: contar quadros fazia o teste desistir antes de ele terminar.
+const MAX_WAIT_SECONDS: float = 40.0
 const SERVICE_NAMES: Array[String] = ["Antenna", "WaterPump", "Generator", "Station"]
 const EXPECTED_PROPS: int = 39
 const EXPECTED_TREES: int = 90
@@ -42,13 +44,27 @@ func _wait_frames(count: int) -> void:
 		await process_frame
 
 
-func _wait_for(predicate: Callable, description: String) -> bool:
-	for i in MAX_WAIT_FRAMES:
+func _wait_for(predicate: Callable, description: String, seconds: float = MAX_WAIT_SECONDS) -> bool:
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		if predicate.call():
 			return true
 		await process_frame
-	_check(false, "tempo esgotado: " + description)
+	var warmup: Node = current_scene.get_node_or_null("VisualWarmup") if current_scene != null else null
+	_check(false, "tempo esgotado em %.0f s: %s (cena %s, tela de preparo %s, preparo gráfico %s)" % [
+		seconds, description, current_scene.name if current_scene != null else &"nenhuma",
+		"ativa" if LoadingScreen.is_active() else "fora",
+		"ausente" if warmup == null else ("pronto" if warmup.is_prepared else "em andamento")])
 	return false
+
+
+# Cena pronta de verdade: trocada, sem tela de preparo e com o preparo gráfico concluído.
+func _wait_ready(scene_name: String, old_id: int = 0) -> bool:
+	return await _wait_for(func() -> bool:
+		if current_scene == null or current_scene.name != scene_name or current_scene.get_instance_id() == old_id or LoadingScreen.is_active():
+			return false
+		var warmup: Node = current_scene.get_node_or_null("VisualWarmup")
+		return warmup == null or warmup.is_prepared, scene_name + " ficar pronta")
 
 
 func _run() -> void:
@@ -125,7 +141,7 @@ func _check_session() -> void:
 	pause_menu.restart_session()
 	_check(not paused, "reiniciar libera a árvore antes de recarregar")
 	_check(LoadingScreen.is_active(), "reiniciar passa pela tela de preparo")
-	await _wait_for(func() -> bool: return current_scene != null and current_scene.get_instance_id() != old_session_id, "GameSession recarregar")
+	await _wait_ready("GameSession", old_session_id)
 	await _wait_frames(3)
 	var reloaded: Node = current_scene
 	_check(reloaded != null and reloaded.name == "GameSession" and reloaded.get_instance_id() != old_session_id, "GameSession recarregada")
@@ -170,16 +186,6 @@ func _check_world(session: Node, controller: Node) -> void:
 		_check(objective != null and objective.name == SERVICE_NAMES[i] and objective.has_signal("repair_completed"), "serviço %d é %s e reparável" % [i + 1, SERVICE_NAMES[i]])
 
 
-func _wait_for_state(controller: Node, target: int, seconds: float) -> bool:
-	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
-		if controller.state >= target:
-			return true
-		await process_frame
-	_check(false, "tempo esgotado: sessão chegar ao estado %d" % target)
-	return false
-
-
 func _check_service_progression() -> void:
 	# Conclui os serviços em ordem, sem dirigir: valida contagem, sequência e fim da sessão.
 	change_scene_to_file(SESSION_SCENE)
@@ -187,7 +193,7 @@ func _check_service_progression() -> void:
 	var session: Node = current_scene
 	var controller: Node = session.get_node_or_null("SessionController") if session != null else null
 	_check(controller != null, "progressão: SessionController presente")
-	if controller == null or not await _wait_for_state(controller, 2, 15.0):
+	if controller == null or not await _wait_for(func() -> bool: return controller.state >= 2, "sessão entrar em corrida"):
 		return
 	var objectives: Array[Node] = []
 	for path in controller.repair_objective_paths:
@@ -275,8 +281,8 @@ func _check_play_button() -> void:
 	if not await _wait_for(func() -> bool: return current_scene != null and current_scene.name == "SerraPlantao", "Jogar abrir a missão"):
 		return
 	var controller: Node = current_scene.get_node("SessionController")
-	await _wait_for_state(controller, 2, 10.0)
-	await _wait_frames(30)
+	var van: Node = current_scene.get_node("VanPrototype")
+	await _wait_for(func() -> bool: return controller.state >= 2 and not LoadingScreen.is_active() and van.player_input_enabled, "missão liberar a van")
 	_check(not LoadingScreen.is_active() and current_scene.get_node("VanPrototype").player_input_enabled, "van liberada ao fim do preparo")
 	var pause_menu: Node = current_scene.get_node("PauseMenu")
 	_check(pause_menu.open(), "pausa abre na missão")
@@ -291,7 +297,7 @@ func _check_play_button() -> void:
 # aqui valem navegação, pausa e montagem dos nós.
 func _check_exploration() -> void:
 	change_scene_to_file(EXPLORATION_SCENE)
-	if not await _wait_for(func() -> bool: return current_scene != null and current_scene.name == "SerraExploration", "abrir a exploração"):
+	if not await _wait_ready("SerraExploration"):
 		return
 	await _wait_frames(5)
 	var scene: Node = current_scene
@@ -315,7 +321,7 @@ func _check_exploration() -> void:
 	var old_id: int = scene.get_instance_id()
 	pause_menu.open()
 	pause_menu.restart_session()
-	await _wait_for(func() -> bool: return current_scene != null and current_scene.get_instance_id() != old_id, "Serra recarregar")
+	await _wait_ready("SerraExploration", old_id)
 	await _wait_frames(5)
 	_check(current_scene != null and current_scene.name == "SerraExploration" and current_scene.get_instance_id() != old_id and not paused, "Serra reinicia pela pausa")
 	if current_scene == null or current_scene.name != "SerraExploration":

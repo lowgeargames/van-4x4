@@ -326,7 +326,9 @@ Profiling; sombras, vegetação, terreno, água e partículas; presets gráficos
 
 - **WP-13.0 (auditoria) e WP-13.1 (Acer):** concluídos. Gargalo predominante: GPU. Cache de shaders fica ligado.
 - **WP-13.2 (travadas e carga):** aprovado, commitado e medido no Acer. [Handoff](DEMO_STATUS.md#handoff-do-wp-132).
-- **WP-13.3 (blocos de árvores, sombras, terreno leve e quatro níveis de qualidade):** implementado em 08/12; aguarda playtest e a medição no Acer. [Handoff](DEMO_STATUS.md#handoff-do-wp-133).
+- **WP-13.3 (blocos de árvores, sombras, terreno leve e quatro níveis de qualidade):** aprovado no playtest, commitado e medido no Acer. [Handoff](DEMO_STATUS.md#handoff-do-wp-133).
+- **WP-13.4 (avisos, telemetria desligada por padrão, testes e estabilidade):** implementado em 08/12; aguarda playtest. [Handoff](DEMO_STATUS.md#handoff-do-wp-134).
+- **WP-13.5 (proposto, não iniciado):** benchmark curto no Acer, com e sem limite de 60 FPS.
 
 ### WP-14 — Release final · P0
 

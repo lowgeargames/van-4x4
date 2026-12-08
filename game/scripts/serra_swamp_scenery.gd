@@ -86,8 +86,9 @@ func dress(art: Node, trees: Node, environment: WorldEnvironment, old_ground: Ca
 # --- Consultas de piso ---
 
 func _vertex(gx: int, gz: int) -> Array:
-	var sx: int = mini(gx / 100, 2)
-	var sz: int = mini(gz / 100, 2)
+	# Setor de 100 células: a parte inteira é o índice.
+	var sx: int = mini(int(gx / 100.0), 2)
+	var sz: int = mini(int(gz / 100.0), 2)
 	return [_sectors[sz * 3 + sx], (gz - sz * 100) * 101 + gx - sx * 100]
 
 
@@ -495,13 +496,13 @@ func _lay_log(body: StaticBody3D, p: Vector2, way: Vector2, size: float, above: 
 	b.y = ground_height(b.x, b.z)
 	var x: Vector3 = (b - a).normalized()
 	var z: Vector3 = x.cross(Vector3.UP).normalized()
-	var basis := Basis(x, z.cross(x), z)
+	var lay := Basis(x, z.cross(x), z)
 	var center := Vector3(p.x, maxf((a.y + b.y) * 0.5, ground_height(p.x, p.y)) + above * size, p.y)
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.3 * size
 	shape.height = half * 2.0
-	_solid(body, shape, Transform3D(basis * Basis(Vector3.BACK, PI * 0.5), center))
-	return Transform3D(basis.scaled(Vector3.ONE * size), center)
+	_solid(body, shape, Transform3D(lay * Basis(Vector3.BACK, PI * 0.5), center))
+	return Transform3D(lay.scaled(Vector3.ONE * size), center)
 
 
 # Pedras meio enterradas, com o casco convexo do modelo.

@@ -132,8 +132,16 @@ func _run() -> void:
 	_had_settings = FileAccess.file_exists(Settings.PATH)
 	if _had_settings:
 		_settings_before = FileAccess.get_file_as_bytes(Settings.PATH)
-	Settings.set_enabled(true)
 	_wipe(ROOT)
+	# Instalação nova, sem preferências: desligada, e nada é criado nem com a raiz de teste.
+	if _had_settings:
+		DirAccess.remove_absolute(Settings.PATH)
+	Probe.test_root = ROOT
+	await _open()
+	await _frames(60)
+	_check(not Settings.is_enabled() and not probe.recording and not DirAccess.dir_exists_absolute(ROOT), "instalação nova: desligada por padrão, nada gravado")
+	Probe.test_root = ""
+	Settings.set_enabled(true)
 	# Uma sessão que "morreu": ficou incompleta.
 	var dead: String = ROOT.path_join("sessions/20000101-000000_morta")
 	DirAccess.make_dir_recursive_absolute(dead)

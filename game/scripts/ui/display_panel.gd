@@ -156,9 +156,9 @@ func _describe(screen: Dictionary, windowed: bool, resolution: Vector2i) -> void
 	if pending.vsync:
 		parts.append("Com o V-Sync ligado, os quadros não passam dessa taxa.")
 	var output: Vector2i = resolution if windowed else screen.size
-	var scale: float = DisplaySettings.internal_scale(pending, resolution, screen.size)
-	if scale < 0.999:
-		parts.append("3D desenhado em %d × %d." % [roundi(output.x * scale), roundi(output.y * scale)])
+	var internal: float = DisplaySettings.internal_scale(pending, resolution, screen.size)
+	if internal < 0.999:
+		parts.append("3D desenhado em %d × %d." % [roundi(output.x * internal), roundi(output.y * internal)])
 	if not windowed:
 		parts.append("A interface continua na resolução do monitor.")
 	if pending.vsync == DisplaySettings.current.get("vsync") and DisplaySettings.is_vsync_on() != pending.vsync and DisplaySettings.can_change_window():

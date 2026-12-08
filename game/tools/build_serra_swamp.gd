@@ -55,7 +55,7 @@ func _add(parent: Node, child: Node, label: String) -> void:
 
 # Cota do mapa antigo num vértice da grade de 2 m dele (0..500).
 func _main_height(gx: int, gz: int) -> float:
-	var sector := Vector2i(mini(gx / CELLS, 4), mini(gz / CELLS, 4))
+	var sector := Vector2i(mini(int(float(gx) / CELLS), 4), mini(int(float(gz) / CELLS), 4))
 	if not _main_sectors.has(sector):
 		var ground := _main.get_node("Sector_%d_%d/Ground" % [sector.x, sector.y]) as MeshInstance3D
 		_main_sectors[sector] = ground.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

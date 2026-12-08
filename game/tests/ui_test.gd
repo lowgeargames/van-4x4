@@ -47,6 +47,16 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
+# Espera por condição com prazo em segundos: com janela, o preparo e as telas levam tempo de relógio.
+func _until(predicate: Callable, seconds: float) -> bool:
+	var deadline: int = Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if predicate.call():
+			return true
+		await process_frame
+	return predicate.call()
+
+
 func _run() -> void:
 	print("== Interface (Godot %s) ==" % Engine.get_version_info().string)
 	# O teste mexe nos volumes: as preferências de quem roda voltam no fim.
@@ -338,14 +348,14 @@ func _check_navigation() -> void:
 
 # O menu leva à missão; aqui se confere se o resultado recebe os eventos reais, uma vez só.
 func _check_session_wiring() -> void:
-	# A apresentação da van leva alguns segundos antes de liberar.
-	var deadline: int = Time.get_ticks_msec() + 15000
-	while Time.get_ticks_msec() < deadline:
-		if current_scene != null and current_scene.name == "SerraPlantao" and current_scene.get_node("SessionController").state == State.RUNNING:
-			break
-		await process_frame
-	_check(current_scene != null and current_scene.name == "SerraPlantao", "só com o controle: menu até a missão")
-	if current_scene == null or current_scene.name != "SerraPlantao":
+	# O preparo e a apresentação da van levam alguns segundos antes de liberar.
+	var released := func() -> bool:
+		if current_scene == null or current_scene.name != "SerraPlantao" or LoadingScreen.is_covering():
+			return false
+		return current_scene.get_node("SessionController").state == State.RUNNING
+	var ready: bool = await _until(released, 60.0)
+	_check(ready, "só com o controle: menu até a missão liberada")
+	if not ready:
 		return
 	await _frames(20)
 	var scene: Node = current_scene
@@ -383,26 +393,17 @@ func _check_session_wiring() -> void:
 	# A captação tem um segundo passo (pressurizar a linha).
 	scene.get_node("Plantao").points.captacao.finish()
 	var finale: Node = scene.get_node("Plantao").finale
-	for i in 600:
-		if finale.playing:
-			break
-		await physics_frame
+	await _until(func() -> bool: return finale.playing, 20.0)
 	await _wait(0.8)
 	finale.skip()
 	var results: Node = scene.get_node("SessionResults")
-	for i in 900:
-		if results.visible:
-			break
-		await process_frame
+	await _until(func() -> bool: return results.visible, 30.0)
 	_check(results.visible and results.has_entry("points") and results.get_card_keys().has("trees_broken"), "relatório com os dados da partida")
 	await _tap_pad(JOY_BUTTON_A)
 	await _frames(3)
 	_check(results.is_revealed() and not results._restart.disabled, "A pula a apresentação")
 	await _tap_pad(JOY_BUTTON_DPAD_RIGHT)
 	await _tap_pad(JOY_BUTTON_A)
-	for i in 600:
-		if current_scene != null and current_scene.name == "MainMenu":
-			break
-		await process_frame
+	await _until(func() -> bool: return current_scene != null and current_scene.name == "MainMenu", 20.0)
 	await _frames(10)
 	_check(current_scene != null and current_scene.name == "MainMenu" and _focused() == "Jogar", "volta ao menu só com o controle")

@@ -129,8 +129,8 @@ func _check_playlist() -> void:
 	_check(await _until(func() -> bool: return music.track != current, 4.0), "perto do fim, a próxima entra sozinha")
 
 
-func _all_radio(round: Array) -> bool:
-	return round.size() == 8 and Music.RADIO.all(func(id: String) -> bool: return round.count(id) == 1)
+func _all_radio(played: Array) -> bool:
+	return played.size() == 8 and Music.RADIO.all(func(id: String) -> bool: return played.count(id) == 1)
 
 
 func _duck_is(value: float) -> bool:

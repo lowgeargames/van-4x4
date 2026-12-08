@@ -209,7 +209,8 @@ static func _resonate(state: Vector2, input: float, hz: float, q: float) -> Vect
 
 # Laço de 16 bits no volume médio pedido. O começo recebe o fim em desvanecimento: emenda sem estalo.
 static func _wav(samples: PackedFloat32Array, rms_db: float) -> AudioStreamWAV:
-	var fade: int = SYNTH_RATE / 8
+	# Um oitavo de segundo, em amostras inteiras.
+	var fade: int = int(SYNTH_RATE / 8.0)
 	var length: int = samples.size() - fade
 	var sum: float = 0.0
 	for i in length:

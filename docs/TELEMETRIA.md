@@ -50,8 +50,11 @@ Para zerar antes de um playtest, feche o jogo e apague a pasta `telemetry`. Nada
 
 ## Ligar e desligar
 
-- Ligado por padrão. **Exibição → Registro de playtest** (menu principal ou pausa) vale na hora; fica em `user://settings.cfg`, seção `[playtest]`, chave `record`. Desligado no meio de uma partida, ela é encerrada como `disabled` em até 2 s depois de despausar.
-- Linha de comando: `Van4x4.exe -- --sem-telemetria`.
+- **Desligado por padrão** (desde o WP-13.4). Sem gravação, a sonda não faz nada: nenhuma pasta, arquivo ou coleta. As estatísticas da tela de resultados não dependem dela.
+- **Exibição → Registro de playtest** (menu principal ou pausa) vale na hora; fica em `user://settings.cfg`, seção `[playtest]`, chave `record`. Desligado no meio de uma partida, ela é encerrada como `disabled` em até 2 s depois de despausar.
+- Instalações antigas: quem nunca mexeu na opção não tem a chave e passa a **não** gravar; quem escolheu "Ligado" (`record=true`) continua gravando; `record=false` continua desligado. Nada é apagado, nem preferências nem sessões já gravadas.
+- Para desenvolvimento e benchmarks, sem mexer nas preferências: `godot --path game -- --telemetry` (no executável, `Van4x4.exe -- --telemetry`). Vale só para aquela execução.
+- `-- --sem-telemetria` desliga e vale sobre as duas formas acima.
 - Execuções sem janela ou com `--script` (testes e ferramentas) não gravam.
 - Partidas iniciadas pelo editor gravam, com `source.editor = true`: filtre na análise.
 

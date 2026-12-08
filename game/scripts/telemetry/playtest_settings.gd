@@ -1,22 +1,27 @@
 extends RefCounted
-## Liga e desliga o registro local de playtest. A escolha fica em user://settings.cfg (seção
-## "playtest"), junto das preferências de áudio e exibição; "-- --sem-telemetria" desliga de vez.
+## Liga e desliga o registro local de playtest. Desligado por padrão: só grava quem escolher na
+## página Exibição (fica em user://settings.cfg, seção "playtest") ou abrir o jogo com
+## "-- --telemetry", para desenvolvimento. "-- --sem-telemetria" desliga e vale sobre tudo.
 
 const PATH := "user://settings.cfg"
 const SECTION := "playtest"
 const KEY := "record"
+const ON_ARGUMENT := "--telemetry"
 const OFF_ARGUMENT := "--sem-telemetria"
 
 
 static func is_enabled() -> bool:
-	if OS.get_cmdline_user_args().has(OFF_ARGUMENT):
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	if arguments.has(OFF_ARGUMENT):
 		return false
+	if arguments.has(ON_ARGUMENT):
+		return true
 	var config := ConfigFile.new()
 	if config.load(PATH) != OK:
-		return true
-	# Só um "false" de verdade desliga; comparar outro tipo com bool seria erro de execução.
-	var value: Variant = config.get_value(SECTION, KEY, true)
-	return not (value is bool and value == false)
+		return false
+	# Só um "true" de verdade liga; comparar outro tipo com bool seria erro de execução.
+	var value: Variant = config.get_value(SECTION, KEY, false)
+	return value is bool and value == true
 
 
 ## Grava preservando as outras seções.

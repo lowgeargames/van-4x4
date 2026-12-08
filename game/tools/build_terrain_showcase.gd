@@ -238,8 +238,8 @@ func surface_normal(point: Vector2) -> Vector3:
 
 func rock_fit(model_name: String, point: Vector2, original_basis: Basis) -> Dictionary:
 	if not rock_vertices.has(model_name):
-		var mesh: ArrayMesh = load(NATURE + model_name + ".res")
-		rock_vertices[model_name] = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var source: ArrayMesh = load(NATURE + model_name + ".res")
+		rock_vertices[model_name] = source.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var vertices: PackedVector3Array = rock_vertices[model_name]
 	var mesh: ArrayMesh = load(NATURE + model_name + ".res")
 	var bounds = mesh.get_aabb()

@@ -71,6 +71,8 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-10 (gameplay, controles e recompensas: legenda de controles, drift, níveis de recompensa, estrelas, resultados e telemetria) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10](#handoff-do-wp-10)
 - **08/12/2026 · Claude Code local · WP-13.2 (travadas da fumaça do gerador e dos créditos eliminadas, carga e reinício ~3 s mais curtos) implementado e medido na Godot 4.7.2, só no PC com RX 9070 XT. Aguarda playtest e medição no Acer; sem commit.** [Handoff do WP-13.2](#handoff-do-wp-132)
 - **08/12/2026 · Claude Code local · WP-13.3 (árvores em blocos de 100 m e qualidade gráfica Muito baixo/Baixo/Médio/Alto na página Exibição) implementado; testes e medições só no PC com RX 9070 XT. Aguarda playtest e a medição no Acer; sem commit.** [Handoff do WP-13.3](#handoff-do-wp-133)
+- **08/12/2026 · WP-13.3 aprovado no playtest, commitado (`f5f1252`) e medido no Acer (responsável).**
+- **08/12/2026 · Claude Code local · WP-13.4 (zero avisos do analisador, telemetria desligada por padrão, testes frágeis corrigidos) implementado e testado por automação só no PC com RX 9070 XT. Aguarda playtest; sem commit.** [Handoff do WP-13.4](#handoff-do-wp-134)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -2750,3 +2752,33 @@ Medir no Acer e fazer o roteiro. Depois, WP-13.3 (vegetação/LOD, presets, somb
 ### Próximo passo
 
 Rodar o kit no Acer, fazer o roteiro e escolher o nível da apresentação. WP-13.4 não iniciado.
+
+## Handoff do WP-13.4
+
+08/12/2026 · Claude Code local · Godot 4.7.2 · base `f5f1252` (WP-13.3) · sem commit.
+
+- **Avisos:** 24 do analisador (os 14 do depurador mais 10 em testes e geradores) corrigidos na origem; geometria e sons gerados idênticos. `holder` em `serra_complex.gd` não causava erro, era só frágil. As divisões inteiras eram intencionais.
+- **Telemetria desligada por padrão** (`playtest_settings.gd`). Liga na página Exibição ou com `-- --telemetry` (`docs/TELEMETRIA.md`). Quem já tinha `record=true` continua ligado. As estatísticas da partida não dependem dela.
+- **Testes:** puxada lateral do reboque num piso próprio (batia num prédio); `smoke_test` e `ui_test` esperam condições em vez de contar quadros; falha intermitente dos raios era o teste contando raios ambientes.
+- **Rodado (08/12, Claude, cópia isolada):** 18 testes sem janela com 0 falhas; com janela, `smoke`, `intro`, `plantao`, `ui` e troca dos quatro níveis sem falhas; desempenho igual ao do WP-13.3 neste PC.
+- **Aberto:** os avisos de `ObjectDB` no fechamento vêm do carregamento em segundo plano do próprio motor. `docs/EXPORTACAO.md` ainda cita a telemetria ligada (WP-14).
+- **Sem mudança de propósito:** carregamento do módulo (exigir passagem livre barraria quem entrou por um vão estreito), blocos de árvores (100 m) e colisão da mata.
+- **Não testado:** Acer, controle físico, Linux, playtest humano.
+- **Relatório, logs, análise das travadas do Acer e benchmark proposto:** `..\van-4x4-auditoria\wp13_4\RELATORIO_WP13_4.md`.
+
+### Roteiro de teste manual
+
+1. Menu > Exibição: "Registro de playtest" em Desligado (se aparecer Ligado, é a sua escolha antiga salva).
+2. Passar pela cerca e pela placa do complexo de drift, pelas rampas grandes e pelo pântano: tudo como antes.
+3. Rebocar a caçamba, entregar o gerador, carregar o módulo, captação, resultados e créditos.
+4. Fazer um combo grande: faíscas, chamas e raios como antes.
+
+### Commits sugeridos
+
+1. `fix(code): resolve all GDScript analyzer warnings` — `serra_complex.gd`, `serra_megaramp.gd`, `serra_swamp_scenery.gd`, `serra_drift.gd`, `stunt_reward_ui.gd`, `plantao_mission.gd`, `ui/display_panel.gd`, `audio/van_surface_audio.gd`, `tools/build_*.gd`, `tests/musica_test.gd`, `tests/plantao_test.gd`.
+2. `feat(telemetry): disable playtest recording by default` — `telemetry/playtest_settings.gd`, `tests/telemetria*.gd`, `docs/TELEMETRIA.md`.
+3. `test: make towing, loading-screen and effect checks deterministic` — `tests/{reboque,smoke,ui,wp10_ui,wp11a_terreno,diversao}_test.gd`, `docs/DEMO_STATUS.md`, `docs/DEMO_PLAN.md`.
+
+### Próximo passo
+
+Playtest pelo roteiro e commit. WP-13.5 e WP-14 não iniciados.

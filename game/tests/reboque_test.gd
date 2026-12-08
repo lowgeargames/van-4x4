@@ -185,17 +185,51 @@ func _check_pull() -> void:
 	var boosted: float = await _pull_out(true)
 	_check(boosted > 0.0 and boosted < reverse, "de frente com turbo é mais rápido (%.1f s)" % boosted)
 	cable.release("fim")
-	# Puxar de lado também funciona, e o objeto gira conforme o olhal.
+	await _check_side_pull()
+
+
+# Puxar de lado também funciona, e o objeto gira conforme o olhal. A van abre um arco largo: no pátio
+# ela raspa um prédio, e o teste passava a medir a batida. Aqui o ensaio é num piso próprio, plano e
+# vazio, 40 m acima, com a caçamba e a van na mesma posição relativa.
+func _check_side_pull() -> void:
 	await _fresh()
+	var lift := Vector3(0.0, 40.0, 0.0)
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80.0, 1.0, 80.0)
+	shape.shape = box
+	floor_body.add_child(shape)
+	scene.add_child(floor_body)
+	floor_body.global_position = home_spot + lift + Vector3.DOWN * 0.5
+	var rest: Transform3D = skip.global_transform.translated(lift)
+	PhysicsServer3D.body_set_state(skip.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, rest)
+	skip.global_transform = rest
+	skip.reset_physics_interpolation()
+	home_spot += lift
 	await _park(Vector3(3.85, 0.0, 0.0), Vector3.BACK)
 	await _tap("interact")
+	var home: Vector3 = skip.global_position
 	var turned: float = skip.rotation.y
+	van.contact_monitor = true
+	van.max_contacts_reported = 16
+	var others: Dictionary = {}
 	Input.action_press("accelerate")
-	await _frames(200)
+	for i in 200:
+		await physics_frame
+		for body: Node in van.get_colliding_bodies():
+			if body != skip and body != floor_body:
+				others[String(body.name)] = true
 	_release()
-	_check(skip.global_position.distance_to(home) > 1.0 and absf(angle_difference(turned, skip.rotation.y)) > 0.2, "puxada de lado arrasta e gira a caçamba")
-	_check(van.global_basis.y.y > 0.9 and skip.global_position.y < home.y + 0.3 and skip.global_position.y > home.y - 0.3, "sem forças absurdas: ninguém voa nem afunda")
+	_check(others.is_empty(), "ensaio lateral livre de obstáculos: %s" % str(others.keys()))
+	_check(skip.global_position.distance_to(home) > 1.0 and absf(angle_difference(turned, skip.rotation.y)) > 0.2, "puxada de lado arrasta e gira a caçamba (%.1f m)" % skip.global_position.distance_to(home))
+	_check(van.global_basis.y.y > 0.9 and skip.global_position.y < home.y + 0.3 and skip.global_position.y > home.y - 0.3, "sem forças absurdas: ninguém voa nem afunda (van %.3f, caçamba %+.2f m)" % [van.global_basis.y.y, skip.global_position.y - home.y])
+	van.contact_monitor = false
 	cable.release("fim")
+	home_spot -= lift
+	await _park(Vector3(12.0, 0.0, 10.0), Vector3.LEFT)
+	floor_body.queue_free()
+	await _fresh()
 
 
 func _check_releases() -> void:

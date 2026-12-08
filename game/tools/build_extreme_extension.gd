@@ -211,8 +211,8 @@ func water_mesh() -> ArrayMesh:
 			var p=LAKE+direction*mid
 			if terrain_height(p.x,p.y)<WATER_Y: lo=mid
 			else: hi=mid
-		var p=LAKE+direction*lo
-		lake_edge.append(p)
+		var edge=LAKE+direction*lo
+		lake_edge.append(edge)
 	for radius in [0.42,0.72,0.91,1.0]:
 		for i in 64:
 			var p=LAKE.lerp(lake_edge[i],radius)
@@ -433,6 +433,6 @@ func build() -> void:
 		scene.free()
 		quit(1)
 		return
-	print("EXTENSION: 140x160 m; ",mesh.get_faces().size()/3," triangles; exact west edge; lake depth ~1.05 m")
+	print("EXTENSION: 140x160 m; ",floori(mesh.get_faces().size()/3.0)," triangles; exact west edge; lake depth ~1.05 m")
 	scene.free()
 	quit()

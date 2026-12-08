@@ -308,15 +308,15 @@ func _layout_presentation(generation: int) -> void:
 	# Se algum bloco fixo estiver ali (missão em tela estreita), desce para logo abaixo dele.
 	var candidate := target
 	var content: Rect2 = _content_rect()
-	var offset: Vector2 = content.position - _panel.global_position
+	var inset: Vector2 = content.position - _panel.global_position
 	for attempt in _protected_controls.size() + 1:
 		for control in _protected_controls:
 			if is_instance_valid(control) and control.is_visible_in_tree():
-				if Rect2(candidate + offset, content.size).grow(8.0).intersects(control.get_global_rect()):
+				if Rect2(candidate + inset, content.size).grow(8.0).intersects(control.get_global_rect()):
 					candidate.y = maxf(candidate.y, control.get_global_rect().end.y + 32.0)
 		if candidate.y + _panel.size.y > screen.y - 24.0:
 			break
-		if not _blocked(Rect2(candidate + offset, content.size)):
+		if not _blocked(Rect2(candidate + inset, content.size)):
 			_panel.position = candidate
 			_placed = true
 			_panel.show()

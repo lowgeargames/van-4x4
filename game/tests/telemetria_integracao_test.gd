@@ -339,7 +339,7 @@ func _check_bad_data() -> void:
 	config.load(Settings.PATH)
 	config.set_value(Settings.SECTION, Settings.KEY, "sim")
 	config.save(Settings.PATH)
-	_check(Settings.is_enabled(), "preferência de tipo errado vale como ligada, sem erro")
+	_check(not Settings.is_enabled(), "preferência de tipo errado vale como desligada, sem erro")
 	Settings.set_enabled(true)
 	_write(ROOT.path_join("sessions/20000101-000001_cortado/session.json"), "{\"status\": \"incompl")
 	_write(ROOT.path_join("sessions/20000101-000002_numero/session.json"), "{\"status\": 3}")
