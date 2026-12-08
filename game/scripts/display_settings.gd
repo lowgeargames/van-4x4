@@ -1,10 +1,12 @@
 extends RefCounted
-## Preferências de exibição do jogador: modo, monitor, resolução, V-Sync e limite de FPS. Aplicação,
-## validação e gravação em user://settings.cfg (junto do áudio). Não é Autoload: o menu ou a pausa
-## chamam start() uma vez. Nada altera o modo de vídeo do Windows nem a frequência do monitor.
+## Preferências de exibição do jogador: modo, monitor, resolução, V-Sync, limite de FPS e qualidade
+## gráfica. Aplicação, validação e gravação em user://settings.cfg (junto do áudio). Não é Autoload: o
+## menu ou a pausa chamam start() uma vez. Nada altera o modo de vídeo do Windows nem a frequência do
+## monitor.
 ##
 ## "Resolução" tem dois sentidos, conforme o modo: em janela é o tamanho dela; em tela cheia e sem
-## bordas é a resolução interna do 3D (a interface continua na resolução do monitor).
+## bordas é a resolução interna do 3D (a interface continua na resolução do monitor). A escala 3D da
+## qualidade gráfica multiplica a resolução interna, num único lugar (internal_scale).
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION := "display"
@@ -32,14 +34,50 @@ const RENDER_HEIGHTS: Array[int] = [720, 900, 1080, 1200, 1440]
 const DEFAULT_DECORATION := Vector2i(18, 47)
 const ASPECT_TOLERANCE: float = 0.03
 
+## Qualidade gráfica: só o desenho. Física, colisões, pontuação e missão são iguais em todos os níveis.
+## "high" é a aparência aprovada; "custom" guarda os valores escolhidos um a um.
+const QUALITIES: Array[String] = ["very_low", "low", "medium", "high"]
+const CUSTOM := "custom"
+const QUALITY_LABELS: Dictionary = {"very_low": "Muito baixo", "low": "Baixo", "medium": "Médio", "high": "Alto", CUSTOM: "Personalizado"}
+const PRESETS: Dictionary = {
+	"very_low": {"scale_3d": 0.55, "detail": 4.0, "shadows": "off", "tree_shadows": false, "terrain": "simple"},
+	"low": {"scale_3d": 0.75, "detail": 2.5, "shadows": "low", "tree_shadows": false, "terrain": "simple"},
+	"medium": {"scale_3d": 0.9, "detail": 1.5, "shadows": "medium", "tree_shadows": true, "terrain": "full"},
+	"high": {"scale_3d": 1.0, "detail": 1.0, "shadows": "high", "tree_shadows": true, "terrain": "full"},
+}
+## Escolhas dos ajustes individuais. "detail" é o mesh_lod_threshold: quanto maior, mais cedo simplifica.
+const SCALES: Array[float] = [0.55, 0.65, 0.75, 0.9, 1.0]
+const DETAILS: Array[float] = [4.0, 2.5, 1.5, 1.0]
+const DETAIL_LABELS: Array[String] = ["Mínimo", "Reduzido", "Médio", "Alto"]
+const SHADOW_LEVELS: Array[String] = ["off", "low", "medium", "high"]
+const SHADOW_LABELS: Array[String] = ["Desligadas", "Curtas", "Médias", "Altas"]
+const SHADOWS: Dictionary = {
+	"low": {"mode": DirectionalLight3D.SHADOW_ORTHOGONAL, "distance": 50.0, "atlas": 2048},
+	"medium": {"mode": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "distance": 80.0, "atlas": 2048},
+	"high": {"mode": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "distance": 110.0, "atlas": 4096},
+}
+const TERRAINS: Array[String] = ["simple", "full"]
+## A cena do jogo entra neste grupo para aplicar o que é dela (sol, árvores e terreno).
+const GRAPHICS_GROUP := &"graphics_quality"
+
 ## Preferências em vigor (o que a tela mostra como atual).
 static var current: Dictionary = {}
 static var _started: bool = false
 
 
 static func defaults() -> Dictionary:
-	return {"mode": FULLSCREEN, "resolution": Vector2i.ZERO, "monitor": -1, "monitor_size": Vector2i.ZERO,
-		"monitor_position": Vector2i.ZERO, "vsync": true, "fps": FPS_UNLIMITED}
+	var out := {"mode": FULLSCREEN, "resolution": Vector2i.ZERO, "monitor": -1, "monitor_size": Vector2i.ZERO,
+		"monitor_position": Vector2i.ZERO, "vsync": true, "fps": FPS_UNLIMITED, "quality": "high"}
+	out.merge(PRESETS.high)
+	return out
+
+
+## Preferências com um nível de qualidade escolhido.
+static func with_quality(settings: Dictionary, quality: String) -> Dictionary:
+	var out: Dictionary = settings.duplicate()
+	out.quality = quality
+	out.merge(PRESETS.get(quality, {}), true)
+	return out
 
 
 ## Lê e aplica as preferências ao abrir o jogo; as chamadas seguintes não fazem nada.
@@ -97,6 +135,25 @@ static func sanitize(raw: Dictionary) -> Dictionary:
 	var fps: Variant = raw.get("fps")
 	if fps is int and (fps == FPS_UNLIMITED or fps == FPS_MONITOR or fps in FPS_STEPS):
 		out.fps = fps
+	var quality: Variant = raw.get("quality")
+	if quality is String and quality in QUALITIES:
+		out = with_quality(out, quality)
+	elif quality is String and quality == CUSTOM:
+		out.quality = CUSTOM
+		var scale: Variant = raw.get("scale_3d")
+		if scale is float and scale >= SCALES[0] and scale <= 1.0:
+			out.scale_3d = scale
+		var detail: Variant = raw.get("detail")
+		if detail is float and detail >= 1.0 and detail <= DETAILS[0]:
+			out.detail = detail
+		var shadows: Variant = raw.get("shadows")
+		if shadows is String and shadows in SHADOW_LEVELS:
+			out.shadows = shadows
+		if raw.get("tree_shadows") is bool:
+			out.tree_shadows = raw.tree_shadows
+		var terrain: Variant = raw.get("terrain")
+		if terrain is String and terrain in TERRAINS:
+			out.terrain = terrain
 	return out
 
 
@@ -192,6 +249,11 @@ static func render_scale(mode: String, resolution: Vector2i, screen: Vector2i) -
 	return clampf(float(resolution.y) / screen.y, 0.25, 1.0)
 
 
+## Fração final do 3D: a resolução escolhida vezes a escala da qualidade.
+static func internal_scale(settings: Dictionary, resolution: Vector2i, screen: Vector2i) -> float:
+	return clampf(render_scale(settings.mode, resolution, screen) * float(settings.scale_3d), 0.25, 1.0)
+
+
 ## Valores do limite de FPS, com a taxa do monitor quando conhecida.
 static func fps_options(refresh: float) -> Array[int]:
 	var list: Array[int] = []
@@ -235,7 +297,11 @@ static func apply(settings: Dictionary, tree: SceneTree, change_window: bool = t
 	var resolution: Vector2i = pick_resolution(settings.resolution, settings.mode, options, screen.usable)
 	if change_window and can_change_window():
 		_apply_window(window, settings.mode, resolution, index)
-	window.scaling_3d_scale = render_scale(settings.mode, resolution, screen.size)
+	window.scaling_3d_scale = internal_scale(settings, resolution, screen.size)
+	window.mesh_lod_threshold = settings.detail
+	if SHADOWS.has(settings.shadows):
+		RenderingServer.directional_shadow_atlas_set_size(SHADOWS[settings.shadows].atlas, true)
+	tree.call_group(GRAPHICS_GROUP, &"apply_graphics", settings)
 
 
 ## O que o V-Sync está fazendo de fato, segundo o sistema.

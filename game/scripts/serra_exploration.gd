@@ -12,6 +12,11 @@ const RepeaterSite = preload("res://scripts/serra_repeater_site.gd")
 const YardSite = preload("res://scripts/serra_yard_site.gd")
 const IntakeSite = preload("res://scripts/serra_intake_site.gd")
 const TrailerRig = preload("res://scripts/tow/trailer_rig.gd")
+const DisplaySettings = preload("res://scripts/display_settings.gd")
+# Sem sombra, o Compatibility soma o Sol de outro jeito e a cena escurece; estes ganhos devolvem o tom
+# do nível com sombra (calibrados nos enquadramentos de comparação do WP-13.3).
+const UNSHADOWED_SUN := 3.8
+const UNSHADOWED_FOG := 1.3
 
 ## Diagnóstico de autoria: mostra os nomes dos locais reservados.
 @export var show_site_boards: bool = false
@@ -21,6 +26,9 @@ const TrailerRig = preload("res://scripts/tow/trailer_rig.gd")
 
 var _surfaces: Surfaces
 var _swamp: SwampScenery
+# Árvores que fazem sombra na cena aprovada; os presets leves só desligam a sombra delas.
+var _tree_visuals: Array[GeometryInstance3D] = []
+var _sun_energy: float
 
 @onready var _van: VanController = $VanPrototype
 
@@ -70,6 +78,8 @@ func _ready() -> void:
 	$VanPrototype.surface_source = _surfaces
 	# O gerador atolado vale para os dois modos; no plantão, o cabo é o da missão.
 	_add_trailer(session_controller_path.is_empty())
+	# Antes do preparo gráfico (adiado), que assim compila o que o preset realmente desenha.
+	_add_graphics()
 	if not session_controller_path.is_empty():
 		return
 	var engine: Node = $VanPrototype/VanAudio
@@ -77,6 +87,35 @@ func _ready() -> void:
 	if not $VisualWarmup.is_prepared:
 		await $VisualWarmup.prepared
 	engine.engine_enabled = true
+
+
+# Qualidade gráfica: a parte que depende da cena. O resto (escala, LOD, atlas) é do DisplaySettings.
+func _add_graphics() -> void:
+	_sun_energy = $Sun.light_energy
+	for node: Node in find_children("*", "MultiMeshInstance3D", true, false):
+		var visual := node as MultiMeshInstance3D
+		var label := String(visual.name)
+		if (label.begins_with("Pine") or label.begins_with("CommonTree")) and visual.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_tree_visuals.append(visual)
+	add_to_group(DisplaySettings.GRAPHICS_GROUP)
+	apply_graphics(DisplaySettings.current if not DisplaySettings.current.is_empty() else DisplaySettings.defaults())
+
+
+## Chamado também pela página Exibição, com a partida pausada.
+func apply_graphics(settings: Dictionary) -> void:
+	var sun: DirectionalLight3D = $Sun
+	var shadows: Dictionary = DisplaySettings.SHADOWS.get(settings.shadows, {})
+	sun.shadow_enabled = not shadows.is_empty()
+	sun.light_energy = _sun_energy * (1.0 if sun.shadow_enabled else UNSHADOWED_SUN)
+	# O ambiente é a cópia feita pelo pântano: não fica gravado no recurso da cena.
+	$Environment.environment.fog_light_energy = 1.0 if sun.shadow_enabled else UNSHADOWED_FOG
+	if sun.shadow_enabled:
+		sun.directional_shadow_mode = shadows.mode
+		sun.directional_shadow_max_distance = shadows.distance
+	var casting := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if settings.tree_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for visual: GeometryInstance3D in _tree_visuals:
+		visual.cast_shadow = casting
+	$ArtLayer.set_simple_terrain(settings.terrain == "simple")
 
 
 # A lama (banco do vau e margem da represa) vem do piso, sem uma área de colisão por trecho. Na água

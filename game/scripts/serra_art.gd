@@ -70,6 +70,11 @@ var _foliage_shader: Shader
 var _bark_shader: Shader
 var _rock_shader: Shader
 var _noise: ImageTexture
+var _terrain_material: ShaderMaterial
+# Os dois shaders do terreno ficam guardados: sem uma referência, o que sai de uso é descartado e
+# recompilado na volta (mais de 1 s ao trocar de qualidade).
+static var _full_terrain: Shader
+static var _simple_terrain: Shader
 # Materiais que abrem a janela de visão e a van que ela acompanha.
 var _see_materials: Array[ShaderMaterial] = []
 var _van: Node3D
@@ -133,7 +138,9 @@ func _process(_delta: float) -> void:
 
 func _style_terrain() -> void:
 	var material := ShaderMaterial.new()
-	material.shader = load(SHADERS + "serra_terrain.gdshader") as Shader
+	_full_terrain = load(SHADERS + "serra_terrain.gdshader") as Shader
+	material.shader = _full_terrain
+	_terrain_material = material
 	for layer: String in ["grass", "forest", "road", "gravel", "mud", "rock_ground", "rock_face"]:
 		material.set_shader_parameter("tex_" + layer, load(TEXTURES + layer + ".jpg"))
 	material.set_shader_parameter("tex_noise", _noise_texture())
@@ -153,6 +160,16 @@ func _style_terrain() -> void:
 		ridge_material.shader = load(SHADERS + "serra_ridge.gdshader") as Shader
 		ridge_material.set_shader_parameter("tex_noise", _noise_texture())
 		ridge.material_override = ridge_material
+
+
+## Troca o shader do terreno (preset gráfico). Os parâmetros ficam no material.
+func set_simple_terrain(simple: bool) -> void:
+	if _terrain_material == null:
+		return
+	if simple and _simple_terrain == null:
+		_simple_terrain = Shader.new()
+		_simple_terrain.code = _full_terrain.code.replace("shader_type spatial;", "shader_type spatial;\n#define SIMPLE")
+	_terrain_material.shader = _simple_terrain if simple else _full_terrain
 
 
 func _style_water() -> void:

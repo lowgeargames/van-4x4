@@ -168,13 +168,31 @@ void fragment() {
 	grass_tint = mix(grass_tint, c_grass_gold, v_gold * 0.5 * smoothstep(-0.35, 0.35, n_meso + 0.1));
 	float alpine = smoothstep(88.0, 150.0, height + n_macro * 44.0 + n_meso * 14.0);
 	grass_tint = mix(grass_tint, c_alpine, alpine);
+#ifdef SIMPLE
+	// Variante leve (Baixo e Muito baixo): uma leitura por família de textura. Os pesos e as bordas das
+	// superfícies são os mesmos da completa, para o piso desenhado continuar valendo.
+	vec3 grass_detail = ratio(tex_grass, uv * scale_grass, detail);
+	vec3 stone_detail = grass_detail;
+	vec3 forest_detail = grass_detail;
+	vec3 road_detail = ratio(tex_road, uv * scale_road, detail);
+	vec3 gravel_detail = road_detail;
+	vec3 mud_detail = ratio(tex_mud, uv * scale_mud, detail);
+	vec3 bed_detail = mud_detail;
+	float n_cover = n_macro * 0.8;
+#else
 	// Cada textura é lida uma vez e reaproveitada pelas camadas que a usam.
 	vec3 grass_detail = ratio(tex_grass, uv * scale_grass, detail);
 	vec3 stone_detail = ratio(tex_rock_ground, uv * scale_rock, detail);
+	vec3 forest_detail = ratio(tex_forest, uv * scale_forest, detail);
+	vec3 road_detail = ratio(tex_road, uv * scale_road, detail);
+	vec3 gravel_detail = ratio(tex_gravel, uv * scale_gravel, detail);
+	vec3 mud_detail = ratio(tex_mud, uv * scale_mud, detail);
+	vec3 bed_detail = ratio(tex_mud, uv * scale_mud * 0.7, detail);
+	float n_cover = texture(tex_noise, uv / 143.0 + vec2(0.53, 0.19)).r - 0.5;
+#endif
 	vec3 col = grass_tint * grass_detail;
 
 	// Cobertura variada: capim seco com terra à mostra e manchas de vegetação mais viçosa.
-	float n_cover = texture(tex_noise, uv / 143.0 + vec2(0.53, 0.19)).r - 0.5;
 	float bare = smoothstep(0.1, 0.27, n_cover + n_fine * 0.22) * (1.0 - alpine);
 	col = mix(col, c_bare * stone_detail, bare * 0.55);
 	float lush = smoothstep(0.1, 0.28, -n_cover + n_fine * 0.18) * (1.0 - alpine);
@@ -183,7 +201,7 @@ void fragment() {
 	// Solo florestal, mais escuro e com folhas secas.
 	float forest_w = smoothstep(0.16, 0.66, v_w.y + n_meso * 0.45 + n_fine * 0.25);
 	vec3 forest_col = mix(c_forest, c_forest_dry, smoothstep(0.35, 0.8, 0.5 + n_fine + (0.5 - v_m.y) * 0.5));
-	col = mix(col, forest_col * ratio(tex_forest, uv * scale_forest, detail), forest_w);
+	col = mix(col, forest_col * forest_detail, forest_w);
 
 	// Solo pedregoso: aparece com a inclinação e no alto, sempre em gradiente largo.
 	float stony = smoothstep(0.06, 0.24, slope + n_meso * 0.05) * mix(0.45, 0.9, alpine);
@@ -193,8 +211,13 @@ void fragment() {
 	// Encostas íngremes são rocha: projeção em X ou Z conforme a normal, com bandas de tom.
 	vec3 an = abs(wn);
 	float side = smoothstep(0.35, 0.65, an.x / (an.x + an.z + 0.0001));
+#ifdef SIMPLE
+	vec3 face_tex = texture(tex_rock_face, vec2(side > 0.5 ? v_wpos.z : v_wpos.x, v_wpos.y) * scale_face).rgb;
+	float strata = n_macro + 0.5;
+#else
 	vec3 face_tex = mix(texture(tex_rock_face, v_wpos.xy * scale_face).rgb, texture(tex_rock_face, v_wpos.zy * scale_face).rgb, side);
 	float strata = texture(tex_noise, vec2((v_wpos.x + v_wpos.z) / 240.0, height / 52.0)).r;
+#endif
 	vec3 face_col = mix(c_rock_shade, c_rock_face, smoothstep(0.25, 0.75, strata * 0.65 + (n_meso + 0.5) * 0.35)) * mix(vec3(1.0), face_tex * 2.0, detail * 0.8);
 	// Tufos e líquen nas partes menos íngremes ligam a rocha ao campo em volta.
 	face_col = mix(face_col, grass_tint, (1.0 - smoothstep(0.22, 0.42, slope)) * 0.45 * smoothstep(-0.2, 0.25, n_meso + n_fine * 0.5));
@@ -202,15 +225,15 @@ void fragment() {
 	col = mix(col, face_col, face_w);
 
 	// Margem úmida e leito submerso (a água fica por cima, com transparência).
-	col = mix(col, c_wet * ratio(tex_mud, uv * scale_mud, detail), v_w.w * 0.85 * (1.0 - face_w));
-	col = mix(col, c_bed * ratio(tex_mud, uv * scale_mud * 0.7, detail), v_m.w);
+	col = mix(col, c_wet * mud_detail, v_w.w * 0.85 * (1.0 - face_w));
+	col = mix(col, c_bed * bed_detail, v_m.w);
 
 	// Estrada e pátios: terra compactada; cascalho em altitude e em manchas; lama no banco.
 	float road_w = smoothstep(0.40, 0.60, v_w.x + n_fine * 0.45);
 	float gravel_zone = max(smoothstep(78.0, 112.0, height), smoothstep(0.50, 0.82, v_m.z) * 0.95);
 	float gravel_w = smoothstep(0.30, 0.70, gravel_zone + n_fine * 0.6);
-	vec3 road_col = c_road * ratio(tex_road, uv * scale_road, detail);
-	vec3 gravel_col = c_gravel * ratio(tex_gravel, uv * scale_gravel, detail);
+	vec3 road_col = c_road * road_detail;
+	vec3 gravel_col = c_gravel * gravel_detail;
 	vec3 surface = mix(road_col, gravel_col, gravel_w);
 	surface = mix(surface, c_wet * 1.3, v_w.w * 0.5);
 	// Borda escurecida onde a terra encontra o pasto (sulco de pisoteio).
@@ -218,9 +241,9 @@ void fragment() {
 	col *= 1.0 - 0.16 * rim;
 	col = mix(col, surface, road_w * (1.0 - face_w * 0.8) * (1.0 - v_m.w));
 	// Solo úmido na borda externa da lama (vegetação -> úmido -> lama -> água), sem mudar a física.
-	col = mix(col, c_wet * ratio(tex_mud, uv * scale_mud, detail), smoothstep(0.02, 0.4, v_m.x + n_fine * 0.35) * 0.55 * (1.0 - face_w));
+	col = mix(col, c_wet * mud_detail, smoothstep(0.02, 0.4, v_m.x + n_fine * 0.35) * 0.55 * (1.0 - face_w));
 	float mud_w = smoothstep(0.3, 0.62, v_m.x + n_fine * 0.5);
-	col = mix(col, c_mud * ratio(tex_mud, uv * scale_mud, detail), mud_w);
+	col = mix(col, c_mud * mud_detail, mud_w);
 
 	// Variação ampla de luminosidade separa os planos e quebra a repetição.
 	col *= 1.0 + n_macro * 0.2 + n_meso * 0.04;
@@ -232,6 +255,10 @@ void fragment() {
 	float aa = max(fwidth(edge), 0.03);
 	float asphalt = 1.0 - smoothstep(-aa, aa, edge + n_fine * 0.45);
 	if (asphalt > 0.001) {
+#ifdef SIMPLE
+		float grain = 0.0;
+		vec3 tar = c_asphalt * (1.0 + n_meso * 0.54 + n_macro * 0.12);
+#else
 		float grain = texture(tex_gravel, uv * 0.85).r - 0.5;
 		float worn = texture(tex_noise, uv / 41.0 + vec2(0.2, 0.7)).r - 0.5;
 		vec3 tar = c_asphalt * (1.0 + n_meso * 0.2 + worn * 0.34 + grain * 0.45 * detail + n_macro * 0.12);
@@ -239,6 +266,7 @@ void fragment() {
 		tar = mix(tar, c_asphalt * 0.82, mended * 0.55);
 		float crack = 1.0 - smoothstep(0.004, 0.013, abs(texture(tex_noise, uv / 29.0 + vec2(0.4, 0.15)).r - 0.5));
 		tar *= 1.0 - crack * 0.32 * smoothstep(0.0, 0.18, worn) * detail;
+#endif
 		tar *= 1.0 - drift.a * clamp(0.6 + n_fine * 0.7, 0.0, 0.75);
 		tar = mix(tar, c_gravel * 0.72, smoothstep(-1.3, 0.1, edge + n_fine * 1.6) * 0.4);
 		float wear = clamp(0.82 + n_fine * 0.7 + grain * 0.3, 0.35, 1.0);

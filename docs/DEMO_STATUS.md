@@ -70,6 +70,7 @@ Atualizado ao fim de cada etapa importante. Regras em `AGENTS.md`; escopo em `DE
 - **06/12/2026 · Claude Code local · WP-10.1 (ajuste fino do drift e recomposição da recompensa visual: freio de mão que preserva o embalo, seis níveis graduais, composição no topo central) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10.1](#handoff-do-wp-101)
 - **06/12/2026 · Claude Code local · WP-10 (gameplay, controles e recompensas: legenda de controles, drift, níveis de recompensa, estrelas, resultados e telemetria) implementado e testado por automação na Godot 4.7.2. Aguarda playtest humano; sem commit.** [Handoff do WP-10](#handoff-do-wp-10)
 - **08/12/2026 · Claude Code local · WP-13.2 (travadas da fumaça do gerador e dos créditos eliminadas, carga e reinício ~3 s mais curtos) implementado e medido na Godot 4.7.2, só no PC com RX 9070 XT. Aguarda playtest e medição no Acer; sem commit.** [Handoff do WP-13.2](#handoff-do-wp-132)
+- **08/12/2026 · Claude Code local · WP-13.3 (árvores em blocos de 100 m e qualidade gráfica Muito baixo/Baixo/Médio/Alto na página Exibição) implementado; testes e medições só no PC com RX 9070 XT. Aguarda playtest e a medição no Acer; sem commit.** [Handoff do WP-13.3](#handoff-do-wp-133)
 - [Handoff, testes do WP-03B e roteiro de playtest](#handoff-do-wp-03b)
 
 ## Pacotes
@@ -2721,3 +2722,31 @@ Playtest da entrega pelo responsável. Depois, WP-13, ainda não iniciado.
 ### Próximo passo
 
 Medir no Acer e fazer o roteiro. Depois, WP-13.3 (vegetação/LOD, presets, sombras), ainda não iniciado.
+
+## Handoff do WP-13.3
+
+08/12/2026 · Claude Code local · Godot 4.7.2 · base `d214e7c` (WP-13.2 commitado e medido no Acer) · sem commit.
+
+- **Árvores em todos os níveis:** blocos de MultiMesh de 250 para 100 m, para o LOD automático valer perto e longe (`serra_dressing.gd`). Posições, colisões e derrubada conferidas iguais nas 2230 árvores.
+- **Qualidade gráfica** (menu e pausa, Exibição): Muito baixo, Baixo, Médio e Alto, mais "Ajustes finos" (viram "Personalizado"). Padrão Alto, igual ao visual aprovado. Muda escala 3D, LOD, sombras do Sol e das árvores e o terreno; o HUD continua na resolução cheia e a jogabilidade é a mesma (`display_settings.gd`, `ui/display_panel.gd`, `serra_exploration.gd`, `serra_art.gd`, `serra_terrain.gdshader`).
+- **Muito baixo** não tem sombra nenhuma; o Sol e a névoa ganham reforço para manter o tom.
+- **Testes (08/12, Claude, cópia isolada):** `display_test`, `ui_test`, `smoke_test`, `intro_test` e `plantao_test` com 0 falhas em `--headless` (os avisos de ObjectDB já existiam na 13.2); com janela, troca de níveis no menu e na pausa 19/19 e capturas dos quatro níveis.
+- **Não testado:** Acer, controle físico, Linux, playtest humano.
+- **Relatório, números, capturas e kit do Acer:** `..\van-4x4-auditoria\wp13_3\` (`RELATORIO_WP13_3.md`, `acer_wp13_3\`).
+
+### Roteiro de teste manual
+
+1. Menu principal > Exibição: "Qualidade gráfica" em Alto; o jogo está como antes.
+2. Passar pelos quatro níveis na pausa, dirigindo: sombras e chão mudam na hora; HUD continua nítido. A primeira troca entre o terreno completo e o leve pode dar um engasgo de cerca de 1 s na pausa (compilação).
+3. Em Muito baixo: derrubar árvores e props, atravessar o pântano, ler o manômetro da captação, ver o marcador de objetivo.
+4. Ajustes finos: mudar um item mostra "Personalizado"; escolher um nível restaura; fechar o jogo e reabrir mantém.
+5. Repetir a navegação só com o controle Xbox.
+
+### Commits sugeridos
+
+1. `perf(world): split tree multimeshes into 100 m blocks for LOD` — `serra_dressing.gd`.
+2. `feat(display): add graphics quality presets with lighter terrain and shadows` — demais scripts, shader e os dois documentos.
+
+### Próximo passo
+
+Rodar o kit no Acer, fazer o roteiro e escolher o nível da apresentação. WP-13.4 não iniciado.

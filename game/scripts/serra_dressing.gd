@@ -16,7 +16,12 @@ const GRID := 501
 const SECTOR_CELLS := 100
 const SECTOR_SIDE := 101
 const CELL := 100.0
-const TREE_CELL := 250.0
+# Blocos pequenos: a Godot escolhe o LOD por MultiMesh, e com 250 m a câmera ficava quase sempre dentro
+# deles, desenhando as árvores variadas no detalhe máximo.
+const TREE_CELL := 100.0
+# O alcance conta a partir do centro do bloco; com blocos menores, 490 m cortava árvores distantes que
+# antes apareciam (540 m é o que melhor repete o conjunto visível com os blocos de 250 m).
+const TREE_RANGE := 540.0
 const SEED := 90311
 const LAKE := Vector2(130, 8)
 const RADII := Vector2(94, 152)
@@ -331,7 +336,7 @@ func replace_trees(p_art, p_world: Node3D) -> void:
 		region.name = "Cell_%d_%d" % [key.x, key.y]
 		trees.add_child(region)
 		for model: String in tree_batches[key]:
-			_commit(region, model, origin, tree_batches[key][model], 490.0, true)
+			_commit(region, model, origin, tree_batches[key][model], TREE_RANGE, true)
 
 
 ## Capim, samambaias, flores, cogumelos, arbustos e pedriscos nas margens; rochas maiores com colisão.
